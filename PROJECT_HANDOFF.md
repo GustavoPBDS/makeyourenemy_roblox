@@ -1,0 +1,134 @@
+# Make Your Enemy! — Handoff
+
+Atualizado em 2026-11-14. Jogo Roblox em Luau, sincronizado por Rojo.
+Regras de trabalho: `CLAUDE.md`. Como o código funciona: `docs/ARCHITECTURE.md`. Estado por parte: `docs/DEV_STATUS.md`. Ferramentas: `docs/TOOLKIT.md`.
+
+**Aviso principal:** quem escreve este código não tem acesso ao Roblox Studio. O que existe daqui é: testes automáticos da lógica do servidor num Roblox falso (`tests/`), scanner estático e `rojo build`. O que foi visto funcionando no Studio é só o que o usuário relatou (`docs/DEV_STATUS.md`). O estado do place (Workspace, ServerStorage) não é visível daqui.
+
+## 1. Ciclo do jogo
+
+Obter itens → ir ao Boss Gate na FrozenForest → montar o boss (1 a 3 itens + corpo) → lutar na arena pública com quem quiser entrar → moedas e drops individuais.
+
+## 2. Onde está cada coisa
+
+Módulos, remotes, fluxos, invariantes e pontos de integração: `docs/ARCHITECTURE.md`.
+Índice gerado do código real: `.tools\lune\lune.exe run tools/dev/scan map`.
+
+## 3. Arena pública
+
+Um boss por servidor. Estados em `ArenaService`:
+
+`IDLE` → `RESERVED` (alguém montando o boss) → `STARTING` (teleporte e criação) → `ACTIVE` → `CLEANUP` → `IDLE`
+
+- **Portão (E, ProximityPrompt criado pelo servidor em `GameConfig.Arena.GatePath`):**
+  - `ACTIVE`: teletransporta para a arena.
+  - `IDLE` sem fila: reserva a arena e abre o criador (o jogador continua na floresta).
+  - Qualquer outro caso: entra no fim da fila.
+- **Invocar:** só quem tem a reserva. O servidor valida seleção e posse, teletransporta o criador, cria o boss em `BossSpawn` e espera `StartDelay` antes de ele agir.
+- **Participante:** jogador que o servidor colocou na arena (portão ou invocação), vivo, dentro de `Radius` do marcador `Center` e sem bloqueio de morte no encontro atual. Estar fisicamente na arena não basta. Só participantes são alvo, causam dano, contam na escala e podem receber drops. O acesso acaba em morte, personagem novo, "Voltar ao HUB" e saída do servidor; para voltar, só pelo portão.
+- **Dados carregando:** quem ainda não tem o perfil carregado recebe o aviso "Your data is still loading" no portão e não reserva, não entra na fila nem na luta.
+- **Voltar ao HUB:** botão na HUD, validado no servidor, leva ao SpawnLocation.
+- **Arena vazia** por `EmptyTimeout`: encontro cancelado, sem recompensa.
+- **Arena física:** `Workspace.GameWorld.Arena` com as Parts `Center`, `PlayerSpawn`, `BossSpawn`.
+
+## 4. Fila FIFO
+
+- Um pedido por jogador, sempre no fim. Quem já invocou volta para o fim.
+- Entra pela HUD (botão "Request a turn", só na arena) ou pelo portão quando não dá para invocar na hora.
+- Quando a arena fica `IDLE`, o primeiro da fila recebe a reserva: o criador abre para ele e ele tem `ReserveTimeout` (60 s).
+- Fechar o criador, expirar ou desconectar passa a vez automaticamente.
+- Nada nessa parte faz yield, então reserva e confirmação são atômicas.
+
+## 5. Drops de 5%
+
+- Cada dano soma `vida removida ÷ HP máximo naquele momento` à fração do jogador (por UserId). Overkill não conta.
+- Na vitória, recebe quem tem fração ≥ `RewardMinShare` (0,05) e ainda está no servidor, mesmo morto, no HUB ou em bloqueio de retorno.
+- Cada jogador rola os próprios drops com as chances de `RewardConfig`.
+- Limitação: com mais de 20 jogadores contribuindo igual, ninguém atinge 5%.
+
+## 6. Escalonamento
+
+`multiplicador = min(teto, 1 + PorPoder × (poder total − 1) ^ expoente)`, para vida e para dano (`GameConfig.Arena.Scaling`).
+
+- Aplicado no mesmo passo em que alguém vira participante. Mudança de HP máximo preserva a porcentagem de vida.
+- Quem saiu conta por `LeaveGrace` (20 s); quem não causa dano há `IdleAfter` (60 s) conta `IdleWeight` (0,3).
+- `EncounterScaling.getPlayerPower` devolve 1 para todos: o boss escala só pela quantidade. Quando existirem atributos, calcular ali o poder real do jogador com dados do servidor.
+
+## 7. Morte e respawn
+
+- Morte fora da arena: respawn normal.
+- Morte de participante durante encontro `ACTIVE`: renasce perto do portão da floresta (`GateRespawnOffset`), fica `DeathReturnCooldown` (20 s) sem poder reentrar naquele encontro pelo portão, e mantém a fração de dano.
+- Derrota do grupo: `WipeCheckDelay` (3 s) depois de uma morte, se não há ninguém vivo na arena, o encontro termina sem drops e a fila avança.
+- O bloqueio é por UserId e por id de encontro: sobrevive a reset e a sair e voltar ao servidor, e mover o personagem para dentro da arena não o contorna.
+
+## 8. Pendente no Studio (TESTE MANUAL)
+
+Casos extremos da arena ainda não validados um a um (o fluxo principal já foi):
+1. Fila: fechar o criador passa a vez; desconectar com a reserva não trava; reserva expira em 60 s.
+2. Contribuição: quem causa menos de 5% não recebe; quem causa mais recebe mesmo estando no HUB.
+3. Morte: aviso com segundos ao tentar voltar; voltar após 20 s; ponto de respawn do portão cai em chão livre.
+4. Todos mortos: derrota em cerca de 3 s, sem drops. Todos saem sem morrer: boss some após 30 s.
+5. Invocador sai durante a criação do boss: arena livre de novo em cerca de 35 s.
+
+Owner Administration V1 (servidor passa no harness; o painel nunca rodou). `OwnerUserId` já preenchido em `src/server/Admin/AdminConfig.luau`. Reiniciar o `rojo serve` antes (remote novo `AdminRequest`).
+- A1. Com o seu UserId configurado, F4 abre o Owner Panel; com `OwnerUserId = 0` (ou num segundo jogador de teste) F4 não faz nada. Conferir que o F4 não é capturado pelo Studio durante o Play.
+- A2. Aba Progression: "Set level" 60 muda o painel de nível e libera os slots C e V na janela Skills; "Set level" 1 volta a bloqueá-los.
+- A3. Aba Inventory: "Add coins" 100 atualiza o painel (a HUD de moedas só atualiza na próxima recompensa); "Set coins" pede um segundo clique. Aba Player: "Save now" responde "save confirmed"; sair e entrar mantém o valor.
+- A4. Aba Quests: "Complete quest" na Test Trial acende o indicador vermelho no botão Skills; resgatar; "Reset quest" zera o progresso e a missão aparece com a recompensa como já recebida.
+- A5. Aba Arena durante uma luta: estado, boss e participantes aparecem; "End current encounter" remove o boss sem recompensa e a fila anda. Aba Player: os teleportes funcionam e, depois de "Teleport to HUB", só o portão devolve a entrada na luta.
+
+Notification System V1 (contagem passa no harness; a parte visual nunca rodou). Sem remote novo.
+- N1. Concluir a missão de teste (Q1 a Q3): aparece um círculo vermelho com "1" no canto do botão Skills. Abrir e fechar a janela não o apaga.
+- N2. Na janela Skills: ponto vermelho na linha do Energy Blast; sem skill escolhida, aparece "Rewards waiting: 1" com a missão e o botão.
+- N3. Resgatar: o círculo e o ponto somem. Sair e entrar sem resgatar: o círculo volta sozinho.
+
+Quest System V1. Confirmado no Studio em 2026-11-15: Q1, Q2 e Q3 (progresso de combate, etapas sequenciais, revelação de objetivos, interação com o objeto de teste). Faltam Q4 e Q5. Remotes `GetQuests`, `QuestAction`, `QuestUpdate`: exigem o `rojo serve` reiniciado.
+- Q1. Janela Skills, escolher Energy Blast: abaixo da descrição aparece "Quest: Test Trial (In progress)" com a etapa 1 e a etapa 2 como "???".
+- Q2. Equipar o Energy Blast, lutar e acertar o boss com ele: o contador "Deal damage with Energy Blast" sobe (a janela atualiza em cerca de 1 s) e para em 100. Vencer o boss marca "Defeat a boss" e revela a etapa 2.
+- Q3. Durante o Play, com a visão no servidor, colar `tools/diagnostics/QuestTestObjects.lua` na Command Bar: aparece um pilar amarelo. Perto dele surge o prompt com a tecla E; apertar conclui a missão (aviso "Quest complete"). De longe o prompt não aparece.
+- Q4. Na janela Skills, botão "Claim reward": aviso de resgate, o botão some e o estado vira "Completed". Sair e entrar: continua resgatada, sem botão.
+- Q5. Repetir Q2 antes de vencer o boss, sair e entrar: o contador de dano volta com o valor salvo (depois do autosave de 2 min ou de uma vitória).
+
+Skill System V1 (servidor passa no harness; cliente e interface nunca rodaram). Remote novo `EquipSkill`: reiniciar o `rojo serve` antes.
+- S1. Q dá o Dash; Z, X, C, V sem nada equipado não fazem nada; E só aciona o portão.
+- S2. Botão "Skills" na HUD abre a janela: Energy Blast aparece como skill de teste; escolher e clicar no slot Z equipa; a barra de baixo mostra "Blast" no Z; apertar Z dispara e mostra o cooldown. Slots C e V aparecem bloqueados com "level 30" e "level 60".
+- S3. Mover o Energy Blast do Z para o X logo após usar: o cooldown continua. Remover do slot: a tecla para de funcionar.
+- S4. Dentro de uma luta, tentar trocar o loadout: aviso "You can't change skills during a battle." Sair e entrar no jogo: o loadout continua.
+- S5. No celular: botões de toque para ATK, Dash e para o slot ocupado, sem sobreposição com o pulo.
+
+Progression V1 (passa no harness; falta ver no Studio):
+- P1. Ao entrar: painel no canto superior esquerdo mostra "Lv 1 · Early Game" e a barra "0 / 100 XP"; clicar na barra abre os sete atributos (100, 0.01%, +0%, 0%, 16, 5%, 100%).
+- P2. Vencer um boss com ≥ 5%: o aviso mostra "+50 XP" e a barra anda; ao completar 100 XP aparece "Level 2!" e a barra recomeça com o excedente. Sair e entrar: nível e XP continuam.
+- P3. Levar dano e esperar: a vida quase não volta (0,01 por segundo com 100 de vida). Se voltar cerca de 1 por segundo, a regeneração padrão do Roblox não foi removida.
+- P4. Atacar várias vezes: a maioria dos golpes tira 10; cerca de 1 em 20 tira 20 (crítico). Velocidade e dashes iguais a antes.
+- P5. Com dois jogadores: quem causa menos de 5% não ganha XP; ninguém ganha XP em derrota.
+
+Correções de 2026-11-14 (passam no harness; falta ver no Studio):
+6. Teclas: Q dá o Dash Strike, Z dá o Energy Blast, E só aciona o portão (nenhuma habilidade dispara com E). No celular, os botões "Dash" e "Blast" continuam funcionando.
+7. Com 2+ jogadores: entrada pelo portão, invocação, "Voltar ao HUB" e volta após os 20 s continuam funcionando; a HUD da arena some para quem morre ou sai.
+8. Entrar no servidor e acionar o portão imediatamente: aparece o aviso de dados carregando (só visível se o DataStore demorar).
+
+Persistência nova (session lock, V2, salvamento híbrido): só harness até agora. Roteiro com DataStore e servidores reais em `docs/PERSISTENCE.md` seção 6 (9 passos, em place de teste, nunca com dados reais de jogadores).
+
+Verificações pedidas pela auditoria (`docs/audits/2026-11-14-baseline.md`):
+9. `Workspace.PlayerCharacterDestroyBehavior` está `Enabled`? (MYE-003)
+10. Derrubar o boss para fora do mapa: o encontro termina sozinho? (MYE-012)
+11. Primeira execução de `tools/diagnostics/MYEDiagnostics.lua` (procedimento em `docs/TOOLKIT.md` seção 4): roda sem erro no servidor e no cliente? Cinco batalhas seguidas sem anomalia?
+12. Custo de renderização do portão e das árvores em celular (MYE-019).
+
+## 9. Futuro (nada implementado)
+
+Direção de progressão, conteúdo e o que está fora de escopo: `docs/GAME_DESIGN.md`, seção "Planejado".
+Onde cada sistema se encaixa: `docs/ARCHITECTURE.md` seção 9.
+
+**Tutorial solo (não iniciado):** primeira entrada nasce na FrozenForest diante do portão; primeiro boss sozinho em arena isolada; vencer desbloqueia o respawn permanente no HUB. Já existe: cada encontro tem `id` e `kind` (hoje só `Public`) e os alvos do boss vêm de uma função por encontro. Falta: segundo tipo de encontro, arena própria, flag persistente, regra de respawn.
+
+Servidores VIP usam o recurso nativo do Roblox (nenhuma lógica própria).
+
+## 10. Próximas prioridades recomendadas
+
+1. Rodar no Studio os testes do Owner Panel (seção 8, A1 a A5), do Notification System V1 (N1 a N3), os que faltam do Quest System V1 (Q4, Q5), do Skill System V1 (S1 a S5) e da Progression V1 (P1 a P5). O painel ajuda nos demais: nível, moedas, missões e arena podem ser ajustados por ele.
+2. Validar a persistência nova com DataStore real e dois servidores (`docs/PERSISTENCE.md` seção 6) antes de construir a progressão sobre ela.
+3. Definir o conteúdo: as sete skills básicas iniciais e o catálogo oficial de skills (elemento, raridade, dano, cooldown, bônus), as missões oficiais e os objetos do mapa que elas usam. Os sistemas (coleção, slots, loadout, missões, objetos interativos) estão prontos para recebê-lo; como cadastrar em `docs/ARCHITECTURE.md` seções 9 e 12.
+4. Demais achados abertos (MYE-003, MYE-006 e os baixos), conforme autorização.
+5. Tutorial solo. Interface definitiva.

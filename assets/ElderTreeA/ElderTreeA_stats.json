@@ -1,0 +1,40 @@
+{
+  "seed": 7,
+  "target_height_studs": 40.0,
+  "scale_applied": 0.9723,
+  "parts": {
+    "ElderTreeA_Bark": {
+      "triangles": 13000,
+      "vertices": 6498,
+      "material": "ElderBark"
+    },
+    "ElderTreeA_Foliage": {
+      "triangles": 13998,
+      "vertices": 7009,
+      "material": "FrostFoliage"
+    },
+    "ElderTreeA_Snow": {
+      "triangles": 10996,
+      "vertices": 7564,
+      "material": "Snow"
+    }
+  },
+  "total_triangles": 37994,
+  "bbox_min": [
+    -16.233,
+    -12.292,
+    -1.226
+  ],
+  "bbox_max": [
+    13.345,
+    15.521,
+    40.0
+  ],
+  "size_xyz": [
+    29.578,
+    27.813,
+    41.226
+  ],
+  "vertex_color_export": "ACTIVE",
+  "seconds": 118.2
+}

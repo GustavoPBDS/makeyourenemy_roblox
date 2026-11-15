@@ -1,0 +1,38 @@
+# Make Your Enemy! — files that are not versioned.
+# Ignoring a file never deletes it: it only stays out of Git.
+
+# Local tools (binaries downloaded per machine; copied into each worktree)
+.tools/
+# Rojo build outputs, wherever they land
+*.rbxl.lock
+*.rbxlx.lock
+build-check.rbxl
+
+# Blender automatic backups (the .blend itself is versioned)
+*.blend1
+*.blend2
+*.blend@
+
+# Python caches of the Blender scripts
+__pycache__/
+*.pyc
+
+# Per-user agent / editor settings
+.claude/settings.local.json
+.vscode/
+.idea/
+
+# Operating system and temporary files
+Thumbs.db
+desktop.ini
+.DS_Store
+*.tmp
+*.log
+*~
+
+# Secrets must never enter the repository
+.env
+.env.*
+*.pem
+*.key
+*.ROBLOSECURITY

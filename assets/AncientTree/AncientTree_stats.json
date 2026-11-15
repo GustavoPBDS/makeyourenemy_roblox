@@ -1,0 +1,65 @@
+{
+  "name": "AncientTree",
+  "seed": 58,
+  "target_height_studs": 62.0,
+  "scale_applied": 0.9443,
+  "foliage_clumps": 108,
+  "notes": [
+    "Bark and foliage meshes are close to the assumed 20,000-triangle per-mesh limit (19.5k / 18.5k).",
+    "Largest footprint of the set (about 60 x 60 studs, roots included).",
+    "The main leader stem shows a pitted bark pattern where its ridges were simplified.",
+    "Exposed pale wood is only painted at the two broken limb ends; the bare snag keeps bark colour.",
+    "Foliage pokes through the canopy snow in small patches (same behaviour as ElderTreeA).",
+    "No UVs or textures: colour is per-vertex only. Roblox Studio import not tested."
+  ],
+  "parts": {
+    "AncientTree_Bark": {
+      "triangles": 19498,
+      "vertices": 9737,
+      "material": "ElderBark",
+      "mean_color_linear": [
+        0.0839,
+        0.0745,
+        0.0737
+      ]
+    },
+    "AncientTree_Foliage": {
+      "triangles": 18496,
+      "vertices": 9258,
+      "material": "FrostFoliage",
+      "mean_color_linear": [
+        0.0529,
+        0.1429,
+        0.1471
+      ]
+    },
+    "AncientTree_Snow": {
+      "triangles": 14364,
+      "vertices": 9524,
+      "material": "Snow",
+      "mean_color_linear": [
+        0.7646,
+        0.8373,
+        0.9534
+      ]
+    }
+  },
+  "total_triangles": 52358,
+  "bbox_min": [
+    -30.908,
+    -31.309,
+    -2.104
+  ],
+  "bbox_max": [
+    29.555,
+    28.352,
+    62.0
+  ],
+  "size_xyz": [
+    60.463,
+    59.661,
+    64.104
+  ],
+  "vertex_color_export": "ACTIVE",
+  "seconds": 13.8
+}

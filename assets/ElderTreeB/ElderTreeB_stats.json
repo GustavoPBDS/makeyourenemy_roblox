@@ -1,0 +1,64 @@
+{
+  "name": "ElderTreeB",
+  "seed": 21,
+  "target_height_studs": 38.0,
+  "scale_applied": 1.0027,
+  "foliage_clumps": 76,
+  "notes": [
+    "Very wide footprint (about 57 x 51 studs): check spacing before reusing existing tree positions.",
+    "Two front roots converge at their tips and read as a closed loop from some angles.",
+    "Trunk grooves are shallower than ElderTreeA's; bark detail relies mostly on vertex colour.",
+    "Foliage pokes through the canopy snow in small patches (same behaviour as ElderTreeA).",
+    "No UVs or textures: colour is per-vertex only. Roblox Studio import not tested."
+  ],
+  "parts": {
+    "ElderTreeB_Bark": {
+      "triangles": 15000,
+      "vertices": 7496,
+      "material": "ElderBark",
+      "mean_color_linear": [
+        0.0883,
+        0.0788,
+        0.0784
+      ]
+    },
+    "ElderTreeB_Foliage": {
+      "triangles": 15996,
+      "vertices": 7996,
+      "material": "FrostFoliage",
+      "mean_color_linear": [
+        0.0512,
+        0.1401,
+        0.1447
+      ]
+    },
+    "ElderTreeB_Snow": {
+      "triangles": 12822,
+      "vertices": 8421,
+      "material": "Snow",
+      "mean_color_linear": [
+        0.766,
+        0.8383,
+        0.9538
+      ]
+    }
+  },
+  "total_triangles": 43818,
+  "bbox_min": [
+    -29.383,
+    -26.07,
+    -1.695
+  ],
+  "bbox_max": [
+    27.329,
+    24.91,
+    38.0
+  ],
+  "size_xyz": [
+    56.711,
+    50.98,
+    39.695
+  ],
+  "vertex_color_export": "ACTIVE",
+  "seconds": 10.2
+}

@@ -1,0 +1,63 @@
+{
+  "name": "ElderTreeC",
+  "seed": 33,
+  "target_height_studs": 50.0,
+  "scale_applied": 0.9417,
+  "foliage_clumps": 82,
+  "notes": [
+    "The lowest foliage cluster sits close to the trunk and can look skewered by it from the three-quarter view.",
+    "Trunk grooves are subtle on the long bole; bark detail relies mostly on vertex colour.",
+    "Foliage pokes through the canopy snow in small patches (same behaviour as ElderTreeA).",
+    "No UVs or textures: colour is per-vertex only. Roblox Studio import not tested."
+  ],
+  "parts": {
+    "ElderTreeC_Bark": {
+      "triangles": 12998,
+      "vertices": 6497,
+      "material": "ElderBark",
+      "mean_color_linear": [
+        0.0869,
+        0.0765,
+        0.0754
+      ]
+    },
+    "ElderTreeC_Foliage": {
+      "triangles": 13988,
+      "vertices": 6996,
+      "material": "FrostFoliage",
+      "mean_color_linear": [
+        0.0512,
+        0.1411,
+        0.1455
+      ]
+    },
+    "ElderTreeC_Snow": {
+      "triangles": 10951,
+      "vertices": 7144,
+      "material": "Snow",
+      "mean_color_linear": [
+        0.7578,
+        0.8324,
+        0.9513
+      ]
+    }
+  },
+  "total_triangles": 37937,
+  "bbox_min": [
+    -12.99,
+    -11.034,
+    -0.988
+  ],
+  "bbox_max": [
+    11.93,
+    12.474,
+    50.0
+  ],
+  "size_xyz": [
+    24.92,
+    23.508,
+    50.988
+  ],
+  "vertex_color_export": "ACTIVE",
+  "seconds": 6.3
+}

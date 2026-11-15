@@ -1,0 +1,134 @@
+-- Server-authoritative combat rules. Damage values never come from the client.
+-- All damage goes through damageBoss/damagePlayer, which are also the only two
+-- places where player stats change a hit (formulas in Progression/StatFormulas)
+-- and which notify the client VFX.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local Geometry = require(ReplicatedStorage.Shared.Geometry)
+local Log = require(ReplicatedStorage.Shared.Log)
+local GameEvents = require(script.Parent.GameEvents)
+local PlayerStatsService = require(script.Parent.PlayerStatsService)
+local StatFormulas = require(script.Parent.Progression.StatFormulas)
+
+local CombatFx = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CombatFx")
+
+local MODULE = "CombatService"
+local Rules = GameConfig.Combat
+
+local CombatService = {}
+local lastAttack: { [Player]: number } = {}
+local rng = Random.new()
+
+-- Shown numbers are whole; the damage itself keeps its fractions.
+local function display(amount: number): number
+	return math.floor(amount + 0.5)
+end
+
+-- HumanoidRootPart of a living player, or nil.
+function CombatService.getAliveRoot(player: Player): BasePart?
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if humanoid and humanoid.Health > 0 and root and root:IsA("BasePart") then
+		return root
+	end
+	return nil
+end
+
+-- True if the straight path a -> b passes within `radius` of a living boss
+-- (horizontal distance, with the usual height tolerance). Used by skill behaviours.
+function CombatService.pathHitsBoss(boss, a: Vector3, b: Vector3, radius: number): boolean
+	if not boss or not boss:IsAlive() then
+		return false
+	end
+	local root = boss.model.PrimaryPart
+	if not root then
+		return false
+	end
+	return math.abs(root.Position.Y - a.Y) <= Rules.HitHeightTolerance and Geometry.segmentDistanceXZ(root.Position, a, b) <= radius
+end
+
+-- VFX notifications (visual only; kinds are handled in client/Combat).
+function CombatService.sendFx(player: Player, kind: string, ...: any)
+	CombatFx:FireClient(player, kind, ...)
+end
+
+function CombatService.sendFxAll(kind: string, ...: any)
+	CombatFx:FireAllClients(kind, ...)
+end
+
+-- `baseDamage` is the attack's own damage; the attacker's Damage, CritChance and
+-- CritDamage are applied here, once. `exceptions` is the ability definition (or
+-- nil): it may declare ignoreDamageBonus / canCrit = false.
+-- Returns true if damage was applied.
+function CombatService.damageBoss(player: Player, boss, baseDamage: number, exceptions: any?): boolean
+	if not boss or not boss:IsAlive() then
+		return false
+	end
+	local damage, critical = StatFormulas.outgoingDamage(baseDamage, PlayerStatsService.get(player), rng:NextNumber(), exceptions)
+	local before = boss.humanoid.Health
+	boss:TakeDamage(damage, player)
+	CombatService.sendFx(player, "BossHit", boss.model, display(damage), critical)
+	local removed = before - boss.humanoid.Health -- no overkill
+	if removed > 0 then
+		GameEvents.fire("DamageDealt", player, { amount = removed, ability = exceptions })
+	end
+	return true
+end
+
+-- `boss` (optional) is the boss that caused the damage: what each player took
+-- from it is kept on the boss (`damageTaken`), for facts such as "won without
+-- being hit".
+function CombatService.damagePlayer(player: Player, amount: number, boss: any?): boolean
+	local root = CombatService.getAliveRoot(player)
+	if not root then
+		return false
+	end
+	local humanoid = (root.Parent :: Instance):FindFirstChildOfClass("Humanoid") :: Humanoid
+	local damage = StatFormulas.incomingDamage(amount, PlayerStatsService.get(player)) -- DamageReduction
+	humanoid:TakeDamage(damage)
+	if boss and damage > 0 then
+		boss.damageTaken = boss.damageTaken or {}
+		boss.damageTaken[player.UserId] = (boss.damageTaken[player.UserId] or 0) + damage
+	end
+	CombatService.sendFx(player, "PlayerHit", display(damage))
+	return true
+end
+
+-- Player's basic attack against their own boss.
+-- Returns (damage, nil) on hit or (nil, reasonCode). Rejections are expected and not logged.
+function CombatService.basicAttack(player: Player, boss): (number?, string?)
+	if not boss or not boss:IsAlive() then
+		return nil, "NoTarget"
+	end
+	local root = CombatService.getAliveRoot(player)
+	if not root then
+		return nil, "PlayerDead"
+	end
+
+	local now = os.clock()
+	if now - (lastAttack[player] or 0) < Rules.BasicCooldown - Rules.CooldownTolerance then
+		return nil, "Cooldown"
+	end
+	lastAttack[player] = now
+
+	local bossRoot = boss.model.PrimaryPart
+	if not bossRoot then
+		Log.warn("COMBAT_TARGET_INVALID", MODULE, { operation = "basicAttack", userId = player.UserId, reason = "MissingPrimaryPart" })
+		return nil, "NoTarget"
+	end
+	if (root.Position - bossRoot.Position).Magnitude > Rules.BasicRange then
+		return nil, "OutOfRange"
+	end
+
+	CombatService.damageBoss(player, boss, Rules.BasicDamage)
+	return Rules.BasicDamage, nil
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	lastAttack[player] = nil
+end)
+
+return CombatService

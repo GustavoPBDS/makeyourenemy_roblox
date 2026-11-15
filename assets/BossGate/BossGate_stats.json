@@ -1,0 +1,153 @@
+{
+ "sets": {
+  "GateStone": {
+   "objects": [
+    "Architecture"
+   ],
+   "texture_size": 2048,
+   "textures": [
+    "GateStone_BaseColor.png",
+    "GateStone_ORM.png",
+    "GateStone_Normal.png"
+   ]
+  },
+  "GateDoors": {
+   "objects": [
+    "LeftDoor",
+    "RightDoor"
+   ],
+   "texture_size": 2048,
+   "textures": [
+    "GateDoors_BaseColor.png",
+    "GateDoors_ORM.png",
+    "GateDoors_Normal.png"
+   ]
+  },
+  "GateOrnamentsA": {
+   "objects": [
+    "Moon",
+    "Constellations",
+    "CentralOrnament",
+    "Lock"
+   ],
+   "texture_size": 2048,
+   "textures": [
+    "GateOrnamentsA_BaseColor.png",
+    "GateOrnamentsA_ORM.png",
+    "GateOrnamentsA_Normal.png"
+   ]
+  },
+  "GateOrnamentsB": {
+   "objects": [
+    "Dragons",
+    "UpperReliefs",
+    "LowerReliefs_Left",
+    "LowerReliefs_Right"
+   ],
+   "texture_size": 2048,
+   "textures": [
+    "GateOrnamentsB_BaseColor.png",
+    "GateOrnamentsB_ORM.png",
+    "GateOrnamentsB_Normal.png"
+   ]
+  },
+  "GateFrost": {
+   "objects": [
+    "FrozenVegetation_Left",
+    "FrozenVegetation_Right",
+    "SnowAndIce"
+   ],
+   "texture_size": 1024,
+   "textures": [
+    "GateFrost_BaseColor.png",
+    "GateFrost_ORM.png",
+    "GateFrost_Normal.png"
+   ]
+  }
+ },
+ "objects": {
+  "Architecture": {
+   "triangles": 15768,
+   "vertices": 10106,
+   "material": "GateStone"
+  },
+  "RightDoor": {
+   "triangles": 1880,
+   "vertices": 1122,
+   "material": "GateDoors"
+  },
+  "LeftDoor": {
+   "triangles": 1880,
+   "vertices": 1122,
+   "material": "GateDoors"
+  },
+  "Moon": {
+   "triangles": 7116,
+   "vertices": 3820,
+   "material": "GateOrnamentsA"
+  },
+  "Constellations": {
+   "triangles": 6538,
+   "vertices": 5159,
+   "material": "GateOrnamentsA"
+  },
+  "CentralOrnament": {
+   "triangles": 2134,
+   "vertices": 1536,
+   "material": "GateOrnamentsA"
+  },
+  "Lock": {
+   "triangles": 8440,
+   "vertices": 4582,
+   "material": "GateOrnamentsA"
+  },
+  "Dragons": {
+   "triangles": 18644,
+   "vertices": 9898,
+   "material": "GateOrnamentsB"
+  },
+  "UpperReliefs": {
+   "triangles": 5456,
+   "vertices": 3528,
+   "material": "GateOrnamentsB"
+  },
+  "LowerReliefs_Right": {
+   "triangles": 11662,
+   "vertices": 7295,
+   "material": "GateOrnamentsB"
+  },
+  "LowerReliefs_Left": {
+   "triangles": 11662,
+   "vertices": 7295,
+   "material": "GateOrnamentsB"
+  },
+  "FrozenVegetation_Right": {
+   "triangles": 18982,
+   "vertices": 11077,
+   "material": "GateFrost"
+  },
+  "FrozenVegetation_Left": {
+   "triangles": 17800,
+   "vertices": 10364,
+   "material": "GateFrost"
+  },
+  "SnowAndIce": {
+   "triangles": 8472,
+   "vertices": 4915,
+   "material": "GateFrost"
+  }
+ },
+ "total_triangles": 136434,
+ "bbox_min": [
+  -8.085,
+  -3.053,
+  -0.6
+ ],
+ "bbox_max": [
+  8.017,
+  3.03,
+  18.13
+ ],
+ "front": "-Y in Blender, +Z in the GLB (Y up)",
+ "glb_bytes": 41162892
+}

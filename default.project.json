@@ -1,0 +1,33 @@
+{
+  "name": "MakeYourEnemy",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": { "$path": "src/shared" },
+      "Remotes": {
+        "$className": "Folder",
+        "GetInventory": { "$className": "RemoteFunction" },
+        "CreateBoss": { "$className": "RemoteFunction" },
+        "BasicAttack": { "$className": "RemoteEvent" },
+        "UseAbility": { "$className": "RemoteEvent" },
+        "EquipSkill": { "$className": "RemoteFunction" },
+        "GetQuests": { "$className": "RemoteFunction" },
+        "QuestAction": { "$className": "RemoteFunction" },
+        "QuestUpdate": { "$className": "RemoteEvent" },
+        "AdminRequest": { "$className": "RemoteFunction" },
+        "CombatFx": { "$className": "RemoteEvent" },
+        "Reward": { "$className": "RemoteEvent" },
+        "ArenaEvent": { "$className": "RemoteEvent" },
+        "ArenaAction": { "$className": "RemoteEvent" }
+      }
+    },
+    "ServerScriptService": {
+      "Server": { "$path": "src/server" }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "Client": { "$path": "src/client" }
+      }
+    }
+  }
+}
