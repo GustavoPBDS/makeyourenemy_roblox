@@ -1,6 +1,6 @@
 # Make Your Enemy! — Handoff
 
-Atualizado em 2026-11-14. Jogo Roblox em Luau, sincronizado por Rojo.
+Atualizado em 2026-11-15. Jogo Roblox em Luau, sincronizado por Rojo.
 Regras de trabalho: `CLAUDE.md`. Como o código funciona: `docs/ARCHITECTURE.md`. Estado por parte: `docs/DEV_STATUS.md`. Ferramentas: `docs/TOOLKIT.md`.
 
 **Aviso principal:** quem escreve este código não tem acesso ao Roblox Studio. O que existe daqui é: testes automáticos da lógica do servidor num Roblox falso (`tests/`), scanner estático e `rojo build`. O que foi visto funcionando no Studio é só o que o usuário relatou (`docs/DEV_STATUS.md`). O estado do place (Workspace, ServerStorage) não é visível daqui.
@@ -70,6 +70,13 @@ Casos extremos da arena ainda não validados um a um (o fluxo principal já foi)
 4. Todos mortos: derrota em cerca de 3 s, sem drops. Todos saem sem morrer: boss some após 30 s.
 5. Invocador sai durante a criação do boss: arena livre de novo em cerca de 35 s.
 
+Fireball V1 (servidor passa no harness; nada do cliente rodou; assets vistos só em renders). Guia e importação: `docs/ART_PIPELINE.md`. Nenhum remote novo.
+- F1. Sem importar nada: na janela Skills a Fireball aparece como "Fire · Common · Unlocked" e "How to get: Starter skill", em perfil novo e em perfil antigo. Equipar no Z e apertar Z fora de luta: o personagem vira para a mira, a carga cresce na mão por cerca de 0,45 s, a esfera voa e explode numa parede ou árvore; mirando para o vazio ela apaga sem explodir a 70 studs. Cooldown de 6 s na barra.
+- F2. Em luta: acertar o boss mostra "-40" e depois seis "-4" em 3 s, com chamas pequenas no boss que enfraquecem e somem; o boss e os avisos de ataque continuam legíveis. Errar não causa dano; explodir numa superfície colada ao boss causa.
+- F3. Animação: colar `tools/animations/BuildFireballCast.lua` na Command Bar (modo Edit) e dar Play: o arremesso toca (avatar R15), a esfera sai da mão no instante do arremesso, e dá para lançar correndo sem as pernas travarem. Comparar com `assets/Fireball/reference/animation_strip.png`.
+- F4. Assets: importar as 7 texturas e as 3 meshes e preencher `Config/VfxAssets` (`docs/ART_PIPELINE.md` seção 6). Comparar com `assets/Fireball/reference/stage_*.png`: chamas com a ponta para trás no projétil e para fora na explosão, anel deitado na superfície atingida, nada virando mancha branca.
+- F5. Dois jogadores lançando ao mesmo tempo: cada um vê as duas esferas e as duas explosões. Morrer durante a carga cancela o arremesso. Depois da luta, `Workspace.Runtime.Effects` (cliente) fica vazio e não sobra partícula na mão nem no boss. Com gráficos em nível 1 a 3, menos partículas e sem luzes.
+
 Owner Administration V1 (servidor passa no harness; o painel nunca rodou). `OwnerUserId` já preenchido em `src/server/Admin/AdminConfig.luau`. Reiniciar o `rojo serve` antes (remote novo `AdminRequest`).
 - A1. Com o seu UserId configurado, F4 abre o Owner Panel; com `OwnerUserId = 0` (ou num segundo jogador de teste) F4 não faz nada. Conferir que o F4 não é capturado pelo Studio durante o Play.
 - A2. Aba Progression: "Set level" 60 muda o painel de nível e libera os slots C e V na janela Skills; "Set level" 1 volta a bloqueá-los.
@@ -127,8 +134,8 @@ Servidores VIP usam o recurso nativo do Roblox (nenhuma lógica própria).
 
 ## 10. Próximas prioridades recomendadas
 
-1. Rodar no Studio os testes do Owner Panel (seção 8, A1 a A5), do Notification System V1 (N1 a N3), os que faltam do Quest System V1 (Q4, Q5), do Skill System V1 (S1 a S5) e da Progression V1 (P1 a P5). O painel ajuda nos demais: nível, moedas, missões e arena podem ser ajustados por ele.
+1. Rodar no Studio os testes da Fireball (seção 8, F1 a F5) e publicar seus assets; depois os do Owner Panel (A1 a A5), do Notification System V1 (N1 a N3), os que faltam do Quest System V1 (Q4, Q5), do Skill System V1 (S1 a S5) e da Progression V1 (P1 a P5). O painel ajuda nos demais: nível, moedas, missões e arena podem ser ajustados por ele.
 2. Validar a persistência nova com DataStore real e dois servidores (`docs/PERSISTENCE.md` seção 6) antes de construir a progressão sobre ela.
-3. Definir o conteúdo: as sete skills básicas iniciais e o catálogo oficial de skills (elemento, raridade, dano, cooldown, bônus), as missões oficiais e os objetos do mapa que elas usam. Os sistemas (coleção, slots, loadout, missões, objetos interativos) estão prontos para recebê-lo; como cadastrar em `docs/ARCHITECTURE.md` seções 9 e 12.
+3. Produzir as outras cinco skills iniciais no padrão da Fireball (`docs/ART_PIPELINE.md`; definições em `docs/GAME_DESIGN.md`) e as referências Frozen Tide e Abyssal Gaze. Definir o resto do conteúdo: o catálogo oficial de skills (elemento, raridade, dano, cooldown, bônus), as missões oficiais e os objetos do mapa que elas usam. Os sistemas (coleção, slots, loadout, missões, objetos interativos) estão prontos para recebê-lo; como cadastrar em `docs/ARCHITECTURE.md` seções 9 e 12.
 4. Demais achados abertos (MYE-003, MYE-006 e os baixos), conforme autorização.
 5. Tutorial solo. Interface definitiva.

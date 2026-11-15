@@ -30,6 +30,7 @@ Para retomar o projeto: `PROJECT_HANDOFF.md` (estado e prioridades) e `docs/ARCH
 - Atributos do jogador: valores em `Config/PlayerStats`, fórmulas só em `server/Progression/StatFormulas`, aplicados ao dano só em `CombatService.damageBoss` / `damagePlayer`. Toda origem de bônus entra por `PlayerStatsService.setSource` com um nome próprio. Atributos finais não são salvos.
 - Nível não dá atributos. Crit Damage é dano adicional (100% = 2×).
 - Skill só entra na coleção por `ProgressionService.unlockAbility(player, id, source)`. O cliente nunca nomeia a skill a usar (manda `"Dash"` ou o número do slot); loadout só por `SkillService`. Comportamento de combate novo = módulo em `server/Skills`.
+- Skill oficial nova segue `docs/ART_PIPELINE.md` (referência: Fireball): o servidor decide e anuncia as etapas (`SkillCast`, `SkillProjectile`, `SkillImpact`, `BossStatus`), a aparência fica em `client/Vfx/Looks/<id>` usando o kit `client/Vfx`, ids de textura/animação/som só em `Config/VfxAssets` (vazio = ainda não publicado; nunca inventar). Skill inicial = `starter = true` (não é salva, não dá bônus). Skill só entra no catálogo completa.
 - Missões: conteúdo só em `Config/Quests` (definido pelo usuário; não inventar missões oficiais). Progresso só por `GameEvents` no servidor, nunca informado pelo cliente; comportamento novo = tipo em `server/Quests/ObjectiveTypes`, nunca um script por missão. Recompensa só por `QuestService.claim`. Objetos do mundo = tag + atributo no mapa (`WorldInteractionService`), sem script por objeto.
 - Dados salvos só mudam pela API do `server/PlayerDataService` (nenhum módulo recebe a tabela do perfil nem chama o DataStore). Evento importante pede `requestSave`; compra só é confirmada após `applyReceipt`/`flush` devolverem `true`. Regras em `docs/PERSISTENCE.md`.
 - Campo persistente novo: `server/Data/ProfileSchema` + testes em `PlayerData.spec`; formato incompatível exige subir `VERSION` e escrever migração. Atributos derivados não são salvos.
@@ -68,6 +69,7 @@ Detalhes, pastas e comandos em `docs/WORKFLOW.md`. Regras permanentes:
 - `docs/ARCHITECTURE.md` — módulos, fluxos, invariantes, onde integrar.
 - `docs/PERSISTENCE.md` — session lock, salvamento, documento V2, decisão técnica, testes que exigem DataStore real.
 - `docs/TOOLKIT.md` — ferramentas, testes, diagnóstico, formato de relatório.
+- `docs/ART_PIPELINE.md` — padrão de produção de skill: estrutura, animação, VFX, áudio, importação de assets, testes.
 - `docs/GAME_DESIGN.md` — decisões de gameplay e o que está planejado.
 - `docs/DEV_STATUS.md` — estado de cada parte.
 - `docs/audits/` — achados de auditoria e sua situação.

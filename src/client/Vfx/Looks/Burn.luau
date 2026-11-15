@@ -44,17 +44,16 @@ function Burn.status(model: Model, scope)
 			texture = "FlameSheet",
 			flipbook = FLAME_FLIPBOOK,
 			ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface,
+			Orientation = Enum.ParticleOrientation.VelocityParallel, -- tips up, following the rise
 			Rate = FLAME_RATE,
 			Lifetime = range(0.4, 0.7),
 			Speed = range(1.5, 3.5),
 			SpreadAngle = Vector2.new(25, 25),
 			Acceleration = Vector3.new(0, 5, 0),
-			Rotation = range(-20, 20),
-			RotSpeed = range(-30, 30),
 			Size = ns({ { 0, 0.8 * scale }, { 0.35, 1.2 * scale }, { 1, 0.2 * scale } }),
 			Color = cs({ { 0, Fire.Hot }, { 0.4, Fire.Body }, { 1, Fire.Edge } }),
 			Transparency = ns({ { 0, 0.3 }, { 0.5, 0.5 }, { 1, 1 } }),
-			LightEmission = 0.7,
+			LightEmission = 0.5,
 		})
 		local embers = Particles.emitter(part, {
 			texture = "Ember",

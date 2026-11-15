@@ -2,6 +2,13 @@
 
 ## Implementado
 - Elementos: Fire, Water, Wind, Earth, Light, Darkness.
+- Papel de cada elemento nas skills do jogador (direção oficial, 2026-11-15):
+  - Fire: maior potencial de dano.
+  - Water: cura, congelamento e dano moderado.
+  - Wind: ataques cortantes, dano e mobilidade.
+  - Earth: dano considerável, proteção, barreiras físicas, stun e explosões.
+  - Light: ataques rápidos e buffs para o jogador e aliados.
+  - Darkness: debuffs e ataques dimensionais e espaciais.
 - Raridades: Common, Uncommon, Rare, Epic, Legendary, Mythic.
 - Itens são permanentes; criar/derrotar boss não consome.
 - Famílias corporais: HumanoidAgile (inicial), HumanoidTitan (bloqueada). No código as duas estão liberadas durante o desenvolvimento.
@@ -21,7 +28,9 @@
   - O bônus permanente de uma skill vale por tê-la na coleção, equipada ou não.
   - Seis formas oficiais de obter skills: Skill Quests (principal), Boss Drops, Guardian Drops, Daily Rewards, Weekly Contracts e Events. Todas concedem pela mesma entrada no servidor.
   - Skills do jogador e itens de criação de boss são coisas separadas.
-  - Ainda não existe nenhuma skill oficial. Energy Blast é só um ataque de teste, disponível enquanto `DevMode` estiver ligado, e não entra em coleção.
+  - Skill inicial: todo jogador a tem desde sempre, em perfil novo ou antigo. Não é salva, não entra na coleção e não dá bônus permanente (é gratuita).
+  - **Fireball** (Fire, Common, inicial) é a primeira skill oficial e a referência de qualidade de uma skill básica (`docs/ART_PIPELINE.md`). O jogador concentra fogo na mão (0,45 s) e arremessa uma esfera na direção mirada; ela explode no primeiro inimigo ou superfície sólida e deixa o inimigo queimando. Fora do alcance, apaga sem explodir.
+  - Energy Blast continua só como ataque de teste, disponível enquanto `DevMode` estiver ligado, e não entra em coleção.
 - Quest System V1 (só a infraestrutura; nenhuma missão oficial existe):
   - Missões são a principal forma de obter skills. Não se limitam a derrotar bosses: exploração, segredos, objetos, interação com o ambiente e desafios de combate.
   - Três formas: cumulativa (objetivos simultâneos), sequencial (uma etapa libera a próxima) e secreta (revelada aos poucos).
@@ -34,6 +43,7 @@
 ## Provisório
 - Itens iniciais: EmberCore (Fire), TideOrb (Water), GaleFeather (Wind), StoneFist (Earth), GlowShard (Light).
 - Todo jogador tem ataque básico e Dash. Dano e cooldown do Dash e do Energy Blast de teste são provisórios.
+- Fireball (`Config/Abilities`): cooldown 6 s; explosão 40; queimadura 4 a cada 0,5 s por 3 s (24); alcance 70; velocidade 70; raio de acerto 3; raio da explosão 6. Total 64 por uso (10,7 por segundo de cooldown), contra 20 do Dash (4 por segundo) e 10 por ataque básico. A explosão usa Damage e críticos; a queimadura usa Damage e nunca é crítica; acertar de novo reinicia a queimadura em vez de acumular.
 - Atributos base (`Config/PlayerStats`): Max HP 100, HP Regen 0,01%/s, Damage +0%, Damage Reduction 0%, Speed 16, Crit Chance 5%, Crit Damage 100%. Limites: redução 75%, regeneração 5%/s, velocidade 32.
 - Curva de XP (`Config/Progression`): `100 + 20 × (nível − 1)` por nível. XP por boss (`RewardConfig.Xp`): 50.
 - Peso da sobrevivência no poder do jogador: 0 (só o dano conta na escala do boss).
@@ -45,7 +55,14 @@
 Fora de escopo, por decisão: armaduras, armas, pets e distribuição manual de pontos.
 
 Progressão:
-- Skills iniciais (aprovado, não implementado): todo jogador novo começa com seis skills básicas desbloqueadas, uma de cada elemento (Fire, Water, Wind, Earth, Light, Darkness), e escolhe livremente quais equipar em Z e X. O Dash continua fixo no Q. Ao derrotar o primeiro boss no tutorial individual, recebe uma sétima skill básica garantida. Nomes, danos, cooldowns, comportamentos e VFX dessas sete skills não foram definidos.
+- Skills iniciais: todo jogador começa com seis skills básicas desbloqueadas, uma de cada elemento, e escolhe quais equipar em Z e X. O Dash continua fixo no Q. Só a Fireball existe; as outras cinco estão definidas e **não implementadas** (cada uma só entra no catálogo quando estiver completa, no padrão da Fireball):
+  - Healing Wave (Water): cura em área e pequeno dano.
+  - Gale Slash (Wind): dash seguindo WASD e corte de vento independente na direção mirada.
+  - Stone Wall (Earth): barreira física temporária, com dano durante o surgimento.
+  - Radiant Flash (Light): ataque rápido de luz e buff de velocidade para aliados.
+  - Black Mist (Darkness): explosão de fumaça negra que causa cegueira e lentidão e reduz em 10 pontos percentuais a redução de dano dos inimigos.
+- Skill básica adicional (não implementado): depois do primeiro boss do tutorial, o jogador escolhe uma skill básica a mais entre os seis elementos. Essas seis recompensas ainda serão definidas e produzidas.
+- Referências de qualidade seguintes (não implementado): Frozen Tide (Water, intermediária) e Abyssal Gaze (Darkness, endgame). Com a Fireball, formam o padrão a ser seguido por qualquer sessão.
 - O catálogo de skills: quantas por elemento, raridades, dano, cooldown e bônus de cada uma; chances de drop.
 - As missões oficiais: objetivos, etapas, pré-requisitos e recompensas de cada Skill Quest; os objetos, NPCs, altares e regiões do mapa que elas usam.
 - Guardian Drops, Daily Rewards, Weekly Contracts e Events como sistemas (a infraestrutura de missões já aceita novas categorias e novos eventos; expiração e reinício não existem).

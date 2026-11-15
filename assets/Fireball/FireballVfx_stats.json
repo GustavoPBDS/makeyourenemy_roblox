@@ -1,0 +1,14 @@
+{
+  "Shell": {
+    "triangles": 1280,
+    "vertices": 642
+  },
+  "Ring": {
+    "triangles": 576,
+    "vertices": 288
+  },
+  "Spikes": {
+    "triangles": 480,
+    "vertices": 264
+  }
+}

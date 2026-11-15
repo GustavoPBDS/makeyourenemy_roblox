@@ -14,6 +14,7 @@ Objetivo: achar o arquivo certo sem reler o projeto. Descreve só o que existe n
 | `Workspace.GameWorld` | Mapa, `FrozenForest/BossGate`, `Arena` (`Center`, `PlayerSpawn`, `BossSpawn`) | Studio (usuário) |
 | `Workspace.Runtime` | `Bosses` (servidor), `BossGatePrompt` (servidor), `Effects` (cada cliente) | criado em execução |
 | `ServerStorage.Rigs/<familyId>`, `Accessories/<asset>`, `EnvironmentAssets`, `EnvironmentBackups` | Modelos importados | Studio (usuário) |
+| `ReplicatedStorage.Assets.Vfx/<look>/<nome>`, `Assets.Animations/<nome>` | Meshes de VFX e KeyframeSequences de prévia; opcionais (`docs/ART_PIPELINE.md`) | Studio (usuário) |
 | `tools/*.lua` | Scripts de cenário, Command Bar em modo Edit | manual |
 | `tools/dev`, `tools/diagnostics`, `tests` | Toolkit (ver `docs/TOOLKIT.md`) | fora do jogo |
 | `assets/` | Fontes Blender (`.py` gera `.blend`/`.glb` + relatório) | fora do jogo |
@@ -39,7 +40,8 @@ Daqui não há acesso ao Studio: o estado real de `Workspace`/`ServerStorage` s�
 | `Progression/StatFormulas` | Composição de modificadores e fórmulas de dano causado/recebido. Funções puras | — |
 | `Progression/LevelMath` | Curva de XP, estágios, soma de XP. Funções puras | — |
 | `AbilityService` | Executa o Dash fixo e a skill do slot pedido: resolve a skill no servidor, valida direção, vida e cooldown (por skill) | SkillService, CombatService |
-| `Skills/<Kind>` | Um módulo por comportamento de combate (`Projectile`, `Dash`), escolhido pelo `kind` da definição | CombatService |
+| `Skills/<Kind>` | Um módulo por comportamento de combate (`Projectile`, `Dash`, `ExplosiveProjectile`: carga, voo, explosão em inimigo ou superfície), escolhido pelo `kind` da definição | CombatService, StatusEffects |
+| `StatusEffects` | Efeitos com duração deixados num boss por um acerto (hoje: dano ao longo do tempo, a queimadura). Um por boss, jogador e id; reaplicar reinicia; cada tique passa por `damageBoss` e só enquanto o jogador ainda luta | CombatService |
 | `GameEvents` | Fatos validados anunciados por quem é dono deles (boss derrotado, dano, skill usada, nível, skill desbloqueada, interação, região). Sem dependências | — |
 | `QuestService` | Missões: aplica os eventos aos objetivos que estão contando, conclusão, resgate, início manual e o que o cliente pode ver | GameEvents, PlayerDataService, `Quests/*` |
 | `Quests/QuestCatalog` | Definições de `Config/Quests` validadas uma vez e indexadas por evento; missão mal configurada é relatada e fica de fora | ObjectiveTypes, Requirements |
@@ -57,7 +59,7 @@ Daqui não há acesso ao Studio: o estado real de `Workspace`/`ServerStorage` s�
 | `Data/SessionStore` | Protocolo do DataStore: session lock, aquisição, escrita, liberação (um `UpdateAsync` por operação) | Data/ProfileSchema |
 | `Data/ProfileSchema` | Documento V2, migração, validação. Funções puras | — |
 
-Cliente: `Interface.client` (controlador: HUD, janela, barra do boss, eventos da arena), `Combat.client` (input e VFX), `UI/Hud`, `UI/InventoryWindow`, `UI/BossBar`, `UI/Theme`. O cliente não guarda estado de jogo: lê atributos e eventos do servidor.
+Cliente: `Interface.client` (controlador: HUD, janela, barra do boss, eventos da arena), `Combat.client` (input e VFX simples), `Vfx/*` (kit de efeitos de skill: `SkillEffects` recebe os anúncios do servidor e chama `Vfx/Looks/<id>`; guia em `docs/ART_PIPELINE.md`), `UI/Hud`, `UI/InventoryWindow`, `UI/BossBar`, `UI/Theme`. O cliente não guarda estado de jogo: lê atributos e eventos do servidor.
 
 Estado guardado em módulo (some ao reiniciar o servidor): arena inteira em `ArenaService`; perfis carregados em `PlayerDataService`; cooldowns em `CombatService` e `AbilityService`.
 
@@ -76,7 +78,7 @@ Estado guardado em módulo (some ao reiniciar o servidor): arena inteira em `Are
 | `QuestUpdate` | S→C | `{ event, quest, granted }` ou `{ event = "Refresh", quests }` | — |
 | `AdminRequest` (função) | C→S | `ação, targetUserId, valor, confirm` → `{ ok, reason, saved, data }` | `AdminService.handle`: só o UserId do dono (qualquer outro recebe apenas `Unauthorized`, sem dados); rate limit; ação de uma lista fixa; alvo conectado e com perfil carregado; valor inteiro dentro da faixa ou id existente; `confirm = true` nas ações destrutivas; recusa durante luta quando a ação interfere |
 | `ArenaEvent` | S→C | `"OpenCreator" \| "ReservationEnded" \| "Notice"`, código, valor | — |
-| `CombatFx` | S→C | tipo de VFX + dados | — |
+| `CombatFx` | S→C | tipo de VFX + dados. Skills com carga, projétil, impacto ou efeito: `SkillCast`, `SkillCancel`, `SkillProjectile`, `SkillImpact`, `BossStatus` (`docs/ART_PIPELINE.md` seção 2) | — |
 | `Reward` | S→C | `{ coins, totalCoins, itemId }` | — |
 
 Também replicado por atributo: `Player.InArena`, `Player.QueuePosition`, `Level`, `Xp`, `XpNeeded`, `Stage`, os sete `Stat<Nome>`, `Skills` (ids que o jogador pode equipar) e `Loadout` (um campo por slot) (lidos pelo painel provisório `client/UI/ProgressionPanel`); no modelo do boss `EncounterId`, `Element`, `Shares` (`"userId:fração;..."`, no máximo uma vez por tick).
@@ -146,6 +148,8 @@ Fila e reserva não fazem yield: cada checar-e-mudar é atômico. Os únicos yie
 19. Interação com o mundo é validada no servidor (tag e id lidos do objeto na hora, personagem vivo, distância, rate limit); a mesma descoberta única nunca conta duas vezes.
 20. Administração: só o jogador cujo UserId é `AdminConfig.OwnerUserId` (maior que zero) passa, e a checagem é refeita em cada pedido no servidor. Não-donos não recebem dado algum. Não existe execução de código nem edição de perfil offline.
 21. Ação administrativa não contorna as regras dos serviços: nível passa por `ProgressionService.setProgress`, skill por `grantAbilityAsAdmin` / `removeAbility` (um bônus, conteúdo de teste nunca coletado, slot esvaziado), missão por `QuestService.forceComplete` / `reset` (a marca de recompensa já entregue sobrevive ao reset), arena por `forceEnd` (sem recompensa) e teleporte por `moveOut` (nunca concede acesso à arena, e o retira).
+22. Skill inicial (`starter` em `Config/Abilities`): todo perfil a tem sem nada salvo; não entra na coleção, não dá bônus, não pode ser concedida nem removida.
+23. Acerto atrasado (projétil no ar, tique de queimadura) só vale enquanto o jogador está vivo e ainda entre os que lutam contra aquele boss (`CombatService.isFighting`). Um uso de `ExplosiveProjectile` explode uma única vez; a queimadura reinicia, nunca acumula, e não deixa tarefa depois do encontro.
 
 ## 9. Onde integrar coisas novas
 
@@ -160,7 +164,10 @@ Fila e reserva não fazem yield: cada checar-e-mudar é atômico. Os únicos yie
 | Novo tipo de habilidade | handler em `AbilityService.handlers` + VFX em `Combat.client` |
 | Conceder uma skill (quests, drops de boss e de guardião, recompensa diária, contratos, eventos) | `ProgressionService.unlockAbility(player, id, source)`, com `source` de `GameConfig.Skills.Sources`. Devolve `(true)` só na primeira vez; recusa duplicata, id desconhecido, conteúdo de teste e requisito não cumprido; aplica o bônus e salva com prioridade. Nenhum outro caminho deve existir |
 | Cadastrar uma skill | entrada em `Config/Abilities` (campos no cabeçalho do arquivo): `element`, `rarity`, `description`, `obtain`, `kind`, `damage`, `cooldown`, opcionais `bonuses`, `requirements`, `icon`. O spec `Config` exige os campos das skills oficiais |
-| Novo comportamento de combate | módulo `server/Skills/<Kind>.luau` devolvendo `function(player, boss, def, origin, direction)`; VFX correspondente em `Combat.client` |
+| Novo comportamento de combate | módulo `server/Skills/<Kind>.luau` devolvendo `function(player, boss, def, origin, direction, abilityId)`; anunciar as etapas com os tipos `Skill*` de `CombatFx` |
+| Aparência de uma skill ou de um efeito no inimigo (VFX, animação, som) | `client/Vfx/Looks/<abilityId ou statusId>.luau` com o kit `client/Vfx`; ids de asset só em `Config/VfxAssets`. Passo a passo em `docs/ART_PIPELINE.md` |
+| Skill inicial (todos têm) | `starter = true` na definição; nada a salvar nem a migrar |
+| Efeito com duração num boss (dano ao longo do tempo) | campo `status` da definição + `StatusEffects.apply(boss, player, def.status, def)` no comportamento |
 | Aprimoramento por relíquia e despertar | modificadores sobre a definição (campos reservados `upgrades`, `awakening`) e fontes em `PlayerStatsService`; nunca uma segunda cópia da skill |
 | DPS das skills equipadas na escala do boss | `SkillService.getLoadout(player)` já entrega os ids; a fórmula entra em `EncounterScaling.getPlayerPower` quando houver skills e danos definidos |
 | Bônus permanente de uma habilidade | campo `bonuses` da definição em `Config/Abilities` (formato e regras em `Config/PlayerStats`) |

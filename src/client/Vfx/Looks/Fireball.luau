@@ -19,6 +19,10 @@ local Fire = Palettes.Fire
 local ns, cs, range = Particles.ns, Particles.cs, Particles.range
 
 local FLAME_FLIPBOOK = { layout = "Grid4x4", mode = "Loop", fps = { 20, 28 } }
+-- Flames are drawn pointing up in the texture. Aligned to their own motion, the
+-- tip leads: swept back on the sphere, thrown outwards in the burst, rising in
+-- the palm. (If a Roblox change ever makes them look sideways, use FacingCamera.)
+local FLAME_ORIENTATION = Enum.ParticleOrientation.VelocityParallel
 local SMOKE_FLIPBOOK = { layout = "Grid2x2", mode = "Loop", fps = { 0, 0 } } -- four puffs, one picked per particle
 
 -- Charge
@@ -73,17 +77,16 @@ function Fireball.charge(palm: Attachment, duration: number, scope)
 	Particles.emitter(palm, {
 		texture = "FlameSheet",
 		flipbook = FLAME_FLIPBOOK,
+		Orientation = FLAME_ORIENTATION,
 		Rate = 36,
 		Lifetime = range(0.22, 0.36),
-		Speed = range(0.4, 1.4),
+		Speed = range(0.6, 1.6),
 		SpreadAngle = Vector2.new(180, 180),
-		Acceleration = Vector3.new(0, 9, 0),
-		Rotation = range(-25, 25),
-		RotSpeed = range(-70, 70),
+		Acceleration = Vector3.new(0, 11, 0),
 		Size = ns({ { 0, 0.35 }, { 0.35, 0.95 }, { 1, 0.15 } }),
 		Color = cs({ { 0, Fire.Core }, { 0.25, Fire.Hot }, { 0.6, Fire.Body }, { 1, Fire.Edge } }),
 		Transparency = ns({ { 0, 0.2 }, { 0.5, 0.35 }, { 1, 1 } }),
-		LightEmission = 0.75,
+		LightEmission = 0.55,
 	})
 
 	-- The ball: one glow that swells for the whole cast, and flames that hug it
@@ -108,16 +111,15 @@ function Fireball.charge(palm: Attachment, duration: number, scope)
 		texture = "FlameSheet",
 		flipbook = FLAME_FLIPBOOK,
 		Enabled = false,
+		Orientation = FLAME_ORIENTATION,
 		Rate = 46,
 		Lifetime = range(0.16, 0.28),
 		Speed = range(1.5, 3.5),
 		SpreadAngle = Vector2.new(180, 180),
-		Rotation = range(0, 360),
-		RotSpeed = range(-160, 160),
 		Size = ns({ { 0, 0.8 }, { 0.4, 1.25 }, { 1, 0.3 } }),
 		Color = cs({ { 0, Fire.Hot }, { 0.5, Fire.Body }, { 1, Fire.Edge } }),
 		Transparency = ns({ { 0, 0.15 }, { 0.5, 0.35 }, { 1, 1 } }),
-		LightEmission = 0.85,
+		LightEmission = 0.6,
 		LockedToPart = true,
 	})
 	if ball then
@@ -149,28 +151,29 @@ function Fireball.projectile(holder: BasePart, scope)
 		Rate = 26,
 		Lifetime = range(0.12, 0.16),
 		Speed = range(0),
-		Size = ns({ { 0, 2.3 }, { 1, 1.8 } }),
+		Size = ns({ { 0, 1.8 }, { 1, 1.4 } }),
 		Color = cs({ { 0, Fire.Core }, { 1, Fire.Hot } }),
-		Transparency = ns({ { 0, 0.2 }, { 1, 0.65 } }),
+		Transparency = ns({ { 0, 0.25 }, { 1, 0.7 } }),
 		LightEmission = 1,
 		Brightness = 2,
 		ZOffset = 1,
 		LockedToPart = true,
 	})
-	-- Ragged shell of flame around it: the silhouette is never a clean circle.
-	Particles.emitter(core, {
+	-- Ragged shell of flame wrapped around it and swept back: the silhouette is
+	-- a comet, never a clean circle.
+	Particles.emitter(Particles.attachment(holder, Vector3.new(0, 0, -0.5)), {
 		texture = "FlameSheet",
 		flipbook = FLAME_FLIPBOOK,
+		Orientation = FLAME_ORIENTATION,
+		EmissionDirection = Enum.NormalId.Back,
 		Rate = 55,
-		Lifetime = range(0.14, 0.22),
-		Speed = range(2, 4.5),
-		SpreadAngle = Vector2.new(180, 180),
-		Rotation = range(0, 360),
-		RotSpeed = range(-200, 200),
-		Size = ns({ { 0, 1.4 }, { 0.4, 1.9 }, { 1, 0.5 } }),
-		Color = cs({ { 0, Fire.Core }, { 0.3, Fire.Hot }, { 1, Fire.Body } }),
+		Lifetime = range(0.16, 0.24),
+		Speed = range(4, 7),
+		SpreadAngle = Vector2.new(70, 70),
+		Size = ns({ { 0, 1.3 }, { 0.4, 1.9 }, { 1, 0.6 } }),
+		Color = cs({ { 0, Fire.Core }, { 0.25, Fire.Hot }, { 1, Fire.Body } }),
 		Transparency = ns({ { 0, 0.1 }, { 0.5, 0.35 }, { 1, 1 } }),
-		LightEmission = 0.9,
+		LightEmission = 0.6,
 		ZOffset = 0.5,
 		LockedToPart = true,
 	})
@@ -178,19 +181,18 @@ function Fireball.projectile(holder: BasePart, scope)
 	Particles.emitter(tail, {
 		texture = "FlameSheet",
 		flipbook = FLAME_FLIPBOOK,
+		Orientation = FLAME_ORIENTATION,
 		EmissionDirection = Enum.NormalId.Back,
 		Rate = 85,
 		Lifetime = range(0.28, 0.45),
-		Speed = range(3, 8),
-		SpreadAngle = Vector2.new(22, 22),
-		Drag = 3,
+		Speed = range(4, 9),
+		SpreadAngle = Vector2.new(24, 24),
+		Drag = 2,
 		Acceleration = Vector3.new(0, 3, 0),
-		Rotation = range(0, 360),
-		RotSpeed = range(-160, 160),
 		Size = ns({ { 0, 1.9 }, { 0.3, 1.5 }, { 1, 0.2 } }),
 		Color = cs({ { 0, Fire.Hot }, { 0.3, Fire.Body }, { 0.7, Fire.Edge }, { 1, Fire.Ash } }),
 		Transparency = ns({ { 0, 0.15 }, { 0.5, 0.5 }, { 1, 1 } }),
-		LightEmission = 0.7,
+		LightEmission = 0.5,
 	})
 	-- Embers shed along the way; they fall, so the path stays readable for a moment.
 	Particles.emitter(tail, {
@@ -296,17 +298,16 @@ function Fireball.impact(position: Vector3, normal: Vector3, outcome: string, ra
 	local fire = Particles.emitter(centre, {
 		texture = "FlameSheet",
 		flipbook = FLAME_FLIPBOOK,
+		Orientation = FLAME_ORIENTATION,
 		Rate = 0,
 		Lifetime = range(0.28, 0.5),
 		Speed = range(radius * 2.7, radius * 5), -- thrown hard, stopped short by the drag: a burst, not a cloud
 		SpreadAngle = Vector2.new(180, 180),
 		Drag = 7,
-		Rotation = range(0, 360),
-		RotSpeed = range(-120, 120),
-		Size = ns({ { 0, 1.6 }, { 0.3, radius * 0.7 }, { 1, 1.2 } }),
+		Size = ns({ { 0, 1.4 }, { 0.3, radius * 0.55 }, { 1, 1 } }),
 		Color = cs({ { 0, Fire.Core }, { 0.15, Fire.Hot }, { 0.45, Fire.Body }, { 0.8, Fire.Edge }, { 1, Fire.Ash } }),
-		Transparency = ns({ { 0, 0 }, { 0.45, 0.3 }, { 1, 1 } }),
-		LightEmission = 0.8,
+		Transparency = ns({ { 0, 0.05 }, { 0.45, 0.3 }, { 1, 1 } }),
+		LightEmission = 0.55,
 	})
 	local smoke = if Quality.atLeast("Medium")
 		then Particles.emitter(centre, {
@@ -392,7 +393,7 @@ function Fireball.impact(position: Vector3, normal: Vector3, outcome: string, ra
 	})
 
 	Particles.burst(flash, 1)
-	Particles.burst(fire, 22)
+	Particles.burst(fire, 18)
 	Particles.burst(rays, 2)
 	Particles.burst(ring, 1)
 	Particles.burst(embers, 28)
