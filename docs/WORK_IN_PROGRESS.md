@@ -5,3 +5,4 @@ Cada sessão registra aqui a tarefa que está fazendo, na própria branch, e rem
 | Branch | Tarefa | Arquivos / áreas principais | Depende de | Mudanças feitas no Studio |
 |---|---|---|---|---|
 | — | — | — | — | — |
+| `gameplay` | Fireball & Artistic Production Standard V1: primeira skill oficial (Fire, inicial), queimadura, toolkit de animação/VFX, pipeline artístico | `src/shared/Config/{Abilities,GameConfig,VfxAssets}`, `src/server/{Skills,StatusEffects,AbilityService,CombatService,ProgressionService}`, `src/client/{Combat.client,Vfx/*,UI/SkillsWindow}`, `assets/Fireball`, `tools/animations`, `tests/specs/Fireball.spec`, `docs/ART_PIPELINE.md` | — | Nenhuma ainda (importação de animação, texturas e meshes da Fireball fica para o dono: `docs/ART_PIPELINE.md`) |

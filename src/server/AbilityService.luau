@@ -5,7 +5,7 @@
 --
 -- Each combat behaviour is its own module in server/Skills, named after the
 -- `kind` of the definition (Projectile, Dash, ...): function(player, boss, def,
--- origin, direction). A new kind is a new module there, not a change here.
+-- origin, direction, abilityId). A new kind is a new module there, not a change here.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -93,7 +93,7 @@ function AbilityService.use(player: Player, boss, action: any, direction: any): 
 
 	playerCooldowns[cooldownKey] = now
 	GameEvents.fire("SkillUsed", player, { abilityId = cooldownKey, ability = def })
-	behaviour(player, boss, def, root.Position, flat.Unit)
+	behaviour(player, boss, def, root.Position, flat.Unit, cooldownKey)
 	return true, nil
 end
 

@@ -59,6 +59,7 @@ return function(T)
 		local required = {
 			Projectile = { "damage", "range", "speed", "radius" },
 			Dash = { "damage", "distance", "duration", "radius" },
+			ExplosiveProjectile = { "damage", "castTime", "spawnOffset", "range", "speed", "radius", "blastRadius" },
 		}
 		local definitions = { Dash = c.Game.Combat.Dash }
 		for id, def in c.Abilities do
@@ -71,6 +72,18 @@ return function(T)
 			end
 			T.ok(def.cooldown > c.Game.Combat.CooldownTolerance, `{id}.cooldown must exceed Combat.CooldownTolerance`)
 			T.ok(type(def.name) == "string" and def.name ~= "", `{id}.name`)
+			if def.kind == "ExplosiveProjectile" then
+				T.ok(def.blastRadius >= def.radius, `{id}.blastRadius must cover the direct hit radius`)
+				T.ok(def.castTime + def.range / def.speed < def.cooldown, `{id}: one sphere at a time (cast + flight must end before the cooldown)`)
+			end
+			local status = def.status
+			if status then -- server/StatusEffects
+				T.ok(type(status.id) == "string" and status.id ~= "", `{id}.status.id`)
+				for _, field in { "duration", "interval", "damage" } do
+					positive(status[field], `{id}.status.{field}`)
+				end
+				T.ok(status.interval <= status.duration, `{id}.status: at least one tick`)
+			end
 		end
 	end)
 
@@ -83,7 +96,14 @@ return function(T)
 				T.ok(c.Elements[def.element], `{id}.element`)
 				T.ok(c.Rarities[def.rarity], `{id}.rarity`)
 				T.ok(type(def.description) == "string" and def.description ~= "", `{id}.description`)
-				T.ok(type(def.obtain) == "table" and #def.obtain > 0, `{id}.obtain: say how the skill can be obtained`)
+				if def.starter then -- everyone has it: nothing to obtain, and no bonus for a free skill
+					T.no(def.bonuses, `{id}: a starter skill gives no permanent bonus`)
+					T.no(def.requirements, `{id}: a starter skill has no requirements`)
+				else
+					T.ok(type(def.obtain) == "table" and #def.obtain > 0, `{id}.obtain: say how the skill can be obtained`)
+				end
+			else
+				T.no(def.starter, `{id}: test content is not a starter skill`)
 			end
 			T.ok(def.element == nil or c.Elements[def.element], `{id}.element is not an official element`)
 			T.ok(def.rarity == nil or c.Rarities[def.rarity], `{id}.rarity is not an official rarity`)

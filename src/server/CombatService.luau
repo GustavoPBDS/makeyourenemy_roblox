@@ -50,6 +50,13 @@ function CombatService.pathHitsBoss(boss, a: Vector3, b: Vector3, radius: number
 	return math.abs(root.Position.Y - a.Y) <= Rules.HitHeightTolerance and Geometry.segmentDistanceXZ(root.Position, a, b) <= radius
 end
 
+-- True while the boss is alive and this player is alive and still among those
+-- fighting it. For hits that land some time after the action that caused them
+-- (a projectile in the air, a burn): whoever died or left meanwhile deals nothing.
+function CombatService.isFighting(player: Player, boss): boolean
+	return boss ~= nil and boss:IsAlive() and table.find(boss:GetTargets(), player) ~= nil and CombatService.getAliveRoot(player) ~= nil
+end
+
 -- VFX notifications (visual only; kinds are handled in client/Combat).
 function CombatService.sendFx(player: Player, kind: string, ...: any)
 	CombatFx:FireClient(player, kind, ...)
@@ -61,9 +68,11 @@ end
 
 -- `baseDamage` is the attack's own damage; the attacker's Damage, CritChance and
 -- CritDamage are applied here, once. `exceptions` is the ability definition (or
--- nil): it may declare ignoreDamageBonus / canCrit = false.
+-- nil): it may declare ignoreDamageBonus / canCrit = false. `ability` is given
+-- only when the rules of the hit are not the skill's own (a status effect): it
+-- is the definition of the skill the damage is credited to.
 -- Returns true if damage was applied.
-function CombatService.damageBoss(player: Player, boss, baseDamage: number, exceptions: any?): boolean
+function CombatService.damageBoss(player: Player, boss, baseDamage: number, exceptions: any?, ability: any?): boolean
 	if not boss or not boss:IsAlive() then
 		return false
 	end
@@ -73,7 +82,7 @@ function CombatService.damageBoss(player: Player, boss, baseDamage: number, exce
 	CombatService.sendFx(player, "BossHit", boss.model, display(damage), critical)
 	local removed = before - boss.humanoid.Health -- no overkill
 	if removed > 0 then
-		GameEvents.fire("DamageDealt", player, { amount = removed, ability = exceptions })
+		GameEvents.fire("DamageDealt", player, { amount = removed, ability = ability or exceptions })
 	end
 	return true
 end
