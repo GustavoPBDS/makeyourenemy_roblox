@@ -292,6 +292,12 @@ function fx.BossAbility(abilityId: string, model: Model?, anchor: Vector3, direc
 	end)
 end
 
+-- Skills with a cast, a projectile, an impact or a lasting effect are drawn by
+-- the VFX kit (client/Vfx): SkillCast, SkillCancel, SkillProjectile, SkillImpact, BossStatus.
+for kind, handler in require(script.Parent:WaitForChild("Vfx"):WaitForChild("SkillEffects")) do
+	fx[kind] = handler
+end
+
 Remotes:WaitForChild("CombatFx").OnClientEvent:Connect(function(kind: string, ...)
 	local handler = fx[kind]
 	if handler then

@@ -60,6 +60,9 @@ local function describe(abilityId: string, owned: boolean): string
 	table.insert(lines, def.description or "")
 	table.insert(lines, "")
 	table.insert(lines, `Damage {def.damage or "-"}   Cooldown {def.cooldown or "-"}s`)
+	if def.status then
+		table.insert(lines, `{def.status.id}: {def.status.damage} damage every {def.status.interval}s for {def.status.duration}s`)
+	end
 	local bonuses = {}
 	for _, bonus in def.bonuses or {} do
 		table.insert(bonuses, describeBonus(bonus))
@@ -69,7 +72,7 @@ local function describe(abilityId: string, owned: boolean): string
 	for _, sourceId in def.obtain or {} do
 		table.insert(sources, GameConfig.Skills.Sources[sourceId] or sourceId)
 	end
-	table.insert(lines, "How to get: " .. (if #sources > 0 then table.concat(sources, ", ") else "not announced yet"))
+	table.insert(lines, "How to get: " .. (if def.starter then "Starter skill (everyone has it)" elseif #sources > 0 then table.concat(sources, ", ") else "not announced yet"))
 	if def.requirements and def.requirements.level then
 		table.insert(lines, `Requires level {def.requirements.level}`)
 	end
