@@ -19,6 +19,8 @@
 --        _G.MYEVfxLab.capture("Projectile")       standardised capture (countdown, phases, report)
 --        _G.MYEVfxLab.compare("A", "B", "sequential" | "simultaneous")
 --        _G.MYEVfxLab.ui(false)                   hide / show the interface (F7)
+--        _G.MYEVfxLab.impostorProbe("5", { "rbxassetid://..." })   PROVISIONAL impostor test
+--                                                 (technical check only, never art: docs/VFX_LAB.md section 10)
 --        _G.MYEVfxLab.stopLab()                   remove everything the lab created, restore lighting and camera
 --      Keys: F6 capture the selected effect, F7 toggle the UI, F8 stop + clear.
 --   Pasting the file again replaces the previous lab.
@@ -59,6 +61,9 @@ local SETTLE_GRACE = 1.0 -- seconds after the expected end before leftovers are 
 local UNKNOWN_DURATION = 5 -- seconds assumed when an effect declares no duration
 local FRAME_HISTORY = 1800 -- frames kept for the live status
 local DEFAULT_PARTICLE_TEXTURE = "rbxasset://textures/particles/sparkles_main.dds"
+local BUILT_IN_PARTICLES = "^rbxasset://textures/particles/" -- stand-ins that ship with Roblox (the kit's fallback)
+local PROBE_ID = "LabImpostorProbe"
+local ATTACHED_CLASSES = { "ParticleEmitter", "Trail", "Beam", "Light", "BillboardGui", "Attachment" } -- what effects hang on characters
 local DEGRADATION_RATIO, DEGRADATION_MS = 1.3, 2 -- p95 frame time growth that counts as degradation (heuristic, stated in the report)
 
 local player = Players.LocalPlayer
@@ -75,6 +80,29 @@ end)
 if not okVfx then
 	warn(TAG .. " client/Vfx not found (" .. tostring(Vfx) .. "). Is rojo serve running with the content branch?")
 	return
+end
+
+-- Optional pieces of client/Vfx (the kit; absent on older branches: the lab still works).
+local vfxFolder = player.PlayerScripts.Client.Vfx
+local function optionalModule(parent, name)
+	local module = parent and parent:FindFirstChild(name)
+	if module and module:IsA("ModuleScript") then
+		local ok, value = pcall(require, module)
+		if ok then
+			return value
+		end
+	end
+	return nil
+end
+local Impostor = optionalModule(vfxFolder, "Impostor")
+local Particles = optionalModule(vfxFolder, "Particles")
+local ProjectileVisual = optionalModule(vfxFolder, "ProjectileVisual")
+local VfxAssets = optionalModule(Config, "VfxAssets")
+
+-- The version set of a look (Vfx/Looks/<id>), or nil.
+local function lookSet(id)
+	local value = optionalModule(vfxFolder:FindFirstChild("Looks"), tostring(id))
+	return if type(value) == "table" and value.isVersionSet then value else nil
 end
 
 local function say(text)
@@ -492,6 +520,9 @@ local function buildContext(entry, index, total, lateral)
 		damage = 10,
 		windup = GameConfig.BossAI.AttackWindup,
 		ignore = { player.Character },
+		-- Skill looks (FireballSkill): the hand that charges. One character, so only the
+		-- first, centred copy charges; the others start at their origin.
+		caster = if index == 1 and (lateral or 0) == 0 then player else nil,
 	}
 	if entry.ability and Abilities[entry.ability] then
 		for _, field in { "speed", "range", "radius", "damage" } do
@@ -503,9 +534,17 @@ local function buildContext(entry, index, total, lateral)
 	return ctx
 end
 
+-- The look module an entry plays (versioned looks only), or nil.
+local function lookOf(entry)
+	local set = entry.ability and lookSet(entry.ability)
+	local variant = entry.def.variants and entry.variant and entry.def.variants[entry.variant]
+	local version = variant and variant.lookVersion
+	return if set and version then set.get(version) else nil
+end
+
 -- MEASUREMENT ---------------------------------------------------------------------
 local function countEffects()
-	local byClass, total, emitters, beams, trails, meshes = {}, 0, 0, 0, 0, 0
+	local byClass, total, emitters, beams, trails, meshes, billboards = {}, 0, 0, 0, 0, 0, 0
 	if L.effects then
 		for _, item in L.effects:GetDescendants() do
 			total += 1
@@ -520,10 +559,45 @@ local function countEffects()
 				trails += 1
 			elseif item:IsA("MeshPart") or item:IsA("SpecialMesh") then
 				meshes += 1
+			elseif item:IsA("BillboardGui") then
+				billboards += 1
 			end
 		end
 	end
-	return { total = total, byClass = byClass, emitters = emitters, beams = beams, trails = trails, meshes = meshes }
+	return { total = total, byClass = byClass, emitters = emitters, beams = beams, trails = trails, meshes = meshes, billboards = billboards }
+end
+
+-- Effect instances hung on the local character and on the target (a charge in the
+-- hand, a burn on the enemy): they live outside the effects folder, so each run
+-- compares them with what was there when it started.
+local function countAttached()
+	local total = 0
+	for _, root in { player.Character or false, L.target and L.target.model or false } do
+		if root then
+			for _, item in root:GetDescendants() do
+				for _, className in ATTACHED_CLASSES do
+					if item:IsA(className) then
+						total += 1
+						break
+					end
+				end
+			end
+		end
+	end
+	return total
+end
+
+-- Impostor counters since `before` (nil when the kit has no Impostor).
+local function impostorDelta(before)
+	if not Impostor or not before then
+		return nil
+	end
+	local now = Impostor.stats()
+	local delta = { active = now.active, peak = now.peak }
+	for _, key in { "created", "destroyed", "missing", "switches", "drawings", "frames", "updateSeconds" } do
+		delta[key] = (now[key] or 0) - (before[key] or 0)
+	end
+	return delta
 end
 
 local function isAssetId(id)
@@ -545,6 +619,8 @@ local function auditAssets(run)
 				local where = run.key .. " -> " .. item.Name .. " (" .. className .. ")"
 				if className == "ParticleEmitter" and id == DEFAULT_PARTICLE_TEXTURE then
 					warning("DEFAULT_PARTICLE_TEXTURE", where .. " uses Roblox's default sparkles texture")
+				elseif className == "ParticleEmitter" and type(id) == "string" and string.match(id, BUILT_IN_PARTICLES) then
+					warning("BUILT_IN_PARTICLE_TEXTURE", where .. " uses the built-in stand-in " .. id .. " (a Config/VfxAssets texture is not published)")
 				elseif id == nil or id == "" then
 					if className == "ParticleEmitter" or className == "MeshPart" or className == "SpecialMesh" or className == "Decal" or className == "ImageLabel" then
 						warning("ASSET_MISSING", where .. "." .. property .. " is empty")
@@ -557,6 +633,20 @@ local function auditAssets(run)
 					table.insert(toPreload, item)
 				end
 			end
+		end
+	end
+	-- Versioned looks: which Config/VfxAssets keys this version draws with, and which are empty.
+	local look = lookOf(run.entry)
+	if look and type(look.textures) == "table" and VfxAssets and VfxAssets.Textures then
+		local empty = {}
+		for _, key in look.textures do
+			local id = VfxAssets.Textures[key]
+			if type(id) ~= "string" or id == "" then
+				table.insert(empty, key)
+			end
+		end
+		if #empty > 0 then
+			warning("ASSET_KEY_EMPTY", string.format("%s uses %d unpublished Config/VfxAssets.Textures key(s): %s. Not an art evaluation until published (python -I -X utf8 tools/vfx/check_assets.py; tools/vfx/ReportVfxAssets.lua)", run.key, #empty, table.concat(empty, ", ")))
 		end
 	end
 	for _, id in run.entry.def.assets or {} do
@@ -638,6 +728,9 @@ local function beginRun(entry, kind)
 		instancesBefore = engineInstances(),
 		workspaceBefore = #workspace:GetDescendants(),
 		peak = { total = 0 },
+		attachedBefore = countAttached(),
+		attachedPeak = 0,
+		impostorBefore = Impostor and Impostor.stats() or nil,
 		notes = {},
 		audited = false,
 		cleanupSeconds = nil,
@@ -669,6 +762,14 @@ local function finishRun(run)
 	run.memoryGui = memoryTag("Gui")
 	local after = countEffects()
 	run.leftover = after
+	run.attachedLeft = math.max(0, countAttached() - run.attachedBefore)
+	run.impostor = impostorDelta(run.impostorBefore)
+	if run.attachedLeft > 0 then
+		warning("EFFECT_LEFTOVER_ATTACHED", run.key .. ": " .. run.attachedLeft .. " effect instance(s) still on the character or the target " .. SETTLE_GRACE .. " s after the expected end")
+	end
+	if run.impostor and run.impostor.missing > 0 then
+		warning("IMPOSTOR_TEXTURE_MISSING", run.key .. ": " .. run.impostor.missing .. " impostor(s) not drawn: a sheet has no published id (log VFX_IMPOSTOR_MISSING names it)")
+	end
 	if after.total > 0 then
 		local classes = {}
 		for className, amount in after.byClass do
@@ -711,11 +812,13 @@ local function onHeartbeat(dt)
 	if counts.total > run.peak.total then
 		run.peak = counts
 	end
+	local attached = countAttached() - run.attachedBefore
+	run.attachedPeak = math.max(run.attachedPeak, attached)
 	if counts.total > 0 and not run.audited then
 		run.audited = true
 		auditAssets(run)
 	end
-	if now >= run.endsAt and run.cleanupSeconds == nil and counts.total == 0 then
+	if now >= run.endsAt and run.cleanupSeconds == nil and counts.total == 0 and attached <= 0 then
 		run.cleanupSeconds = math.max(0, now - run.endsAt)
 	end
 	for index = #L.active, 1, -1 do
@@ -813,6 +916,25 @@ local function describeEntry(entry)
 		"  ability: " .. tostring(entry.ability or "-") .. " | element: " .. tostring(entry.element or "-") .. " | declared duration: " .. tostring(def.duration or "-") .. " s | time scale: " .. (if def.supportsTimeScale then "supported" else "not supported"),
 		"  components: " .. (if def.components and #def.components > 0 then table.concat(def.components, ", ") else "-") .. " | declared assets: " .. (if def.assets and #def.assets > 0 then #def.assets else 0),
 	}
+	local set = entry.ability and lookSet(entry.ability)
+	if set then
+		local labels = {}
+		for _, version in set.versions do
+			table.insert(labels, set.label(version))
+		end
+		table.insert(lines, "  look versions (Config/VfxLooks): " .. table.concat(labels, ", "))
+		local look = lookOf(entry)
+		if look and type(look.textures) == "table" and VfxAssets and VfxAssets.Textures then
+			local published = 0
+			for _, key in look.textures do
+				local id = VfxAssets.Textures[key]
+				if type(id) == "string" and id ~= "" then
+					published += 1
+				end
+			end
+			table.insert(lines, string.format("  textures of this version: %d key(s), %d published: %s", #look.textures, published, table.concat(look.textures, ", ")))
+		end
+	end
 	if def.phases and #def.phases > 0 then
 		local phases = {}
 		for _, phase in def.phases do
@@ -859,6 +981,12 @@ local function report()
 			run.peak.total, run.peak.emitters or 0, run.peak.beams or 0, run.peak.trails or 0, run.peak.meshes or 0, run.leftover and run.leftover.total or 0,
 			fmt(run.memoryBefore, 0), fmt(run.memoryAfter, 0), if run.memoryBefore and run.memoryAfter then string.format("%+.1f", run.memoryAfter - run.memoryBefore) else "n/a",
 			tostring(run.instancesBefore or "n/a"), tostring(run.instancesAfter or "n/a"), run.workspaceBefore, run.workspaceAfter))
+		table.insert(lines, string.format("     on character/target (outside the folder): peak %d, left %d | billboards peak %d", run.attachedPeak or 0, run.attachedLeft or 0, run.peak.billboards or 0))
+		local imp = run.impostor
+		if imp and imp.created > 0 then
+			table.insert(lines, string.format("     impostor (measured): created %d, destroyed %d, still active %d, peak %d, not drawn (missing sheet) %d | drawings %d, row switches %d | update %.3f ms/frame over %d frames",
+				imp.created, imp.destroyed, imp.active, imp.peak, imp.missing, imp.drawings, imp.switches, if imp.frames > 0 then imp.updateSeconds / imp.frames * 1000 else 0, imp.frames))
+		end
 		if run.peak.byClass and next(run.peak.byClass) then
 			local classes = {}
 			for className, amount in run.peak.byClass do
@@ -1038,6 +1166,83 @@ local function compare(a, b, mode)
 		return
 	end
 	capture({ keyA, keyB }, mode or "sequential")
+end
+
+-- IMPOSTOR PROBE (PROVISIONAL, technical only) --------------------------------------
+-- Flies an impostor along the Fireball path with the given sheets, to check atlas
+-- layout, angle rows, hysteresis, rotation, occlusion, cleanup and cost in Studio.
+-- The sheets are test assets (tools/vfxlab/impostor_probe) or the art session's
+-- sheets: this is never an art evaluation and never enters the game.
+-- Layouts mirror Fireball iteration C (docs/art-production/fireball/ITERATION_C.md):
+local PROBE_PRESETS = {
+	["5"] = { angles = { 0, 45, 90, 135, 180 }, packing = "Packed", grid = { columns = 8, rows = 8 }, cellPixels = 128, cellsPerAngle = 12, loop = { from = 0, count = 12 }, fps = 12, hysteresis = 8 },
+	["7"] = { angles = { 0, 15, 32, 55, 90, 135, 165 }, packing = "PerAngle", grid = { columns = 4, rows = 4 }, cellPixels = 256, intro = { from = 0, count = 3 }, loop = { from = 3, count = 12 }, fps = 12, hysteresis = 6 },
+}
+local PROBE_SIZE = 6.6 -- studs per cell (iteration C)
+local PROBE_ANCHOR = Vector2.new(128 / 256, 171 / 256) -- head of the mass (iteration C)
+
+local function impostorProbe(presetName, sheets, overrides)
+	if not Impostor or not ProjectileVisual or not Particles then
+		say("this branch has no client/Vfx/Impostor: nothing to probe")
+		return nil
+	end
+	local spec = table.clone(PROBE_PRESETS[tostring(presetName)] or {})
+	spec.size, spec.anchor = PROBE_SIZE, PROBE_ANCHOR
+	for key, value in overrides or {} do
+		spec[key] = value
+	end
+	spec.sheets = sheets
+	local reason = Impostor.check(spec)
+	if reason then
+		say("impostor probe refused: " .. reason .. " (presets: \"5\" = one 8x8 atlas of 128 px; \"7\" = seven 4x4 sheets of 256 px, one per angle)")
+		return nil
+	end
+	local fireball = Abilities.Fireball or { speed = 70, range = 70, spawnOffset = 2 }
+	local flight = fireball.range / fireball.speed + GameConfig.Vfx.ImpactGrace
+	local literal = {}
+	for _, sheet in sheets do
+		if isAssetId(sheet) then
+			table.insert(literal, sheet)
+		end
+	end
+	Vfx.unregister(PROBE_ID)
+	Vfx.register({
+		id = PROBE_ID,
+		name = "Impostor probe " .. tostring(presetName) .. " angles [PROVISIONAL TEST ASSET - not art]",
+		version = "probe",
+		phases = { { name = "Travel", at = 0 } },
+		duration = flight + 0.2,
+		components = { "Impostor" },
+		assets = literal,
+		play = function(ctx)
+			local visual = nil
+			local made = Particles.within(ctx.parent, function()
+				visual = ProjectileVisual.launch({
+					origin = ctx.origin + ctx.direction * (fireball.spawnOffset or 2),
+					direction = ctx.direction,
+					speed = fireball.speed,
+					range = fireball.range,
+					build = function(holder, scope)
+						Impostor.attach(holder, spec, scope)
+					end,
+				})
+			end)
+			return function()
+				if visual then
+					visual:destroy()
+				end
+				for _, holder in made do
+					holder:Destroy()
+				end
+			end, flight + 0.2
+		end,
+	})
+	S.selected = PROBE_ID
+	if L.ui then
+		L.ui.refresh()
+	end
+	say("impostor probe ready (" .. tostring(presetName) .. " angles, " .. #sheets .. " sheet(s)). PROVISIONAL: checks the technique, not the art. play() / loop() / report().")
+	return PROBE_ID
 end
 
 -- SETTINGS API --------------------------------------------------------------------
@@ -1492,6 +1697,7 @@ local function stopLab()
 	if L.stage then
 		L.stage:Destroy()
 	end
+	Vfx.unregister(PROBE_ID) -- the probe never outlives the lab
 	for name, value in L.lightingBackup do
 		pcall(function()
 			Lighting[name] = value
@@ -1570,8 +1776,9 @@ _G.MYEVfxLab = {
 		return L.ui ~= nil and L.ui.isVisible()
 	end,
 	stopLab = stopLab,
+	impostorProbe = impostorProbe,
 	help = function()
-		say("list() set{} play(key) loop(key) stop() clear() report() capture(key) compare(a, b, mode) preset(n) ui(bool) stopLab(); keys: F6 capture, F7 UI, F8 stop+clear")
+		say("list() set{} play(key) loop(key) stop() clear() report() capture(key) compare(a, b, mode) preset(n) ui(bool) impostorProbe(preset, sheets, overrides?) stopLab(); keys: F6 capture, F7 UI, F8 stop+clear")
 	end,
 	settings = S,
 	_state = L,

@@ -4,16 +4,23 @@
 -- happened, and stopLab leaves nothing behind.
 return function(T)
 	local PATH = "tools/vfxlab/MYEVfxLab.lua"
+	local FIXTURE = "tests/fixtures/LookVersionProbe.luau"
 	T.preload(PATH)
+	T.preload(FIXTURE)
 	local V3 = T.Vector3.new
 
-	local function start(options: { studio: boolean?, client: boolean? }?)
+	local function start(options: { studio: boolean?, client: boolean?, withV2: boolean? }?)
 		local env = T.env()
 		env.world.config.isStudio = if options and options.studio ~= nil then options.studio else true
 		env.boot({ ai = false })
 		local player = env.makeLocalPlayer(1)
 		if options and options.client == false then
 			env.world.config.isClient = false
+		end
+		if options and options.withV2 then -- an experimental Fireball version (test fixture, not art)
+			local module = env.world.Instance.new("ModuleScript", player.PlayerScripts.Client.Vfx.Looks.Fireball)
+			module.Name = "v2"
+			module.SourcePath = FIXTURE
 		end
 		env.globals._G.MYEVfxLab_Options = { headless = true }
 		env.advance(1)
@@ -350,5 +357,117 @@ return function(T)
 		T.eq(env.scheduler:pending(), before.tasks, "loop and status tasks ended")
 		T.no(env.globals._G.MYEVfxLab)
 		T.near((env.root(player).Position - V3(0, 3, -300)).Magnitude, 0, 0.01, "character back where it was (hub spawn of the test map)")
+	end)
+	---------------------------------------------------------------- skill looks and versions
+	local function emitterCount(root): number
+		local total = 0
+		for _, item in root:GetDescendants() do
+			if item.ClassName == "ParticleEmitter" then
+				total += 1
+			end
+		end
+		return total
+	end
+
+	T.test("Fireball look: listed per version, played from the game's look into the lab stage, measured on the folder AND on the character / target", function()
+		local env, lab, _, player = start()
+		local keys = lab.list()
+		T.ok(table.find(keys, "Fireball/v1"), "one entry per look version")
+		lab.set({ selected = "Fireball/v1", distance = 20 })
+		local characterBefore = #player.Character:GetDescendants()
+		T.ok(lab.play())
+		T.ok(#player.Character:GetDescendants() > characterBefore, "the charge is in the character's hand")
+		env.tick(0.5)
+		T.ok(effects(env):FindFirstChild("Projectile"), "the sphere flies in the lab folder")
+		env.tick(0.4)
+		T.ok(emitterCount(env.find("Workspace.VfxLab.Target")) > 0, "the lab target burns")
+		env.tick(8)
+		local text = reportText(env, lab)
+		has(text, "effect: Fireball/v1 (Fireball (skill look) / v1 [active, approved]) version v1")
+		has(text, "look versions (Config/VfxLooks): v1 [active, approved]")
+		has(text, "textures of this version: 7 key(s), 0 published")
+		has(text, "ASSET_KEY_EMPTY x1: Fireball/v1 uses 7 unpublished Config/VfxAssets.Textures key(s): FlameSheet, Ember, Smoke, Glow, ShockRing, FlameTrail, FireBurst")
+		has(text, "leftover 0")
+		has(text, "left 0 |")
+		T.no(lab._state.warnings.EFFECT_LEFTOVER)
+		T.no(lab._state.warnings.EFFECT_LEFTOVER_ATTACHED)
+		T.no(lab._state.warnings.EFFECT_FAILED)
+		T.ok(lab._state.history[1].attachedPeak > 0, "charge and burn counted outside the folder")
+		T.eq(#player.Character:GetDescendants(), characterBefore)
+		local runtime = env.find("Workspace"):FindFirstChild("Runtime")
+		T.eq(runtime and runtime:FindFirstChild("Effects") and #runtime.Effects:GetChildren() or 0, 0, "nothing in the game's effects folder")
+	end)
+
+	T.test("Fireball look: stop during the burn removes it from the target at once", function()
+		local env, lab = start()
+		lab.set({ selected = "Fireball/v1", distance = 20 })
+		local target = env.find("Workspace.VfxLab.Target")
+		local before = #target:GetDescendants()
+		lab.play()
+		env.tick(0.9)
+		T.ok(#target:GetDescendants() > before, "burning")
+		lab.stop()
+		T.eq(#target:GetDescendants(), before, "burn gone")
+		T.eq(#effects(env):GetChildren(), 0, "burst gone")
+		env.tick(8)
+		T.no(lab._state.warnings.EFFECT_LEFTOVER_ATTACHED)
+	end)
+
+	T.test("A/B: an experimental version is listed as such and compares with the active one", function()
+		local env, lab = start({ withV2 = true })
+		local keys = lab.list()
+		T.ok(table.find(keys, "Fireball/v2"))
+		lab.compare("Fireball/v1", "Fireball/v2", "sequential")
+		env.tick(3 + 7 + 1 + 7 + 3)
+		local text = table.concat((function()
+			local lines = {}
+			for _, entry in env.output do
+				table.insert(lines, entry.text)
+			end
+			return lines
+		end)(), "\n")
+		has(text, "#1 Fireball/v1 [compare-sequential]")
+		has(text, "#2 Fireball/v2 [compare-sequential]")
+		has(text, "v2 [experimental]")
+		T.no(lab._state.warnings.EFFECT_LEFTOVER)
+		T.no(lab._state.warnings.EFFECT_LEFTOVER_ATTACHED)
+		T.eq(#effects(env):GetChildren(), 0)
+
+		lab.compare("Fireball/v1", "Fireball/v2", "simultaneous")
+		env.tick(3 + 7 + 3)
+		T.no(lab._state.warnings.EFFECT_LEFTOVER)
+		T.eq(#effects(env):GetChildren(), 0)
+	end)
+
+	T.test("impostor probe: provisional, validated, flies the Fireball path, measured and cleaned; never outlives the lab", function()
+		local env, lab = start()
+		local Vfx = env.client("Vfx")
+		T.no(lab.impostorProbe("5", {}), "a spec without sheets is refused")
+		T.eq(lab.impostorProbe("5", { "rbxassetid://9001" }), "LabImpostorProbe")
+		T.eq(lab.settings.selected, "LabImpostorProbe")
+		lab.play()
+		env.tick(0.2)
+		local holder = effects(env):FindFirstChild("Projectile")
+		T.ok(holder and holder:FindFirstChild("Impostor"), "a billboard rides the flight")
+		env.tick(3)
+		local text = reportText(env, lab)
+		has(text, "Impostor probe 5 angles [PROVISIONAL TEST ASSET - not art]")
+		has(text, "impostor (measured): created 1, destroyed 1, still active 0, peak 1, not drawn (missing sheet) 0")
+		has(text, "billboards peak 1")
+		has(text, "leftover 0")
+
+		local sheets = {}
+		for index = 1, 7 do
+			sheets[index] = if index == 3 then "FlameSheet" else "rbxassetid://" .. (9100 + index)
+		end
+		T.eq(lab.impostorProbe("7", sheets), "LabImpostorProbe", "re-registering replaces the probe")
+		lab.play()
+		env.tick(3)
+		T.ok(lab._state.warnings.IMPOSTOR_TEXTURE_MISSING, "an unpublished sheet is reported")
+		T.eq(#effects(env):GetChildren(), 0)
+
+		lab.stopLab()
+		T.no(Vfx.get("LabImpostorProbe"), "the probe is unregistered with the lab")
+		T.ok(Vfx.get("Fireball"), "shipped effects stay")
 	end)
 end
