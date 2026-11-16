@@ -1,0 +1,510 @@
+-- Multi-angle impostor: a mass drawn in 3D, shown as one animated sprite per band
+-- of view angle (method and numbers: docs/art-production/methods/IMPOSTOR.md).
+-- A kit piece like Particles: a look calls it from its projectile(holder, scope).
+-- Technical support only: it draws whatever atlas it is given and decides nothing
+-- artistic.
+--
+--   local impostor, missing = Impostor.attach(holder, spec, scope)
+--       nil (+ the missing texture keys) when a sheet is not published: the look
+--       then draws its fallback. Ends with the scope, the holder, or :destroy().
+--   Impostor.stats() / Impostor.resetStats()     counters for the VFX Lab report
+--   Impostor.check(spec) -> reason?              validation (nil = usable)
+--   Impostor.missing(spec) -> { key }            sheets without a published id
+--
+-- Conventions (IMPOSTOR.md section 1):
+--   view angle  degrees between "towards the camera" and the trail (the opposite of
+--               the motion): 0 = seen from behind, 90 = side, 180 = from the front.
+--   cell "up"   is always the projected trail: the sprite is turned on screen to align
+--               with it; looking along the flight (no visible trail) it keeps its last turn.
+--   anchor      the pixel of the cell that sits on the holder (the head of the mass);
+--               the sprite turns around it.
+--   rows        a row changes only when the drawing changes, with hysteresis; no cross-fade.
+--
+-- spec:
+--   angles         { deg, ... } view angle of each row, ascending, 0..180
+--   sheets         { tex, ... } Config/VfxAssets.Textures keys, or literal ids
+--                  ("rbxassetid://<n>", "rbxasset://...") for lab probes
+--   packing        "PerAngle": sheet i holds row i from its first cell.
+--                  "Packed": rows one after another across the sheets.
+--                  Default: PerAngle when #sheets == #angles, else Packed.
+--   grid           { columns = 4, rows = 4 } cells per sheet
+--   cellPixels     pixel size of one square cell (256, 128, ...)
+--   cellsPerAngle  Packed only: cells of one row (default: end of the loop)
+--   loop           { from = 3, count = 12, holds = { 1, ... }? } cells of the drawing cycle
+--                  in a row (default: every cell of the row)
+--   intro          { from = 0, count = 3, holds = ...? } played once before the loop (optional)
+--   once           true: the loop plays once and holds its last drawing
+--   fps            base frame rate; a drawing lasts holds[i] frames of it (default 1)
+--   size           studs: world width of one cell
+--   anchor         Vector2, fraction of the cell (default 0.5, 0.5)
+--   hysteresis     degrees past the midpoint between two rows before switching
+--   minTrail       0..1: below this projected trail length (relative), the turn is kept
+--   color, transparency, brightness, lightInfluence (0), alwaysOnTop (false),
+--   maxDistance (GameConfig.Vfx.MaxDistance)
+--   low            a whole spec used instead at the Low quality tier (fewer rows, smaller atlas)
+local ContentProvider = game:GetService("ContentProvider")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Rules = require(Shared:WaitForChild("Config"):WaitForChild("GameConfig")).Vfx
+local Log = require(Shared:WaitForChild("Log"))
+local Library = require(script.Parent.Library)
+local Quality = require(script.Parent.Quality)
+
+local MODULE = "VfxImpostor"
+local DEFAULT_FPS = 12
+local DEFAULT_HYSTERESIS = 6 -- degrees (IMPOSTOR.md section 3: 6-8)
+local DEFAULT_MIN_TRAIL = 0.1 -- about 6 degrees between the flight and the line of sight
+local TRAIL_PROBE = 1 -- studs behind the holder used to find the projected trail
+local NEAR = 0.05 -- studs in front of the camera below which nothing is projected
+
+local Impostor = {}
+
+local active: { [any]: boolean } = {}
+local activeCount = 0
+local loop: RBXScriptConnection? = nil
+local preloaded: { [string]: boolean } = {}
+local reported: { [string]: boolean } = {}
+local stats = { created = 0, destroyed = 0, missing = 0, switches = 0, drawings = 0, frames = 0, updateSeconds = 0, peak = 0 }
+
+---------------------------------------------------------------- pure parts (tested one by one)
+
+local function isLiteral(texture: string): boolean
+	return string.match(texture, "^rbxassetid://") ~= nil or string.match(texture, "^rbxasset://") ~= nil or string.match(texture, "^https?://") ~= nil
+end
+
+-- (id, published?) of one sheet.
+local function resolveTexture(texture: string): (string, boolean)
+	if isLiteral(texture) then
+		return texture, true
+	end
+	local id, custom = Library.texture(texture)
+	return id, custom
+end
+
+local function packingOf(spec): string
+	return spec.packing or (if #spec.sheets == #spec.angles then "PerAngle" else "Packed")
+end
+
+local function perSheet(spec): number
+	return spec.grid.columns * spec.grid.rows
+end
+
+local function loopOf(spec)
+	if spec.loop then
+		return spec.loop
+	end
+	local count = if packingOf(spec) == "PerAngle" then perSheet(spec) else spec.cellsPerAngle
+	return { from = 0, count = count }
+end
+
+local function cellsPerAngle(spec): number
+	if packingOf(spec) == "PerAngle" then
+		return perSheet(spec)
+	end
+	local clip = loopOf(spec)
+	return spec.cellsPerAngle or clip.from + clip.count
+end
+
+function Impostor.check(spec: any): string?
+	if type(spec) ~= "table" then
+		return "spec is not a table"
+	end
+	if type(spec.angles) ~= "table" or #spec.angles == 0 then
+		return "angles must be a non-empty list"
+	end
+	local last = -1
+	for _, angle in spec.angles do
+		if type(angle) ~= "number" or angle < 0 or angle > 180 or angle <= last then
+			return "angles must ascend within 0..180"
+		end
+		last = angle
+	end
+	if type(spec.sheets) ~= "table" or #spec.sheets == 0 then
+		return "sheets must be a non-empty list"
+	end
+	for _, sheet in spec.sheets do
+		if type(sheet) ~= "string" or sheet == "" then
+			return "sheets must be texture keys or ids"
+		end
+	end
+	if type(spec.grid) ~= "table" or type(spec.grid.columns) ~= "number" or type(spec.grid.rows) ~= "number" or spec.grid.columns < 1 or spec.grid.rows < 1 then
+		return "grid must be { columns, rows }"
+	end
+	if type(spec.cellPixels) ~= "number" or spec.cellPixels <= 0 then
+		return "cellPixels must be positive"
+	end
+	if type(spec.size) ~= "number" or spec.size <= 0 then
+		return "size must be positive (studs)"
+	end
+	local packing = packingOf(spec)
+	if packing ~= "PerAngle" and packing ~= "Packed" then
+		return "packing must be PerAngle or Packed"
+	end
+	if packing == "PerAngle" and #spec.sheets ~= #spec.angles then
+		return "PerAngle needs one sheet per angle"
+	end
+	if packing == "Packed" and spec.loop == nil and spec.cellsPerAngle == nil then
+		return "Packed needs loop or cellsPerAngle"
+	end
+	local rowCells = cellsPerAngle(spec)
+	for _, clip in { loopOf(spec), spec.intro } do
+		if type(clip.from) ~= "number" or type(clip.count) ~= "number" or clip.from < 0 or clip.count < 1 or clip.from + clip.count > rowCells then
+			return "loop / intro must be { from, count } inside one row"
+		end
+		if clip.holds ~= nil and (type(clip.holds) ~= "table" or #clip.holds ~= clip.count) then
+			return "holds must have one entry per drawing"
+		end
+		for _, hold in clip.holds or {} do
+			if type(hold) ~= "number" or hold <= 0 then
+				return "holds must be positive"
+			end
+		end
+	end
+	if packing == "PerAngle" and rowCells > perSheet(spec) then
+		return "a row does not fit in one sheet"
+	end
+	if packing == "Packed" and #spec.angles * rowCells > #spec.sheets * perSheet(spec) then
+		return "the rows do not fit in the sheets"
+	end
+	if spec.fps ~= nil and (type(spec.fps) ~= "number" or spec.fps <= 0) then
+		return "fps must be positive"
+	end
+	if spec.hysteresis ~= nil and (type(spec.hysteresis) ~= "number" or spec.hysteresis < 0) then
+		return "hysteresis must be >= 0"
+	end
+	if spec.low ~= nil then
+		local reason = Impostor.check(spec.low)
+		if reason then
+			return "low: " .. reason
+		end
+	end
+	return nil
+end
+
+-- Keys of the sheets that have no published id (literal ids always count as published).
+function Impostor.missing(spec: any): { string }
+	local list = {}
+	for _, sheet in spec.sheets do
+		local _, published = resolveTexture(sheet)
+		if not published then
+			table.insert(list, sheet)
+		end
+	end
+	return list
+end
+
+-- Sheet index and pixel offset of cell `index` (0-based, inside the row) of `row` (1-based).
+function Impostor.cell(spec: any, row: number, index: number): (number, Vector2)
+	local sheet, linear
+	if packingOf(spec) == "PerAngle" then
+		sheet, linear = row, index
+	else
+		local absolute = (row - 1) * cellsPerAngle(spec) + index
+		sheet = absolute // perSheet(spec) + 1
+		linear = absolute % perSheet(spec)
+	end
+	local column = linear % spec.grid.columns
+	local line = linear // spec.grid.columns
+	return sheet, Vector2.new(column * spec.cellPixels, line * spec.cellPixels)
+end
+
+-- The row to show: stays on `current` until the angle passes the midpoint to a
+-- neighbour by more than `margin` degrees (nil current = the nearest row).
+function Impostor.pickRow(angles: { number }, current: number?, viewAngle: number, margin: number): number
+	if current == nil then
+		local best, bestError = 1, math.huge
+		for index, angle in angles do
+			local error = math.abs(angle - viewAngle)
+			if error < bestError then
+				best, bestError = index, error
+			end
+		end
+		return best
+	end
+	local row = current
+	while row < #angles and viewAngle > (angles[row] + angles[row + 1]) / 2 + margin do
+		row += 1
+	end
+	while row > 1 and viewAngle < (angles[row - 1] + angles[row]) / 2 - margin do
+		row -= 1
+	end
+	return row
+end
+
+-- View angle in degrees (0 = camera behind the mass, looking where it goes).
+function Impostor.viewAngle(cameraPosition: Vector3, position: Vector3, direction: Vector3): number
+	local toCamera = cameraPosition - position
+	if toCamera.Magnitude < 1e-6 or direction.Magnitude < 1e-6 then
+		return 90
+	end
+	local cosine = math.clamp(toCamera.Unit:Dot(-direction.Unit), -1, 1)
+	return math.deg(math.acos(cosine))
+end
+
+-- Clockwise screen turn (degrees, as GuiObject.Rotation) that puts the cell's "up"
+-- on the projected trail; `last` when the trail is too short to tell.
+function Impostor.screenRotation(camera: CFrame, position: Vector3, direction: Vector3, last: number, minTrail: number): number
+	local right, up, forward = camera.RightVector, camera.UpVector, camera.LookVector
+	local function project(point: Vector3): (number?, number?, number)
+		local relative = point - camera.Position
+		local depth = relative:Dot(forward)
+		if depth <= NEAR then
+			return nil, nil, depth
+		end
+		return relative:Dot(right) / depth, relative:Dot(up) / depth, depth
+	end
+	local x1, y1, depth = project(position)
+	local x2, y2 = project(position - direction.Unit * TRAIL_PROBE)
+	if not x1 or not x2 then
+		return last
+	end
+	local dx, dy = (x2 :: number) - x1, (y2 :: number) - (y1 :: number)
+	-- Relative length: 1 = the trail lies across the line of sight, 0 = along it.
+	if math.sqrt(dx * dx + dy * dy) * depth / TRAIL_PROBE < minTrail then
+		return last
+	end
+	return math.deg(math.atan2(dx, dy))
+end
+
+-- Where the sprite goes inside its billboard so that the anchor stays on the holder
+-- when it turns: returns the billboard side (studs), the label size (share of
+-- the side) and the label centre (share of the side).
+function Impostor.placement(anchor: Vector2, size: number, rotation: number): (number, number, Vector2)
+	local reachX, reachY = math.max(anchor.X, 1 - anchor.X), math.max(anchor.Y, 1 - anchor.Y)
+	local box = 2 * math.sqrt(reachX * reachX + reachY * reachY) * size
+	local cx, cy = (0.5 - anchor.X) * size, (0.5 - anchor.Y) * size -- anchor -> centre, y down
+	local angle = math.rad(rotation)
+	local rx = cx * math.cos(angle) - cy * math.sin(angle)
+	local ry = cx * math.sin(angle) + cy * math.cos(angle)
+	return box, size / box, Vector2.new(0.5 + rx / box, 0.5 + ry / box)
+end
+
+-- Drawing sequence: { { cell, seconds } } for the intro then the loop.
+local function timeline(spec)
+	local fps = spec.fps or DEFAULT_FPS
+	local function clip(source)
+		local list, total = {}, 0
+		if source then
+			for index = 1, source.count do
+				local seconds = (if source.holds then source.holds[index] else 1) / fps
+				table.insert(list, { cell = source.from + index - 1, seconds = seconds })
+				total += seconds
+			end
+		end
+		return list, total
+	end
+	local intro, introTotal = clip(spec.intro)
+	local cycle, cycleTotal = clip(loopOf(spec))
+	return intro, introTotal, cycle, cycleTotal
+end
+
+-- (drawing key, cell) at `elapsed` seconds. The key changes exactly when the drawing does.
+function Impostor.drawingAt(spec: any, elapsed: number): (number, number)
+	local intro, introTotal, cycle, cycleTotal = timeline(spec)
+	if elapsed < introTotal then
+		local t = elapsed
+		for index, drawing in intro do
+			if t < drawing.seconds then
+				return index, drawing.cell
+			end
+			t -= drawing.seconds
+		end
+	end
+	local t = elapsed - introTotal
+	local round = math.floor(t / cycleTotal)
+	if spec.once and round >= 1 then
+		return #intro + #cycle, cycle[#cycle].cell
+	end
+	t -= round * cycleTotal
+	for index, drawing in cycle do
+		if t < drawing.seconds then
+			return #intro + round * #cycle + index, drawing.cell
+		end
+		t -= drawing.seconds
+	end
+	return #intro + round * #cycle + #cycle, cycle[#cycle].cell
+end
+
+---------------------------------------------------------------- runtime
+
+local Controller = {}
+Controller.__index = Controller
+
+local function step(dt: number)
+	local started = os.clock()
+	for controller in table.clone(active) do
+		controller:update(dt)
+	end
+	stats.frames += 1
+	stats.updateSeconds += os.clock() - started
+end
+
+function Controller:update(dt: number)
+	if self.destroyed then
+		return
+	end
+	local holder, spec = self.holder, self.spec
+	self.elapsed += dt
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local frame = holder.CFrame
+	local position, direction = frame.Position, frame.LookVector
+	local key, cell = Impostor.drawingAt(spec, self.elapsed)
+	if key ~= self.drawing then
+		self.drawing = key
+		local row = Impostor.pickRow(spec.angles, self.row, Impostor.viewAngle(camera.CFrame.Position, position, direction), spec.hysteresis or DEFAULT_HYSTERESIS)
+		if self.row ~= nil and row ~= self.row then
+			self.switches += 1
+			stats.switches += 1
+		end
+		self.row = row
+		local sheet, offset = Impostor.cell(spec, row, cell)
+		if sheet ~= self.sheet then
+			self.sheet = sheet
+			self.image.Image = self.ids[sheet]
+		end
+		self.image.ImageRectOffset = offset
+		stats.drawings += 1
+	end
+	self.rotation = Impostor.screenRotation(camera.CFrame, position, direction, self.rotation, spec.minTrail or DEFAULT_MIN_TRAIL)
+	local _, _, centre = Impostor.placement(self.anchor, spec.size, self.rotation)
+	self.image.Rotation = self.rotation
+	self.image.Position = UDim2.fromScale(centre.X, centre.Y)
+end
+
+function Controller:destroy()
+	if self.destroyed then
+		return
+	end
+	self.destroyed = true
+	active[self] = nil
+	activeCount -= 1
+	stats.destroyed += 1
+	self.watch:Disconnect()
+	self.gui:Destroy()
+	if activeCount == 0 and loop then
+		loop:Disconnect()
+		loop = nil
+	end
+end
+
+local function preload(ids: { string })
+	local list = {}
+	for _, id in ids do
+		if not preloaded[id] then
+			preloaded[id] = true
+			table.insert(list, id)
+		end
+	end
+	if #list > 0 then
+		task.spawn(function()
+			local ok, problem = pcall(function()
+				ContentProvider:PreloadAsync(list)
+			end)
+			if not ok then
+				Log.debug("VFX_IMPOSTOR_PRELOAD_FAILED", MODULE, { error = tostring(problem) })
+			end
+		end)
+	end
+end
+
+function Impostor.attach(holder: BasePart, spec: any, scope: any?): (any?, { string }?)
+	if spec and spec.low and Quality.tier() == "Low" then
+		spec = spec.low
+	end
+	local reason = Impostor.check(spec)
+	if reason then
+		Log.warn("VFX_IMPOSTOR_INVALID", MODULE, { reason = reason })
+		return nil, nil
+	end
+	local missing = Impostor.missing(spec)
+	if #missing > 0 then
+		stats.missing += 1
+		for _, key in missing do
+			if not reported[key] then
+				reported[key] = true
+				Log.debug("VFX_IMPOSTOR_MISSING", MODULE, { texture = key })
+			end
+		end
+		return nil, missing
+	end
+	local ids = {}
+	for index, sheet in spec.sheets do
+		ids[index] = (resolveTexture(sheet))
+	end
+	preload(ids)
+
+	local anchor = spec.anchor or Vector2.new(0.5, 0.5)
+	local box, share = Impostor.placement(anchor, spec.size, 0)
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Impostor"
+	gui.Adornee = holder
+	gui.Size = UDim2.new(box, 0, box, 0) -- studs: shrinks with distance like the world
+	gui.LightInfluence = spec.lightInfluence or 0
+	gui.Brightness = spec.brightness or 1
+	gui.AlwaysOnTop = spec.alwaysOnTop == true -- false: hidden by walls and the boss
+	gui.MaxDistance = spec.maxDistance or Rules.MaxDistance
+	gui.ClipsDescendants = false
+	local image = Instance.new("ImageLabel")
+	image.Name = "Cell"
+	image.BackgroundTransparency = 1
+	image.AnchorPoint = Vector2.new(0.5, 0.5)
+	image.Size = UDim2.fromScale(share, share)
+	image.ImageRectSize = Vector2.new(spec.cellPixels, spec.cellPixels)
+	image.ImageColor3 = spec.color or Color3.new(1, 1, 1)
+	image.ImageTransparency = spec.transparency or 0
+	image.Parent = gui
+	gui.Parent = holder
+
+	local controller = setmetatable({
+		holder = holder,
+		spec = spec,
+		ids = ids,
+		gui = gui,
+		image = image,
+		anchor = anchor,
+		elapsed = 0,
+		rotation = 0,
+		switches = 0,
+		drawing = nil,
+		row = nil,
+		sheet = nil,
+		destroyed = false,
+	}, Controller)
+	controller.watch = holder.Destroying:Connect(function()
+		controller:destroy()
+	end)
+	active[controller] = true
+	activeCount += 1
+	stats.created += 1
+	stats.peak = math.max(stats.peak, activeCount)
+	if not loop then
+		loop = RunService.RenderStepped:Connect(step)
+	end
+	if scope then
+		scope:add(function()
+			controller:destroy()
+		end)
+	end
+	controller:update(0) -- the first drawing is set now: never a blank frame
+	return controller, nil
+end
+
+function Impostor.stats()
+	local copy = table.clone(stats)
+	copy.active = activeCount
+	return copy
+end
+
+function Impostor.resetStats()
+	for key in stats do
+		stats[key] = 0
+	end
+	stats.peak = activeCount
+end
+
+return Impostor
