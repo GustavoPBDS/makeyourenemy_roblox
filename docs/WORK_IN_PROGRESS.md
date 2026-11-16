@@ -9,6 +9,6 @@ pendências manuais delas continuam em `PROJECT_HANDOFF.md` seção 8.
 
 | Branch | Tarefa | Arquivos / áreas principais | Depende de | Mudanças feitas no Studio |
 |---|---|---|---|---|
-| `gameplay` | **Lightning** (vertente visual de Fire), produção artística e técnica pelo ArtPipeline. **Não iniciada: aguarda o prompt do dono** | os da `docs/WORKFLOW.md` seção 8 ("Só da sessão") | Skill Fire de Lightning ainda não definida pelo dono (`Config/Abilities` só com definição dele) | nenhuma |
+| `gameplay` | **Lightning** (vertente visual de Fire), produção artística e técnica pelo ArtPipeline. **base = main@5e9d584.** Em andamento: estudo das referências, gerador procedural de raio (`Beam`s encadeadas), demonstrador isolado em MP4 (`docs/art-production/lightning/STUDY.md`). Nada no runtime, em `Config` nem no lab | `assets/Lightning/`, `docs/art-production/lightning/`, `knowledge/Lightning.md` | Skill Fire de Lightning ainda não definida pelo dono (`Config/Abilities` só com definição dele) | nenhuma |
 | `content` | **Water**, produção artística e técnica pelo ArtPipeline. **Não iniciada: aguarda o prompt do dono** | os da `docs/WORKFLOW.md` seção 8 ("Só da sessão") | Healing Wave definida em `docs/GAME_DESIGN.md` sem números | nenhuma |
 | content | Central HUB Art Pass V1 (entregue, aguardando avaliação visual; nada aplicado ao mapa) | `assets/Hub/*`, `tools/InstallHubArt.lua` | — | nenhuma |
