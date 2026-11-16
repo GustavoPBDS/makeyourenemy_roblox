@@ -55,6 +55,8 @@ Saídas sempre numa pasta temporária da sessão (as ferramentas recusam gravar 
 
 ## Decisões que valem para todos os estilos
 
+> As decisões 1 e 2 abaixo, do jeito que foram aplicadas na primeira geração de assets (formas chapadas com contorno, tons por recuo da mesma forma), deram em sprite vetorial e foram reprovadas pelo dono. Ler `docs/art-production/GENERATION_2.md` antes de desenhar qualquer massa: a referência é volume sem contorno, e um efeito direcional precisa funcionar na câmera de quem lança, não só de lado.
+
 1. **Massa desenhada, não nuvem de partículas.** As referências são formas chapadas de 2 a 4 tons com borda nítida, poucas e grandes, que mudam muito de um desenho para o outro. O corpo principal de um efeito é um flipbook de desenhos (ou uma mesh), e as partículas ficam com o que é de fato miúdo: brasas, gotas, poeira. `[LIVRO p.22]` `[FOLHA FS-12]` `[INF]`
 2. **Tons com matiz diferente são assados na textura.** Um `ParticleEmitter` tem um matiz só; amarelo dentro de vermelho não sai de textura branca tingida. Massas principais usam flipbook colorido (paleta aplicada na exportação); partículas secundárias continuam brancas, tingidas pelo efeito. `[INF]`
 3. **Ritmo de desenho de 8 a 24 por segundo**, nunca interpolação lisa a 60. `FlipbookFramerate` 12 é o padrão; 24 para violência; 8 para peso. `[LIVRO p.4, p.21]` `[CLIPE FS-12 @5.7]`

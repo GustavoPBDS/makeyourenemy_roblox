@@ -1,6 +1,8 @@
 # VfxLibrary — assets originais de VFX, desenhados por código
 
-Texturas e flipbooks reutilizáveis para as skills do jogo. Tudo aqui é original (gerado pelos scripts desta pasta), nada vem de anime, livro ou pacote de terceiros. **Estado: demonstração.** Nenhum asset foi publicado nem visto no Studio; `status` só vira outra coisa com aprovação do dono.
+Texturas e flipbooks para as skills do jogo. Tudo aqui é original (gerado pelos scripts desta pasta), nada vem de anime, livro ou pacote de terceiros.
+
+**Estado em 2026-11-16: os 14 assets abaixo são experimentos da primeira geração. O dono aprovou a infraestrutura (kit, gerador, checagens) e NÃO aprovou a direção artística**: ficaram com cara de sprite vetorial e ícone. Não usar como modelo nem publicar como arte final. O diagnóstico e o método que os substitui estão em `docs/art-production/GENERATION_2.md`; o protótipo, em `prototypes/fire/`. Nenhum asset foi visto no Studio.
 
 Por que desenhar com código em vez de ruído ou simulação: `docs/art-production/knowledge/README.md` (formas chapadas, borda nítida, poucos tons, 8 a 24 desenhos por segundo).
 
@@ -33,7 +35,7 @@ D:\Apps\blender.exe --background --python assets/VfxLibrary/generate.py -- fire_
 ```
 O Blender só empresta o numpy. O gerador **falha** se um desenho encostar na borda do quadro (seria cortado e vazaria no quadro vizinho do flipbook). Publicar e conferir ids: `docs/ART_PIPELINE.md` seção 12.
 
-## Como criar um asset novo (procedimento)
+## Como criar um asset novo (procedimento da geração 1: vale para linhas e marcas; para massas, ver `GENERATION_2.md`)
 
 1. **Ler o estilo**: `docs/art-production/knowledge/<Estilo>.md`. Ele diz a silhueta, os tons, o ritmo e o que rejeitar. Se o que você precisa não está lá, estudar antes (skill `/mye-art-production plan`) e acrescentar ao arquivo com a marca de evidência.
 2. **Decidir o que é**: massa principal (flipbook colorido) ou coisa miúda (máscara branca)? Loop ou uma vez? Quantos desenhos? Regra: 8 desenhos segurados 2 vezes num 4×4 para eventos; 2 ciclos de 8 para loops; 4 desenhos num 2×2 quando cada um precisa de 512 px.

@@ -12,8 +12,8 @@
       "mode": "OneShot",
       "fps": null,
       "seconds": 0.33,
-      "kind": "baked",
-      "status": "demo",
+      "kind": "mask",
+      "status": "generation 1 experiment: art direction NOT approved",
       "config_key": "BoltStrike"
     },
     {
@@ -29,7 +29,7 @@
       "fps": 8,
       "seconds": null,
       "kind": "baked",
-      "status": "demo",
+      "status": "generation 1 experiment: art direction NOT approved",
       "config_key": "DarkBlot"
     },
     {
@@ -45,7 +45,7 @@
       "fps": null,
       "seconds": 0.8,
       "kind": "mask",
-      "status": "demo",
+      "status": "generation 1 experiment: art direction NOT approved",
       "config_key": "DustPuff"
     },
     {
@@ -61,7 +61,7 @@
       "fps": null,
       "seconds": 0.5,
       "kind": "baked",
-      "status": "demo",
+      "status": "generation 1 experiment: art direction NOT approved",
       "config_key": "FireBlast"
     },
     {
@@ -77,7 +77,7 @@
       "fps": 12,
       "seconds": null,
       "kind": "baked",
-      "status": "demo",
+      "status": "generation 1 experiment: art direction NOT approved",
       "config_key": "FireComet"
     },
     {
@@ -93,7 +93,7 @@
       "fps": null,
       "seconds": 0.45,
       "kind": "baked",
-      "status": "demo",
+      "status": "generation 1 experiment: art direction NOT approved",
       "config_key": "FireKindle"
     },
     {
@@ -109,7 +109,7 @@
       "fps": 12,
       "seconds": null,
       "kind": "baked",
-      "status": "demo",
+      "status": "generation 1 experiment: art direction NOT approved",
       "config_key": "FlameLick"
     },
     {
@@ -125,7 +125,7 @@
       "fps": null,
       "seconds": 0.6,
       "kind": "baked",
-      "status": "demo",
+      "status": "generation 1 experiment: art direction NOT approved",
       "config_key": "IceSpikes"
     },
     {
@@ -141,7 +141,7 @@
       "fps": null,
       "seconds": 1.0,
       "kind": "baked",
-      "status": "demo",
+      "status": "generation 1 experiment: art direction NOT approved",
       "config_key": "LavaSplat"
     },
     {
@@ -157,7 +157,7 @@
       "fps": null,
       "seconds": 0.25,
       "kind": "baked",
-      "status": "demo",
+      "status": "generation 1 experiment: art direction NOT approved",
       "config_key": "LightFlash"
     },
     {
@@ -173,7 +173,7 @@
       "fps": null,
       "seconds": 0.35,
       "kind": "mask",
-      "status": "demo",
+      "status": "generation 1 experiment: art direction NOT approved",
       "config_key": "ShockBurst"
     },
     {
@@ -189,7 +189,7 @@
       "fps": null,
       "seconds": null,
       "kind": "mask",
-      "status": "demo",
+      "status": "generation 1 experiment: art direction NOT approved",
       "config_key": "SparkStreak"
     },
     {
@@ -205,7 +205,7 @@
       "fps": null,
       "seconds": 0.55,
       "kind": "baked",
-      "status": "demo",
+      "status": "generation 1 experiment: art direction NOT approved",
       "config_key": "SplashCrown"
     },
     {
@@ -221,7 +221,7 @@
       "fps": null,
       "seconds": 0.3,
       "kind": "mask",
-      "status": "demo",
+      "status": "generation 1 experiment: art direction NOT approved",
       "config_key": "WindCrescent"
     }
   ]

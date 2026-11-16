@@ -15,7 +15,7 @@ Aparece inteiro num instante, é feito de **segmentos retos com quebras bruscas*
 
 ## Decisões para o jogo (`[INF]`)
 - **Silhueta**: polilinha angular. 4 a 7 segmentos no canal, 1 a 3 ramos saindo de quebras, cada ramo com metade da espessura e terminando em ponta.
-- **Tons**: núcleo branco, faixa média saturada, fio escuro por fora (o fio escuro é o que segura o raio contra o piso claro da arena). A cor da vertente dentro de Fire ainda é decisão do dono: referências são azul e violeta; a paleta do asset é uma linha.
+- **Tons**: três valores (núcleo, faixa média, fio escuro por fora; o fio escuro é o que segura o raio contra o piso claro da arena). **Cor não faz parte da identidade do raio** (decisão do dono, 2026-11-16): ela é definida por forma, movimento e comportamento, e cada habilidade escolhe a sua cor. As referências abertas são azuis e violeta, e isso não obriga a nada. O asset é neutro (cinzas) e recebe a cor no jogo.
 - **Ritmo**: `OneShot` de 4 desenhos em 0,33 s (3 raios diferentes + 1 resíduo fino), transparência subindo só no último terço. Nunca loop contínuo.
 - **Antecipação**: 0,1 a 0,25 s de arcos pequenos na origem; a descarga em si não tem aceleração, só aparece.
 - **Impacto**: clarão curto e local + anel rente ao chão; sem tela branca.

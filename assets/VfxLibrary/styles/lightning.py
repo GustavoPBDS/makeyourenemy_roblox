@@ -6,9 +6,10 @@ import numpy as np
 import mye_draw as d
 from library import asset, frame_size, ASSETS
 
-# White core, a saturated band, a dark line outside (it is what holds the bolt against a pale floor).
-# The hue of Lightning inside Fire is the owner's call: change these three lines.
-CORE, BAND, LINE = (255, 255, 246), (116, 152, 255), (52, 44, 170)
+# Colour is NOT part of what makes this a bolt: shape, motion and behaviour are, and each skill
+# picks its own hue. So the sheet is neutral: three greys, tinted in the game (core = the tint,
+# band and line darker shades of it). A skill that needs a white core bakes its own palette here.
+CORE, BAND, LINE = (255, 255, 255), (176, 176, 176), (70, 70, 70)
 
 
 def bolt(X, Y, key, thickness=0.036, pieces=None):
@@ -36,7 +37,7 @@ def bolt(X, Y, key, thickness=0.036, pieces=None):
     return d.union(*shapes)
 
 
-@asset("bolt_strike", style="Lightning", grid=2, mode="OneShot", seconds=0.33, kind="baked", config_key="BoltStrike",
+@asset("bolt_strike", style="Lightning", grid=2, mode="OneShot", seconds=0.33, kind="mask", tint=(255, 226, 120), config_key="BoltStrike",
        purpose="a short discharge: three different bolts, then a thin remainder. Play once; fade only at the end")
 def bolt_strike():
     X, Y = d.grid(frame_size(ASSETS["bolt_strike"]), zoom=0.84)

@@ -3,6 +3,8 @@
 Elemento do jogo: Fire (maior dano; combustão e queimadura). Vertente: Lightning (`Lightning.md`).
 **Aberto de fato em 2026-11-15**: Yoshida p. 4, 21, 22 (Y-TIME, Y-F04); folhas FS-12, FS-13; clipe FS-12 @5,7 s (24 quadros); gravação real `fireball_v1/cast_b`. **Só texto**: guia Fire, notas de FS-09, FS-11, FS-03, FS-08. **Não aberto**: Y-F01, Y-F06, Y-F09–11, Y-S03, folhas ES-*.
 
+> **Atenção (2026-11-16)**: as decisões da tabela "Decisões para o jogo" abaixo produziram a geração 1, cuja direção artística o dono reprovou (ícone vetorial). O estudo em quadros consecutivos mostrou que a referência é um volume sem contorno, de poucos lobos grandes, com manchas internas suaves convergindo para um foco. Vale o que está em `docs/art-production/GENERATION_2.md`; a tabela fica como registro do que não funcionou (contorno, tons por recuo, cabeça redonda com línguas em leque, sprite único alinhado ao voo).
+
 ## O que só o fogo faz
 Uma massa única que **ferve**: o contorno e as regiões internas mudam muito de um desenho para o outro, mas o corpo continua reconhecível. Sobe ou é varrida para trás, solta pedaços pelas pontas e morre encolhendo. Não tem arestas (isso é gelo e raio), não escorre (água, lava), não é feita de linhas (vento).
 

@@ -1,6 +1,8 @@
 # Fireball V2 — direção artística, storyboard e assets (proposta)
 
-**Status: proposta com assets de demonstração produzidos. Build NÃO autorizado.** A Fireball V1 continua no jogo sem alteração; nada em `src/client/Vfx/Looks`, `src/server` ou `Config/Abilities` foi tocado. Escopo: VFX only (animação e áudio fora). Substitui o plano de demonstração de 2026-11-15, que partia das referências erradas e de nenhuma folha aberta.
+**Status em 2026-11-16: direção artística NÃO aprovada pelo dono** (assets com cara de sprite vetorial). Além disso, o teste em perspectiva de `docs/art-production/GENERATION_2.md` reprovou o corpo em voo proposto aqui: um sprite alinhado ao voo some na câmera de quem lança. Este plano fica como registro da proposta anterior; contrato de gameplay, tempos e fluxo de teste continuam válidos, forma e assets não.
+
+**Status anterior: proposta com assets de demonstração produzidos. Build NÃO autorizado.** A Fireball V1 continua no jogo sem alteração; nada em `src/client/Vfx/Looks`, `src/server` ou `Config/Abilities` foi tocado. Escopo: VFX only (animação e áudio fora). Substitui o plano de demonstração de 2026-11-15, que partia das referências erradas e de nenhuma folha aberta.
 
 Ler antes: `docs/art-production/knowledge/Fire.md` (o porquê de cada decisão) e `docs/ART_PIPELINE.md` seções 2 e 12.
 

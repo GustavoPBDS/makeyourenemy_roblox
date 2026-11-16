@@ -3,10 +3,11 @@ Atualizado em 2026-11-16 (branch `gameplay`). Os outros arquivos desta pasta vê
 
 ## Roteiro de uma sessão nova (ler nesta ordem, só o necessário)
 1. Este arquivo.
-2. `docs/art-production/knowledge/<Estilo>.md` do estilo da tarefa (mais o do elemento pai, se for vertente). É conhecimento já extraído das referências e decidido para o jogo: **não refazer o estudo** se a resposta está lá.
-3. Se a tarefa é de uma skill que já tem pasta: `docs/art-production/<skill-slug>/` (ex.: `fireball/PLAN-V2.md`).
-4. Só se faltar algo: referências novas, com o seletor e as ferramentas abaixo (2 a 4 folhas ou páginas), e registrar o que aprendeu no arquivo do estilo, com a marca de evidência.
-5. `docs/ART_PIPELINE.md` seções 2, 6 e 12 quando for mexer em código ou em assets.
+2. `docs/art-production/GENERATION_2.md`: por que a primeira geração de assets foi reprovada e o método que a substitui (volume de lobos, movimento separado de aparência, teste nas três câmeras). Obrigatório antes de desenhar qualquer coisa.
+3. `docs/art-production/knowledge/<Estilo>.md` do estilo da tarefa (mais o do elemento pai, se for vertente). É conhecimento já extraído das referências e decidido para o jogo: **não refazer o estudo** se a resposta está lá.
+4. Se a tarefa é de uma skill que já tem pasta: `docs/art-production/<skill-slug>/` (ex.: `fireball/PLAN-V2.md`).
+5. Só se faltar algo: referências novas, com o seletor e as ferramentas abaixo (2 a 4 folhas ou páginas), e registrar o que aprendeu no arquivo do estilo, com a marca de evidência.
+6. `docs/ART_PIPELINE.md` seções 2, 6 e 12 quando for mexer em código ou em assets.
 
 ## Precedência
 `CLAUDE.md` → `docs/ART_PIPELINE.md` (regras do projeto, estrutura de skill, kit de VFX, publicação) → `docs/art-production/knowledge/` (decisões artísticas por estilo) → esta skill (processo) → guias da ArtLibrary V7 e índice Yoshida (referência revisável, nunca autoridade sobre o jogo).
@@ -49,7 +50,8 @@ Biblioteca fora do Git, só leitura: pasta `MakeYourEnemy-ArtLibrary` ao lado do
 ## Regras do jogo que a arte não muda
 - Seis elementos oficiais (`Config/Elements`): Fire, Water, Wind, Earth, Light, Darkness. Lightning, Ice e Lava são **vertentes visuais** de Fire, Water e Earth: nunca um sétimo elemento em config, dados ou interface.
 - Servidor decide acerto, dano, duração e estado; cliente só desenha. Marcador de animação não autoriza hit. `castTime` da skill = marcador `Release` da animação. Ritmo de desenho (`FlipbookFramerate`) nunca altera tempo de gameplay.
-- Fireball: 0,45 s de carga, 40 + 6×4, cooldown 6 s. A V1 está no jogo e é baseline **não aprovado**; a V2 é proposta (`docs/art-production/fireball/PLAN-V2.md`) e só entra com autorização do dono.
+- Fireball: 0,45 s de carga, 40 + 6×4, cooldown 6 s. A V1 está no jogo e é baseline **não aprovado**. A proposta de V2 teve a direção artística reprovada; o fogo está sendo refeito como protótipo de geração 2 e nada entra no jogo sem autorização do dono.
+- Estudar movimento em quadros consecutivos (`clip_frames.py`), não só em folhas. Todo efeito direcional é avaliado nas três câmeras (quem lança, de lado, alvo) antes de qualquer aprovação.
 - Frozen Tide (Water, intermediária) congela completamente o inimigo pego na onda líquida. Abyssal Gaze (Darkness, endgame) puxa verticalmente, inclusive bosses, e **não** causa cegueira (cegueira é da Black Mist). Nenhuma das duas existe no código: ler isto não autoriza implementar.
 - Skill oficial só entra no catálogo completa; conteúdo do catálogo é definido pelo dono.
 
