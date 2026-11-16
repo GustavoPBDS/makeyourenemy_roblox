@@ -9,6 +9,9 @@ Elemento do jogo: Water (cura, congelamento, dano moderado). Vertente: Ice (`Ice
 
 **Não aberto** (sem recorte local): W02 (Felix, cura), W03 (Tanjiro/Giyu), cura da Katara (W01 @11:20).
 Estudo completo e demonstrador: `docs/art-production/water/STUDY_V1.md` (2026-11-16).
+**Iteração 2** (revisão do dono: fitas aprovadas como direção técnica; vários assets liam como ícone ou emoji):
+`docs/art-production/water/ITERATION_2.md`. Ela revisitou as p. 101–102, 122–123, 128–130 e 317 e o clipe 05 @1,6–2,9 s
+(KA-13). Onde esta página e a iteração 2 divergem, vale a iteração 2.
 
 ## O que só a água faz
 É **uma película contínua** que obedece a um gesto e troca de papel sem se partir: fita, crescente, lâmina, cortina,
@@ -36,6 +39,13 @@ redondas**, nunca farpas, e cai.
 - Coroa: a borda sobe curvando para fora, como botão de flor abrindo; a coluna central é vertical. `[LIVRO p.106]` A coluna parte em contas, que caem. `[LIVRO p.102–105]`
 - Ruptura: a água guarda a forma por um instante e cai em fitas e gotas. `[LIVRO p.316–319]`
 - Impacto na água: coroa irregular de espuma, anéis que se achatam. `[NOTA KA-02]`
+- **Mesmo o respingo grande é uma película só.** Tem borda irregular e buracos de tamanhos diferentes, e a espuma é
+  uma faixa cortada por cima, não fila de bolas. `[LIVRO p.101 B-3, B-4]`
+- **A película se rasga em pedaços em gancho ou lasca**, com poucas gotas redondas, quase todas pequenas.
+  `[LIVRO p.102 B-5]` `[LIVRO p.123 A-7]`
+- **Água que sai de uma superfície é uma lâmina alta** com riscos longos paralelos ao fluxo. `[LIVRO p.122–123]`
+- **Lâmina que bate no chão sobe em leques verticais irregulares**: estreitos na base, abertos em dedos no alto,
+  de alturas e inclinações diferentes. `[CLIPE KA-13 @1.6–2.9]`
 
 ## Decisões para o jogo (`[INF]` salvo marca)
 - **Silhueta**: curvas contínuas, largura variando devagar, pontas em gancho ou em conta. Nenhuma quina.
@@ -84,9 +94,35 @@ redondas**, nunca farpas, e cai.
 - Respingo em estrela radial; centro escuro redondo de frente (lido como olho) `[RENDER]`.
 - Flor ou coroa sobre a cabeça na cura (lida como coroa de rei) `[RENDER]`.
 - Respingo que cobre o alvo; branco demais (vira gelo ou luz).
+- **Apontados pelo dono na iteração 1 (o defeito central era "ilustração vetorial infantil, ícone, emoji"):**
+  - impacto em flor de frente;
+  - coroa simétrica (coroa de rei);
+  - gotas com contorno e brilho redondo;
+  - espuma de bolinhas iguais;
+  - faixas horizontais uniformes no corpo e tile repetido;
+  - dissipação só por opacidade;
+  - cura em dupla hélice rígida.
+- **Achados no render da iteração 2:** `[RENDER]`
+  - mancha escura redonda ou anel de contorno dentro da massa (lê como olho ou bolha);
+  - leque de pontas agudas com base reta (lê como cristal ou gelo);
+  - lâminas irradiando por igual de um ponto (estrela);
+  - correntes de cura "unidas" pela média de pontos opostos (passam por dentro do corpo);
+  - película clara sobre piso claro sem faixa densa (some).
 
 ## Combinações
 - Golpe de água: corrente (`Trail` + hélice + crista) → respingo → cortina → coroa → anel → gotas. Demonstrador `Stream`.
+- **Iteração 2** (`water2_demo.py`), sempre como uma água só:
+  - corrente: um `Trail` em `Stretch` com 4 desenhos, onda lateral e cabeça que respira;
+  - impacto: lâminas `Beam` ao longo da face, no sentido do fluxo, que se rasgam;
+  - jatos refletidos;
+  - escorridos que desaguam no chão;
+  - leque no chão;
+  - poça que retrai em ilhas;
+  - gotas sem contorno.
+
+  Variações A, B e C só por parâmetro.
+- **Cura, iteração 2:** correntes não helicoidais que chegam pelo chão, envolvem, se unem e se separam, e dissipam
+  esticando para cima. H1 é suave, H2 é envolvente.
 - Cura em área (Healing Wave): anel raso que converge girando → coroa pequena nos pés → duas espirais que sobem e se abrem → contas subindo. Estudo `Heal`.
 - Água → gelo (Frozen Tide): ver `Ice.md`, "Técnicas de Water que servem ao Ice".
 

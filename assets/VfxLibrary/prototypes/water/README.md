@@ -16,3 +16,19 @@ D:\Apps\blender.exe --background --python assets/VfxLibrary/prototypes/water/wat
 D:\Apps\blender.exe --background --python assets/VfxLibrary/prototypes/water/water_demo.py -- stills  (quadros-chave)
 ```
 Saídas em `out/` (`water1_*`). Os MP4 abrem com dois cliques.
+
+## Iteração 2 (revisão do dono): `docs/art-production/water/ITERATION_2.md`
+A iteração 1 acima fica como estava.
+
+| Arquivo | O que é |
+|---|---|
+| `water2_art.py` | desenhos: corpo da corrente esticado da cabeça à cauda (4 desenhos), crista (C), lâmina de impacto (inteira / com fendas / rasgada), leque de jatos, poça que retrai, gotas e espuma sem contorno, fita de cura |
+| `water2_demo.py` | variações A/B/C da corrente e curas H1/H2, lado a lado, com a mesma câmera, luz e escala |
+| `make_board2.py` | pranchas da iteração 2 |
+
+```
+D:\Appslender.exe --background --python assets/VfxLibrary/prototypes/water/make_board2.py
+D:\Appslender.exe --background --python assets/VfxLibrary/prototypes/water/water2_demo.py -- gameplay   (e views, impact, heal: um por processo)
+D:\Appslender.exe --background --python assets/VfxLibrary/prototypes/water/water2_demo.py -- stills
+```
+Saídas `out/water2_*`.
