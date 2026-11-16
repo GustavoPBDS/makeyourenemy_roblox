@@ -57,7 +57,7 @@ Daqui não há acesso ao Studio: o estado real de `Workspace`/`ServerStorage` s�
 | `Data/SessionStore` | Protocolo do DataStore: session lock, aquisição, escrita, liberação (um `UpdateAsync` por operação) | Data/ProfileSchema |
 | `Data/ProfileSchema` | Documento V2, migração, validação. Funções puras | — |
 
-Cliente: `Interface.client` (controlador: HUD, janela, barra do boss, eventos da arena), `Combat.client` (input e VFX), `UI/Hud`, `UI/InventoryWindow`, `UI/BossBar`, `UI/Theme`. O cliente não guarda estado de jogo: lê atributos e eventos do servidor.
+Cliente: `Interface.client` (controlador: HUD, janela, barra do boss, eventos da arena), `Combat.client` (input; ponte `CombatFx` → `Vfx.play`), `Vfx` (registro e único runtime de efeitos visuais: um módulo por efeito em `Vfx/Effects`, contrato em `docs/VFX_LAB.md`), `UI/Hud`, `UI/InventoryWindow`, `UI/BossBar`, `UI/Theme`. O cliente não guarda estado de jogo: lê atributos e eventos do servidor.
 
 Estado guardado em módulo (some ao reiniciar o servidor): arena inteira em `ArenaService`; perfis carregados em `PlayerDataService`; cooldowns em `CombatService` e `AbilityService`.
 
@@ -157,10 +157,11 @@ Fila e reserva não fazem yield: cada checar-e-mudar é atômico. Os únicos yie
 | Evento que merece save imediato | `PlayerDataService.requestSave(player)` (ou `important = true` em `update`); `flush(player)` quando é preciso esperar a confirmação |
 | Compra com Robux | `PlayerDataService.applyReceipt(player, purchaseId, concessão)` dentro do futuro `ProcessReceipt`; `PurchaseGranted` só se devolver `true` |
 | Habilidade de jogador de tipo existente | só dados em `Config/Abilities` |
-| Novo tipo de habilidade | handler em `AbilityService.handlers` + VFX em `Combat.client` |
+| Novo tipo de habilidade | handler em `AbilityService.handlers` + efeito em `client/Vfx/Effects` e uma linha de ponte em `Combat.client` |
+| VFX de uma habilidade (ou uma versão nova para comparar) | módulo em `src/client/Vfx/Effects/<Nome>.luau` seguindo o contrato de `client/Vfx` (`docs/VFX_LAB.md` seção 7) + teste de ciclo de vida em `Vfx.spec`; avaliar com `tools/vfxlab/MYEVfxLab.lua` |
 | Conceder uma skill (quests, drops de boss e de guardião, recompensa diária, contratos, eventos) | `ProgressionService.unlockAbility(player, id, source)`, com `source` de `GameConfig.Skills.Sources`. Devolve `(true)` só na primeira vez; recusa duplicata, id desconhecido, conteúdo de teste e requisito não cumprido; aplica o bônus e salva com prioridade. Nenhum outro caminho deve existir |
 | Cadastrar uma skill | entrada em `Config/Abilities` (campos no cabeçalho do arquivo): `element`, `rarity`, `description`, `obtain`, `kind`, `damage`, `cooldown`, opcionais `bonuses`, `requirements`, `icon`. O spec `Config` exige os campos das skills oficiais |
-| Novo comportamento de combate | módulo `server/Skills/<Kind>.luau` devolvendo `function(player, boss, def, origin, direction)`; VFX correspondente em `Combat.client` |
+| Novo comportamento de combate | módulo `server/Skills/<Kind>.luau` devolvendo `function(player, boss, def, origin, direction)`; VFX correspondente em `client/Vfx/Effects` (ponte em `Combat.client`) |
 | Aprimoramento por relíquia e despertar | modificadores sobre a definição (campos reservados `upgrades`, `awakening`) e fontes em `PlayerStatsService`; nunca uma segunda cópia da skill |
 | DPS das skills equipadas na escala do boss | `SkillService.getLoadout(player)` já entrega os ids; a fórmula entra em `EncounterScaling.getPlayerPower` quando houver skills e danos definidos |
 | Bônus permanente de uma habilidade | campo `bonuses` da definição em `Config/Abilities` (formato e regras em `Config/PlayerStats`) |

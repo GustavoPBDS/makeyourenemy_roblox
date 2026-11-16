@@ -53,7 +53,8 @@ Detalhes, pastas e comandos em `docs/WORKFLOW.md`. Regras permanentes:
 - `.tools\lune\lune.exe run tools/dev/check` — testes + scanner + `rojo build`.
 - `.tools\lune\lune.exe run tests/run [filtro]` — testes (`tests/specs`, módulos reais de `src/` num Roblox falso com relógio virtual).
 - `.tools\lune\lune.exe run tools/dev/scan [map|remotes|patterns]` — índice e varredura estática.
-- Rotinas em `.claude/skills/`: `/audit`, `/find-bugs`, `/optimize`, `/security`, `/regression`, `/release-check`, `/update-docs`.
+- Rotinas em `.claude/skills/`: `/audit`, `/find-bugs`, `/optimize`, `/security`, `/regression`, `/release-check`, `/update-docs`, `/mye-vfx-lab`.
+- VFX: único runtime em `src/client/Vfx` (um módulo por efeito, contrato em `docs/VFX_LAB.md`); `Combat.client` só faz a ponte `CombatFx` → `Vfx.play`. Avaliação de efeitos pelo `tools/vfxlab/MYEVfxLab.lua` (Command Bar, visão Client).
 - Auditorias só relatam (`docs/audits/`, formato em `docs/TOOLKIT.md`). Corrigir código de produção exige autorização explícita do usuário.
 
 ## Studio e assets

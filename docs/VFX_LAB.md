@@ -1,0 +1,190 @@
+# MYE VFX Lab
+
+Ambiente isolado dentro do Roblox Studio para reproduzir, comparar, medir e diagnosticar os efeitos visuais das
+habilidades sem passar pelo fluxo de combate. Ferramenta de desenvolvimento: vive em `tools/vfxlab/MYEVfxLab.lua`
+(Command Bar, nunca no place) e usa o **mesmo** runtime de VFX do jogo (`src/client/Vfx`). Jogadores em produção
+não têm como alcançá-la: o script recusa rodar fora do Studio, fora do Play ou na visão do servidor, não cria nada
+no servidor e não dispara remote algum.
+
+## 1. Peças
+
+| Peça | Onde | O que é |
+|---|---|---|
+| Registro de efeitos | `src/client/Vfx/init.luau` | `Vfx.register / get / list / entries / play / problems`. Único runtime de VFX do jogo |
+| Efeitos | `src/client/Vfx/Effects/<Nome>.luau` | Um módulo por efeito (contrato na seção 7). Hoje: `BossHit`, `PlayerHit`, `BossWindup`, `Projectile` (arquivo `EnergyBlastProjectile`), `BossAbility` (8 variantes, uma por habilidade de boss). O nome do arquivo não pode repetir o de um módulo do servidor (o scanner indexa por nome) |
+| Ponte do jogo | `src/client/Combat.client.luau` | Cada mensagem `CombatFx` do servidor vira um `Vfx.play` (o servidor não mudou) |
+| Laboratório | `tools/vfxlab/MYEVfxLab.lua` | Palco, alvos, cenários, câmeras, reprodução, stress, métricas, avisos, captura, comparação, relatório |
+| Testes | `tests/specs/Vfx.spec.luau`, `tests/specs/VfxLab.spec.luau` | Contrato, ciclo de vida dos efeitos (nada sobra), lógica do laboratório num cliente falso |
+| Rotina | `.claude/skills/mye-vfx-lab/SKILL.md` | Procedimento para modelos de IA |
+
+## 2. Usar no Studio
+
+1. `rojo serve` na worktree `content` (o laboratório precisa de `client/Vfx` sincronizado). Nenhum remote novo.
+2. Play. Mudar a visão para **Client** (botão "Current: Server" na aba Test).
+3. Colar `tools/vfxlab/MYEVfxLab.lua` inteiro na Command Bar e dar Enter. O personagem é levado ao palco
+   (longe do mapa, em `(0, 0, -7000)`), a interface aparece e `_G.MYEVfxLab` fica disponível.
+4. Escolher um efeito na lista (busca por nome, habilidade ou elemento; filtros por elemento) e usar os botões.
+5. Para sair: botão **Return & exit** ou `_G.MYEVfxLab.stopLab()` — remove o palco, restaura iluminação, câmera
+   e posição do personagem, desliga todos os listeners.
+
+Colar o arquivo de novo substitui o laboratório anterior. Para contar instâncias e sobras também pelo
+`MYEDiagnostics`, colá-lo antes na mesma visão: o relatório do laboratório inclui as anomalias dele.
+
+Teclas: **F6** captura o efeito selecionado · **F7** esconde/mostra a interface (esconde também a HUD do jogo,
+para gravação) · **F8** para e limpa.
+
+### Comandos (`_G.MYEVfxLab`)
+
+| Comando | Faz |
+|---|---|
+| `list()` | lista as chaves (`Projectile`, `BossAbility/FireBurst`, ...) |
+| `set({ distance = 25, camera = "Side" })` | muda qualquer configuração da tabela abaixo |
+| `play("Projectile")` | dispara `count` cópias do efeito; sem argumento usa o selecionado |
+| `loop("Projectile")` / `stop()` | repete a cada `interval` segundos / interrompe loop e efeitos ativos |
+| `clear()` | para e remove toda instância da pasta de efeitos |
+| `preset(5)` | `count` = 1, 5, 10, 20, 50 ou outro valor (máximo 200) |
+| `report()` | imprime no Output (`[VFXLAB-REPORT]`) e mostra na caixa de texto; devolve o texto |
+| `capture("Projectile")` | captura padronizada (seção 6) |
+| `compare("A", "B", "sequential" \| "simultaneous")` | comparação entre versões (seção 6) |
+| `ui(false)` / `ui(true)` | esconde / mostra a interface |
+| `stopLab()` | encerra e restaura tudo |
+
+### Configurações (`set`)
+
+| Nome | Valores | Observação |
+|---|---|---|
+| `distance` | 1–120 studs | do lançador ao alvo |
+| `angle` | −180–180 graus | direção do disparo em relação ao "para frente" do palco |
+| `targetMode` | `Static`, `Moving`, `None` | alvo estático, oscilando lateralmente (`targetSpeed`, amplitude 8), ou nenhum |
+| `scenario` | `Open`, `Closed` | piso aberto com horizonte de névoa / sala fechada 120×34×120 |
+| `background` | `Neutral`, `Light`, `Dark` | cor das paredes, do piso e da névoa |
+| `lighting` | `Day`, `Night` | `ClockTime`, `Brightness`, ambientes |
+| `camera` | `Free`, `Front`, `Side`, `Top`, `Gameplay` | livre (câmera normal) ou fixa; `Gameplay` = atrás do personagem |
+| `captureCamera` | `Front`, `Side`, `Top`, `Gameplay` | câmera usada na captura/comparação |
+| `count`, `spread` | 1–200, 0–40 | cópias simultâneas por disparo e distância entre elas |
+| `interval` | 0,05–60 s | intervalo do loop |
+| `timeScale` | 0,1–10 | velocidade (só efeitos com `supportsTimeScale`; os demais ignoram) |
+| `only` | `{ Trail = true }` ou `false` | componentes ligados (só os que o efeito declara); `false` = todos |
+| `selected`, `compareA`, `compareB` | chave de efeito | seleção e lados da comparação |
+
+O piso tem grade de 10 em 10 studs, marcas de distância (10–70) no eixo do disparo e um poste de 5 studs
+(altura do personagem) como escala.
+
+## 3. O que o laboratório mede (e o que não)
+
+Todo número do relatório vem do motor. Nada é estimado; o que não dá para ler fica declarado no fim do relatório.
+
+| Métrica | Como é medida | Quando |
+|---|---|---|
+| FPS médio/mínimo, frame time médio, p50, p95, p99, máximo | `RunService.Heartbeat` (dt de cada frame) | durante a "run": do primeiro disparo até 1 s depois do fim declarado do último efeito |
+| Memória total (MB) antes/depois/delta; tags Instances, GraphicsParticles, Gui | `Stats:GetTotalMemoryUsageMb`, `GetMemoryUsageMbForTag` | início e fim da run |
+| Instâncias do motor e descendentes do Workspace antes/depois | `Stats.InstanceCount`, `Workspace:GetDescendants()` | início e fim da run |
+| Pico de instâncias do efeito por classe; emissores ativos, Beams, Trails, MeshParts | varredura por frame de `Workspace.VfxLab.Effects` | durante a run |
+| Tempo de criação por disparo | `os.clock()` em volta de `Vfx.play` | cada disparo |
+| Tempo de limpeza | frames até a pasta de efeitos esvaziar depois do fim declarado | fim da run |
+| Sobras | instâncias ainda na pasta 1 s depois do fim declarado | fim da run |
+| Crescimento entre runs | memória, instâncias do motor, Workspace e sobras da 1ª e da última run | relatório |
+
+**Não medido aqui:** triângulos e draw calls (View → Stats → Render), tempo por função (MicroProfiler), conexões e
+tarefas dentro dos módulos (os testes do harness as contam), qualidade artística (uma pessoa). O laboratório nunca
+atribui nota artística: as métricas dizem custo e limpeza, não beleza.
+
+## 4. Avisos
+
+| Código | Significa |
+|---|---|
+| `EFFECT_LEFTOVER` | instâncias continuam na pasta de efeitos 1 s depois do fim declarado (efeito que não some) |
+| `EFFECT_NOT_FINISHED` | o handle não terminou 1 s depois da duração declarada |
+| `EFFECT_FAILED` | `play` falhou ou efeito desconhecido (ver logs `VFX_*` no Output) |
+| `DEFAULT_PARTICLE_TEXTURE` | `ParticleEmitter` com a textura padrão do Roblox (sparkles): asset provisório |
+| `ASSET_MISSING` | textura de partícula, mesh, decal ou imagem vazia |
+| `ASSET_ID_UNSET` | id que não é `rbxassetid://<n>` / `rbxasset://` / URL (por exemplo `rbxassetid://0`) |
+| `ASSET_LOAD_FAILED` | `ContentProvider:PreloadAsync` devolveu `Failure` para um asset usado ou declarado |
+| `PERF_DEGRADATION` | p95 do frame time cresceu mais de 30 % e mais de 2 ms entre a 1ª run e a atual (heurística; os valores vão no aviso) |
+
+Os logs `VFX_REGISTER_REJECTED`, `VFX_MODULE_FAILED`, `VFX_UNKNOWN`, `VFX_PLAY_FAILED`, `VFX_STOP_FAILED` vêm do
+registro (`Shared/Log`) e aparecem no Output; definições recusadas também entram no relatório.
+
+## 5. Stress
+
+`preset(1 | 5 | 10 | 20 | 50)` ou `set({ count = n })` (até 200) e `play`: as cópias nascem no mesmo frame, em
+grade com `spread` studs entre elas. Para sequências longas: `loop` com `interval` e, depois de N runs, `report`
+— a linha "growth across N runs" mostra memória, instâncias e sobras da primeira à última run.
+
+## 6. Captura padronizada e comparação
+
+`capture(chave)` (ou F6): limpa o palco, fixa a câmera (`captureCamera`), esconde a interface, mostra contagem
+3-2-1 na tela, dispara uma vez e exibe, com o tempo decorrido, a fase declarada pelo efeito (`phases`:
+Preparação / Conjuração / Deslocamento / Impacto / Dissipação, conforme o módulo); ao terminar imprime o relatório.
+Gravar a tela durante esse intervalo dá um vídeo comparável entre versões: mesma câmera, iluminação, distância,
+alvo e timing.
+
+`compare(A, B, "sequential")`: A e depois B, nas mesmas condições, com 1 s entre eles — as métricas de cada um
+ficam em runs separadas no relatório. `compare(A, B, "simultaneous")`: A à esquerda e B à direita (±6 studs),
+mesma distância e direção, para avaliação visual lado a lado (as métricas dessa run são do par).
+
+Para entregar a uma sessão de IA: o vídeo/frames da captura, o texto `[VFXLAB-REPORT]` do Output e, se usado,
+a saída `[MYE-DIAG]`.
+
+## 7. Contrato: registrar um efeito ou uma versão
+
+Um efeito novo é **um módulo** em `src/client/Vfx/Effects/`; nada no registro nem no laboratório muda. Uma versão
+nova é outro módulo com id próprio (`Fireball@v2`) e `version = "v2"`; a antiga continua disponível para comparação
+até ser removida.
+
+```lua
+-- src/client/Vfx/Effects/Fireball@v2.luau
+local Helpers = require(script.Parent.Parent.Helpers)
+return {
+	id = "Fireball@v2",
+	name = "Fireball",
+	version = "v2",
+	ability = "Fireball",              -- id em Config/Abilities (ou Config/BossAbilities)
+	element = "Fire",
+	phases = { { name = "Cast", at = 0 }, { name = "Travel", at = 0.1 }, { name = "Impact", at = 0.7 }, { name = "Dissipate", at = 0.9 } },
+	duration = 1.4,                    -- depois disso nada pode restar
+	components = { "Ball", "Trail", "Impact" },
+	assets = { "rbxassetid://123456" }, -- texturas/meshes usados (o lab pré-carrega e confere)
+	supportsTimeScale = true,
+	play = function(ctx)
+		-- ctx.parent (sempre), ctx.timeScale (sempre), ctx.only (nil = tudo), ctx.origin, ctx.direction,
+		-- ctx.targets, ctx.model, ctx.root, ctx.damage ... (o que o efeito documentar)
+		local created = {}
+		if Helpers.wants(ctx, "Ball") then
+			-- ... instâncias sob ctx.parent; durações divididas por ctx.timeScale
+		end
+		return Helpers.stopper(created), 1.4 / ctx.timeScale -- stop() idempotente, duração real
+	end,
+}
+```
+
+Regras: tudo nasce sob `ctx.parent`; `stop()` remove tudo e pode ser chamado mais de uma vez; `play` não pode
+depender de estado do combate (sem remotes, sem `ArenaService`); `timeScale` só se declarado; `variants` quando
+uma definição serve a vários dados (ver `BossAbility`). O servidor dispara o efeito pelo `CombatFx` → `fx.<Kind>`
+em `Combat.client`, que monta o `ctx` e chama `Vfx.play("<id>", ctx)` — para uma habilidade nova de `kind` novo,
+é ali que entra a ponte (uma linha), além do módulo de comportamento em `server/Skills`.
+
+Validação automática: `tests/specs/Vfx.spec.luau` carrega todos os módulos e recusa contrato inválido; um teste de
+ciclo de vida por efeito oficial (nada sobra depois da duração; `stop()` limpa) é obrigatório ao registrar um.
+
+## 8. Uso no ArtPipeline
+
+| Etapa | No laboratório |
+|---|---|
+| **Build** | registrar o módulo (`<Id>@v1`), rodar `tests/run Vfx`, abrir o lab, `play` com `camera = Side` e `Front`, conferir avisos de asset (`DEFAULT_PARTICLE_TEXTURE`, `ASSET_*`) antes de qualquer avaliação visual |
+| **Review** | `capture` com a câmera de gameplay e fundo neutro; `compare(v1, v2, "sequential")` e `"simultaneous"`; entregar vídeo + `[VFXLAB-REPORT]` à sessão de revisão; componentes isolados com `only` |
+| **Refine** | `preset(20)` e `preset(50)` em `loop` por 30 s: p95/p99, sobras e crescimento; fundo claro e escuro para legibilidade; `timeScale = 0.25` para ver fases; repetir `capture` e comparar com a versão anterior |
+
+## 9. Testes e limitações
+
+- **TESTADO (harness):** contrato e registro; ciclo de vida de cada efeito oficial (instâncias, conexões e tarefas
+  voltam à linha de base; `stop`; `timeScale`; componentes); laboratório sem interface: guarda de execução, palco
+  isolado, `play`/`loop`/`stop`/`clear`, presets e teto, cenários, câmeras, alvo móvel, avisos (sobras, textura
+  padrão, mesh ausente, asset que falha), degradação, captura e comparação, `stopLab` sem sobras.
+- **TESTE MANUAL (Studio):** interface (layout, botões, caixas de texto, lista, filtros), aparência do palco e das
+  câmeras, movimento real do personagem, valores reais de memória/FPS, `PreloadAsync` real, HUD escondida na
+  gravação, teclas F6/F7/F8, comportamento com dois jogadores (o lab é por cliente).
+- O cliente falso não simula física nem renderização: números do relatório só valem no Studio.
+- Conexões criadas dentro dos efeitos não são visíveis em execução; o harness as conta (`Vfx.spec`).
+- Efeitos que exigem o personagem (`PlayerHit`) usam o personagem real do cliente; `Dash` é movimento, não VFX,
+  e não entra no registro.

@@ -21,6 +21,14 @@ local SUPER = {
 	ModuleScript = "LuaSourceContainer",
 	Script = "LuaSourceContainer",
 	LocalScript = "LuaSourceContainer",
+	TextButton = "GuiButton",
+	ImageButton = "GuiButton",
+	GuiButton = "GuiObject",
+	TextBox = "GuiObject",
+	TextLabel = "GuiObject",
+	ImageLabel = "GuiObject",
+	Frame = "GuiObject",
+	ScrollingFrame = "GuiObject",
 }
 
 local EVENTS = {
@@ -31,8 +39,11 @@ local EVENTS = {
 	ProximityPrompt = { "Triggered" },
 	RemoteEvent = { "OnServerEvent", "OnClientEvent" },
 	BasePart = { "Touched" },
-	RunService = { "Heartbeat", "Stepped" },
+	RunService = { "Heartbeat", "Stepped", "RenderStepped" },
 	LogService = { "MessageOut" },
+	GuiButton = { "MouseButton1Click", "Activated" },
+	TextBox = { "FocusLost" },
+	UserInputService = { "InputBegan", "InputEnded" },
 }
 
 local DEFAULTS = {
@@ -47,6 +58,31 @@ local DEFAULTS = {
 	end,
 	Player = function()
 		return { UserId = 0, DisplayName = "Player" }
+	end,
+	-- Client-side things the VFX modules and the VFX Lab touch (values as Roblox's defaults).
+	Lighting = function()
+		return { ClockTime = 14, Brightness = 2, FogStart = 0, FogEnd = 100000, GlobalShadows = true, EnvironmentDiffuseScale = 1, EnvironmentSpecularScale = 1 }
+	end,
+	Camera = function()
+		return { CFrame = CFrame.identity, FieldOfView = 70, CameraType = roblox.Enum.CameraType.Custom }
+	end,
+	ParticleEmitter = function()
+		return { Enabled = true, Texture = "rbxasset://textures/particles/sparkles_main.dds", Rate = 20 }
+	end,
+	Beam = function()
+		return { Enabled = true, Texture = "" }
+	end,
+	Trail = function()
+		return { Enabled = true, Texture = "" }
+	end,
+	MeshPart = function()
+		return { MeshId = "", TextureID = "" }
+	end,
+	GuiObject = function()
+		return { Visible = true, Text = "" }
+	end,
+	ScreenGui = function()
+		return { Enabled = true }
 	end,
 }
 
@@ -121,6 +157,9 @@ function Fake.new(scheduler, cloud)
 		dataStores = cloud.dataStores,
 		config = {
 			isStudio = false,
+			isClient = false, -- true: RunService answers as a client (set by Env.makeLocalPlayer)
+			memoryMb = 100, -- what Stats:GetTotalMemoryUsageMb returns
+			failAssets = nil, -- { [contentId] = true } ids ContentProvider:PreloadAsync reports as failed
 			streamDelay = 0, -- seconds Player:RequestStreamAroundAsync yields
 			rigDelay = 0, -- seconds Players:CreateHumanoidModelFromDescription yields
 			rigFails = false,
@@ -669,6 +708,11 @@ function Fake.new(scheduler, cloud)
 		return model
 	end
 
+	getters.Players = {
+		LocalPlayer = function()
+			return world.localPlayer
+		end,
+	}
 	methods.Players = {
 		GetPlayers = function(inst)
 			local list = {}
@@ -717,10 +761,99 @@ function Fake.new(scheduler, cloud)
 			return world.config.isStudio
 		end,
 		IsServer = function()
-			return true
+			return not world.config.isClient
 		end,
 		IsClient = function()
+			return world.config.isClient
+		end,
+		IsRunning = function()
+			return true
+		end,
+		IsEdit = function()
 			return false
+		end,
+	}
+
+	-- Tweens jump to their goal when their time is up (no interpolation is simulated).
+	methods.TweenService = {
+		Create = function(_, inst, info, goals)
+			local tween = { PlaybackState = "Begin", Completed = newSignal() }
+			local thread = nil
+			function tween:Play()
+				tween.PlaybackState = "Playing"
+				thread = task.delay((type(info) == "table" and info.Time) or 1, function()
+					if not records[inst].destroyed then
+						for key, value in goals do
+							inst[key] = value
+						end
+					end
+					tween.PlaybackState = "Completed"
+					tween.Completed:Fire("Completed")
+				end)
+			end
+			function tween:Cancel()
+				if thread then
+					task.cancel(thread)
+				end
+				tween.PlaybackState = "Cancelled"
+			end
+			tween.Destroy = tween.Cancel
+			return tween
+		end,
+	}
+
+	methods.Debris = {
+		AddItem = function(_, inst, lifetime: number?)
+			task.delay(lifetime or 10, function()
+				if not records[inst].destroyed then
+					inst:Destroy()
+				end
+			end)
+		end,
+	}
+
+	methods.Stats = {
+		GetTotalMemoryUsageMb = function()
+			return world.config.memoryMb
+		end,
+		GetMemoryUsageMbForTag = function()
+			return 1
+		end,
+	}
+	getters.Stats = {
+		InstanceCount = function()
+			return #collectDescendants(world.game, {})
+		end,
+	}
+
+	-- Every asset "loads" except the ids listed in world.config.failAssets.
+	methods.ContentProvider = {
+		PreloadAsync = function(_, list, callback)
+			local Enum = roblox.Enum
+			for _, item in list do
+				local id = if isInstance(item) then (item.Texture or item.MeshId or item.Image or item.TextureID or "") else tostring(item)
+				if callback then
+					local fails = world.config.failAssets and world.config.failAssets[id]
+					callback(id, if fails then Enum.AssetFetchStatus.Failure else Enum.AssetFetchStatus.Success)
+				end
+			end
+		end,
+	}
+
+	methods.TextBox = {
+		CaptureFocus = function() end,
+		ReleaseFocus = function() end,
+	}
+
+	methods.UserInputService = {
+		GetMouseLocation = function()
+			return roblox.Vector2.new(0, 0)
+		end,
+	}
+
+	getters.Workspace = {
+		CurrentCamera = function()
+			return world.camera
 		end,
 	}
 
@@ -829,10 +962,13 @@ function Fake.new(scheduler, cloud)
 	for _, name in { "Workspace", "Players", "ReplicatedStorage", "ServerStorage", "ServerScriptService", "StarterPlayer", "RunService", "DataStoreService" } do
 		create(name, game).Name = name
 	end
+	world.camera = create("Camera", game.Workspace)
+	world.camera.Name = "Camera"
 
 	world.game = game
 	world.Workspace = game.Workspace
 	world.Players = game.Players
+	world.localPlayer = nil -- Players.LocalPlayer (set by Env.makeLocalPlayer)
 	world.isInstance = isInstance
 	world.records = records
 	world.Instance = {

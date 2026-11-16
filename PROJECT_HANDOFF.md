@@ -70,6 +70,14 @@ Casos extremos da arena ainda não validados um a um (o fluxo principal já foi)
 4. Todos mortos: derrota em cerca de 3 s, sem drops. Todos saem sem morrer: boss some após 30 s.
 5. Invocador sai durante a criação do boss: arena livre de novo em cerca de 35 s.
 
+MYE VFX Lab V1 (lógica passa no harness; a interface nunca rodou). Procedimento em `docs/VFX_LAB.md`. Precisa do `rojo serve` da branch `content` (módulo novo `client/Vfx`; nenhum remote novo).
+- L1. Play, visão Client, colar `tools/vfxlab/MYEVfxLab.lua`: o personagem aparece num piso cinza com grade, marcas de distância e um alvo vermelho a 20 studs; a interface tem lista de efeitos à esquerda, configurações à direita e botões embaixo. `_G.MYEVfxLab.list()` lista 12 chaves.
+- L2. Selecionar `Projectile` e Play: a bola azul voa até o alvo e some; a caixa de relatório mostra a run com `leftover 0` e `warnings: none`. Preset 20 + Play: 20 bolas em grade; Stop as remove.
+- L3. `BossAbility/MagmaEruption` com câmera Side: disco vermelho no chão que sobe em pilar no impacto. Loop com intervalo 1 s por 20 s, Report: linha "growth across N runs" com memória e instâncias estáveis.
+- L4. Cenário Closed + Dark + Night: sala escura; Open + Light + Day: horizonte claro. Câmeras Front/Side/Top/Gameplay mudam o enquadramento; Free devolve a câmera normal.
+- L5. F7 esconde a interface e a HUD do jogo; F6 faz a captura (contagem 3-2-1, fases na tela, relatório no Output com `[VFXLAB-REPORT]`). Compare seq/sim entre `Projectile` e `BossAbility/FireBurst`.
+- L6. Return & exit: palco some, iluminação volta, personagem volta ao lugar de origem. Entrar numa luta normal: acerto, dano, telegraph e projétil iguais aos de antes.
+
 Owner Administration V1 (servidor passa no harness; o painel nunca rodou). `OwnerUserId` já preenchido em `src/server/Admin/AdminConfig.luau`. Reiniciar o `rojo serve` antes (remote novo `AdminRequest`).
 - A1. Com o seu UserId configurado, F4 abre o Owner Panel; com `OwnerUserId = 0` (ou num segundo jogador de teste) F4 não faz nada. Conferir que o F4 não é capturado pelo Studio durante o Play.
 - A2. Aba Progression: "Set level" 60 muda o painel de nível e libera os slots C e V na janela Skills; "Set level" 1 volta a bloqueá-los.
