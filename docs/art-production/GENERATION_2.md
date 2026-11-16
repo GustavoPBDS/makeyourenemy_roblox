@@ -10,7 +10,7 @@ Este documento registra:
 
 **Nada aqui foi visto no Roblox Studio.** A Fireball V1 e o gameplay não mudaram, e nada foi registrado em `Config/VfxAssets`.
 
-**Candidata atual**: a iteração B, como **impostor por ângulo** (seção 9). Aguarda a avaliação do dono.
+**Candidata atual (2026-11-16)**: a **iteração C**, refinamento da B pedido pelo dono. A B foi aprovada só como fundação experimental, não artisticamente. C está descrita em `fireball/ITERATION_C.md`, e aqui há um resumo na seção 14. Aguarda a avaliação do dono; nada foi implementado no jogo.
 
 Arquivos: `assets/VfxLibrary/prototypes/fire/`. A lista completa está na seção 13.
 
@@ -249,6 +249,7 @@ O renderizador de lobos serve aos estilos que têm massa: fogo, água, lava, fum
 
 ## 13. Arquivos
 `assets/VfxLibrary/prototypes/fire/`:
+- **Iteração C**: `fire_c.py` (voo), `phases_c.py` (carga, lançamento, resíduo, impacto, queima), `make_fire_c.py`, `impostor_c.py`, `scene_c.py`, `compare_c.py`; saídas `fire4_*` (lista em `fireball/ITERATION_C.md`, seção 9). Kit novo em `assets/VfxLibrary/lib/`: `mye_mass.py`, `mye_scene.py`, `mye_video.py`.
 - **Iteração A** (preservada): `lobes.py`, `make_fire.py`, `perspective.py`; saídas `fire2_*`, `compare_gen1_gen2.png`, `perspective_compare*.png`.
 - **Iteração B**: `keyposes.py`, `make_keyposes.py`, `perspective_b.py`; saídas:
   - folhas `fire3_<paleta>_a<ângulo>.png` e suas animações `_anim.png`;
@@ -261,4 +262,24 @@ O renderizador de lobos serve aos estilos que têm massa: fogo, água, lava, fum
 
 Ferramentas de estudo, em `.claude/skills/mye-art-production/scripts/`: `clip_frames.py` (corrigido; `--save-frames`) e `form_metrics.py` (novo).
 
-Os PNG animados abrem num navegador.
+Os PNG animados abrem num navegador. Os MP4 da iteração C abrem com dois cliques.
+
+## 14. Iteração C (resumo; detalhes em `fireball/ITERATION_C.md`)
+- **Um fenômeno 3D com circulação**, desenhado chapado (`lib/mye_mass.py`):
+  - cabeça comprimida com lobos frontais que fervem;
+  - quatro fluxos de lobos que nascem na lateral da frente, viajam para trás em espiral, afinam em línguas pontudas e se soltam na ponta como fragmentos;
+  - por cima, o ciclo de papéis da B (comprimir, esticar com pescoço, romper, recuperar) e um giro de 30° por desenho.
+- **O volume e a direção vêm do corte de calor de cada lobo**: a face que encontra o ar é amarela, o resto vermelho, e a parte de trás é mais escura. Fendas vermelhas correm ao longo das linhas de fluxo:
+  - de frente, viram as pétalas da referência;
+  - de lado, faixas no sentido do movimento.
+
+  Não há contorno amarelo nem degradê.
+- **Núcleo**: regiões escuras ramificadas e nítidas, na cavidade atrás da cabeça. Escondido atrás da frente quente; visível de lado e para dentro da cauda.
+- **Fases novas**: carga, lançamento, resíduo na mão, impacto (Yoshida, Parte 5; método em `methods/IMPACTS_AND_EXPLOSIONS.md`) e queima.
+- **No mundo**: `Trail`s em hélice com textura de fita interrompida, fragmentos deixados para trás, luz com cadência própria.
+- **Impostor testado** (`methods/IMPOSTOR.md`):
+  - erro de troca por número de linhas;
+  - linhas densas perto do eixo do voo;
+  - histerese de 6–8°;
+  - troca só na mudança de desenho.
+- **Prévias na escala do jogo** (`lib/mye_scene.py`), dia e noite, câmeras do lançador, lateral e do alvo, em MP4 (`lib/mye_video.py`).

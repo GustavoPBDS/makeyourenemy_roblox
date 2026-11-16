@@ -1,6 +1,7 @@
 # Fire
 
 Elemento do jogo: Fire (maior dano; combustão e queimadura). Vertente: Lightning (`Lightning.md`).
+**Aberto em 2026-11-16 (iteração C)**: Yoshida p. 27, 29, 33, 35, 42, 44, 261, 265-273, 275, 277; clipe 05 de FS-12 @0,6, @10,9, @13,6, @14,45; clipe 04 de FS-08 @13,2 e de FS-10 @45,4 (12 quadros consecutivos cada).
 **Aberto de fato em 2026-11-16**: clipe 05 de FS-12 inteiro, um quadro por segundo, mais 12 quadros consecutivos em 6,0 s, 10,9 s e 15,9 s, com o quadro inteiro. **Em 2026-11-15**: Yoshida p. 4, 21, 22 (Y-TIME, Y-F04); folhas FS-12, FS-13; clipe FS-12 @5,7 s (24 quadros, só o miolo do vídeo); gravação real `fireball_v1/cast_b`. **Só texto**: guia Fire, notas de FS-09, FS-11, FS-03, FS-08. **Não aberto**: Y-F01, Y-F06, Y-F09–11, Y-S03, folhas ES-*.
 
 > **Atenção (2026-11-16)**: as decisões da tabela "Decisões para o jogo" abaixo produziram a geração 1, cuja direção artística o dono reprovou (ícone vetorial). O estudo em quadros consecutivos mostrou que a referência é um volume sem contorno, de poucos lobos grandes, com manchas internas suaves convergindo para um foco. Vale o que está em `docs/art-production/GENERATION_2.md`; a tabela fica como registro do que não funcionou (contorno, tons por recuo, cabeça redonda com línguas em leque, sprite único alinhado ao voo).
@@ -27,6 +28,21 @@ Clipe 05 de FS-12 em quadros consecutivos, depois de corrigir `clip_frames.py`. 
 - O amarelo tem pouco contraste com o piso claro da arena; o vermelho tem muito.
 
 O método que aplica isto (ciclo de poses-chave, desenho chapado, impostor por ângulo) e as medições estão em `GENERATION_2.md`.
+
+## Iteração C (2026-11-16): o que a refinou
+
+Detalhes em `fireball/ITERATION_C.md`, `methods/IMPACTS_AND_EXPLOSIONS.md` e `PRINCIPLES.md`.
+
+- **Linguagem do voo** (a referência de perto): massa vermelha com uma "pele" amarela grossa em faixas que envolvem os lobos e se soltam em fitas em S. O núcleo é preto, nítido e irregular. `[CLIPE FS-12 @10.9]`
+  - No impacto, as faixas amarelas circulam e envolvem os lobos vermelhos, e se soltam em caudas que se curvam. `[CLIPE FS-12 @13.6, @14.45]`
+- **Decisão C**: o amarelo é a face de cada lobo que encontra o ar (corte de calor por lobo), e não uma borda. Fendas vermelhas seguem as linhas de fluxo: de frente viram pétalas, de lado viram faixas. Fica uma estrutura só para as duas leituras. `[RENDER]`
+  - Avaliado ao lado da referência, de lado e a 135°.
+  - De frente e de trás é mais fraco (ver `ITERATION_C.md`).
+- **Núcleo**: na cavidade atrás da cabeça, ramificado entre as raízes das línguas, com borda nítida. Escondido pela frente quente. `[RENDER]`
+- **Carga**: uma língua fina → pedaços rasgados → bola irregular, com escurecimento local. `[CLIPE FS-12 @0.6]`
+  - Decisão: chamas pequenas que pegam em volta da mão, convergem e se fundem, com cadência acelerando. `[INF]`
+- **Queima**: um conjunto de línguas fora de fase sobre uma base baixa. A língua única de fundo redondo foi rejeitada: lida como gota, flutuando, uma chama de emoji. `[RENDER]`
+- **Fumaça do impacto**: abre buracos. Encolher em bolinhas também foi rejeitado (lidas como bolhas). `[RENDER]`, `[LIVRO p.261, p.270-275]`
 
 ## Observado nas referências (2026-11-15; os itens de clipe viam só o miolo do vídeo)
 

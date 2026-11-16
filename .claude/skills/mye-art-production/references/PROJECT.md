@@ -27,6 +27,9 @@ Até 2026-11-16 nada tem `[RBX]`. Não escrever "funciona", "fica bom" ou "valid
 | contrato de gameplay | `src/shared/Config/Abilities.luau` (números) + `src/server/Skills/<Kind>.luau` + `src/server/StatusEffects.luau`; etapas anunciadas por `CombatFx` (`SkillCast`, `SkillCancel`, `SkillProjectile`, `SkillImpact`, `BossStatus`) |
 | ids de textura, animação e som | só `src/shared/Config/VfxAssets.luau` (vazio = não publicado; nunca inventar) |
 | biblioteca de assets originais | `assets/VfxLibrary/` (kit `lib/mye_draw.py`, `styles/<estilo>.py`, `MANIFEST.json`, `README.md` com o procedimento para criar um asset) |
+| massa 3D desenhada chapada (geração 2, iteração C) | `assets/VfxLibrary/lib/mye_mass.py`: lobos 3D fundidos vistos de qualquer ângulo, com corte de calor por lobo, faixas e fendas na superfície, núcleo, entalhes onde rasga, buracos (espaço negativo), fragmentos e camadas. Uso de referência: `prototypes/fire/fire_c.py` e `phases_c.py` |
+| prévia na escala do jogo e vídeo | `assets/VfxLibrary/lib/mye_scene.py` (arena substituta, câmera de 70°, billboards, `Trail`s, luz; é um mock-up, não o Roblox) e `lib/mye_video.py` (MP4 pelo FFmpeg do Blender). Uso: `prototypes/fire/scene_c.py` |
+| métodos reutilizáveis | `docs/art-production/methods/IMPOSTOR.md` (sprite por ângulo, linhas, histerese), `methods/IMPACTS_AND_EXPLOSIONS.md` (Yoshida, Parte 5), `docs/art-production/PRINCIPLES.md` (princípios por alcance) |
 | fontes de assets de uma skill | `assets/<Skill>/` (geradores, animação, `v2/storyboard.py`); binários por Git LFS |
 | níveis de qualidade e distância | `GameConfig.Vfx` + `Vfx/Quality` |
 | testes de gameplay | `tests/specs/<Skill>.spec.luau`; tudo: `.tools\lune\lune.exe run tools/dev/check` (obrigatório depois de mexer em `src/`) |
@@ -41,7 +44,7 @@ Biblioteca fora do Git, só leitura: pasta `MakeYourEnemy-ArtLibrary` ao lado do
 | Candidatos de referência, com as notas de cada folha | `python -I -X utf8 .claude/skills/mye-art-production/scripts/select_refs.py --style Fire --topic Fireball` (`--query` palavras extras, `--include-parent` para vertentes, `--ids A,B` para ids conhecidos) |
 | Páginas do livro, uma imagem por página | `D:\Apps\blender.exe --background --python .claude/skills/mye-art-production/scripts/yoshida_pages.py -- --id Y-F04 --out <pasta temporária>` (ou `--pages 4 21`) |
 | Quadros consecutivos de um clipe (ritmo, poses-chave) | `D:\Apps\blender.exe --background --python .claude/skills/mye-art-production/scripts/clip_frames.py -- --id FS-12 --start 6.0 --frames 12 --step 4 --crop 0.2,0,0.62,0.62 --save-frames --out <pasta temporária>`. Antes, mapear os planos com `--start 0 --frames 24 --step 60` |
-| Medir a forma contra a referência | `D:\Apps\blender.exe --background --python .claude/skills/mye-art-production/scripts/form_metrics.py -- --set ref <quadros salvos> --key notblue --set nosso <folha.png> --grid 4 --out <pasta temporária>` (solidez, simetria, mudança entre desenhos, manchas, alongamento) |
+| Medir a forma contra a referência | `D:\Apps\blender.exe --background --python .claude/skills/mye-art-production/scripts/form_metrics.py -- --set ref <quadros salvos> --key notblue --set nosso <folha.png> --grid 4 --out <pasta temporária>` (solidez, simetria, mudança entre desenhos, manchas, alongamento). `--first N` pula as N primeiras células (folhas da iteração C começam com 3 de lançamento) |
 | Folha de frames | abrir direto o `sheet` que o seletor devolve (JPG) |
 
 - O seletor ordena primeiro pelas prioridades escritas nos guias (`rank` 4 a 1) e só depois por heurística (`rank` 0); lê também os índices locais das coleções, onde está a maioria das folhas.
@@ -53,7 +56,8 @@ Biblioteca fora do Git, só leitura: pasta `MakeYourEnemy-ArtLibrary` ao lado do
 - Servidor decide acerto, dano, duração e estado; cliente só desenha. Marcador de animação não autoriza hit. `castTime` da skill = marcador `Release` da animação. Ritmo de desenho (`FlipbookFramerate`) nunca altera tempo de gameplay.
 - Fireball: 0,45 s de carga, 40 + 6×4, cooldown 6 s. A V1 está no jogo e é baseline **não aprovado**. A proposta de V2 teve a direção artística reprovada; o fogo está sendo refeito como protótipo de geração 2 e nada entra no jogo sem autorização do dono.
 - Estudar movimento em quadros consecutivos com o quadro inteiro (`clip_frames.py`), não só em folhas, e comparar com números (`form_metrics.py`) além do olho.
-- Todo efeito direcional é avaliado nas câmeras de quem lança, oblíqua, lateral e alvo, em tamanho real e ampliado, antes de qualquer aprovação. Ferramenta: `assets/VfxLibrary/prototypes/fire/perspective_b.py`.
+- Todo efeito direcional é avaliado nas câmeras de quem lança, oblíqua, lateral e alvo, em tamanho real e ampliado, antes de qualquer aprovação. Ferramentas: `assets/VfxLibrary/prototypes/fire/scene_c.py` (a habilidade inteira em MP4, dia e noite) e `perspective_b.py` (comparação 2D × 3D da iteração B).
+- Prévias animadas para o dono em MP4 (`lib/mye_video.py`), que abre com dois cliques; o PNG animado só abre num navegador.
 - Antes de desenhar uma massa, ler o procedimento de `GENERATION_2.md`, seção 12. O protótipo de fogo da iteração B é o modelo atual, ainda não aprovado pelo dono.
 - Frozen Tide (Water, intermediária) congela completamente o inimigo pego na onda líquida. Abyssal Gaze (Darkness, endgame) puxa verticalmente, inclusive bosses, e **não** causa cegueira (cegueira é da Black Mist). Nenhuma das duas existe no código: ler isto não autoriza implementar.
 - Skill oficial só entra no catálogo completa; conteúdo do catálogo é definido pelo dono.

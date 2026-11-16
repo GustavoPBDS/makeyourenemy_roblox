@@ -1,6 +1,8 @@
 # Fireball V2 — direção artística, storyboard e assets (proposta)
 
-**Candidata atual para o corpo da Fireball V2 (2026-11-16): o protótipo de fogo da iteração B**, desenhado em cinco ângulos e mostrado como impostor (`docs/art-production/GENERATION_2.md`, seções 8 a 11). Aguarda a avaliação do dono e não foi implementado.
+**Candidata atual (2026-11-16, mais recente): a iteração C** (`ITERATION_C.md`, nesta pasta). Ela cobre todas as fases, não só o voo. Aguarda a avaliação visual do dono; nada foi implementado. Quando autorizada, entra como `Looks/Fireball/v2.luau` no versionamento de looks do MYE VFX Lab (branch `content`, `docs/VFX_LAB_INTEGRATION.md`), sem sistema paralelo.
+
+**Candidata anterior para o corpo da Fireball V2 (2026-11-16): o protótipo de fogo da iteração B**, desenhado em cinco ângulos e mostrado como impostor (`docs/art-production/GENERATION_2.md`, seções 8 a 11). Aguarda a avaliação do dono e não foi implementado.
 
 **Status anterior, em 2026-11-16: direção artística NÃO aprovada pelo dono** (assets com cara de sprite vetorial). Além disso, o teste em perspectiva de `docs/art-production/GENERATION_2.md` reprovou o corpo em voo proposto aqui: um sprite alinhado ao voo some na câmera de quem lança. Este plano fica como registro da proposta anterior; contrato de gameplay, tempos e fluxo de teste continuam válidos, forma e assets não.
 
