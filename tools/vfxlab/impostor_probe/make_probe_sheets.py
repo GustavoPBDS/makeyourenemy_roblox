@@ -1,20 +1,22 @@
 """PROVISIONAL TEST ASSETS for the VFX Lab impostor probe - NOT ART.
 
-Draws numbered placeholder sheets in the two layouts of Fireball iteration C
-(docs/art-production/fireball/ITERATION_C.md, methods/IMPOSTOR.md), so the impostor
-runtime (src/client/Vfx/Impostor.luau) can be checked in Studio before the real
-sheets exist:
+Draws numbered placeholder sheets in the flight layouts of the Fireball V2 publish
+set (assets/Fireball/v2/publish/manifest.json, iteration C2), so the impostor runtime
+(src/client/Vfx/Impostor.luau) can be checked in Studio with the same layout as the
+real sheets:
 
-  out/PROBE_5angles_atlas_128.png        one 8x8 atlas of 128 px cells; 5 rows
-                                         (0, 45, 90, 135, 180) x 12 drawings, packed
-  out/PROBE_7angles_a<angle>_256.png     seven 4x4 sheets of 256 px cells, one per row
-                                         (0, 15, 32, 55, 90, 135, 165): cells 0-2 launch
-                                         ("L"), cells 3-14 the loop ("F")
+  out/PROBE_flight_atlas5_128.png      one 8x8 atlas of 128 px cells; 5 rows
+                                       (0, 45, 90, 135, 180) x 12 loop drawings, packed
+                                       (as FireballV2FlightAtlas5)
+  out/PROBE_flight_a<angle>_256.png    one 4x4 sheet of 256 px cells per view angle
+                                       (0, 15, 32, 45, 55, 90, 135, 165, 180): cells 0-2
+                                       launch ("L"), cells 3-14 the loop ("F"), cell 15
+                                       empty (as FireballV2FlightA<angle>)
 
 Every cell shows: its row angle ("A45"), its drawing ("F07" / "L1"), a colour per
 row, a "trail" pointing UP (the impostor turns the cell so up = projected trail),
 a dot that turns 30 degrees per drawing (shows the animation and when the drawing
-changes), a cross on the anchor pixel (128, 171 of 256: the head of the mass) and
+changes), a cross on the anchor (the cell centre, as in the manifest) and
 the cell border (a wrong ImageRectOffset shows at once). The word PROBE is in
 every cell. Only the Python standard library is used.
 
@@ -29,7 +31,7 @@ import zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "out")
 SHEET = 1024
-ANCHOR = (128 / 256, 171 / 256)
+ANCHOR = (0.5, 0.5)  # manifest C2: the flight sheets turn around the cell centre
 
 FONT = {  # 5x7 glyphs, rows top to bottom
     "0": ["01110", "10001", "10011", "10101", "11001", "10001", "01110"],
@@ -154,11 +156,11 @@ def five():
             index = row * 12 + frame
             ox, oy = (index % columns) * cell, (index // columns) * cell
             draw_cell(canvas, ox, oy, cell, angle, "F%02d" % frame, frame, row_color(row, len(angles)))
-    canvas.save(os.path.join(OUT, "PROBE_5angles_atlas_128.png"))
+    canvas.save(os.path.join(OUT, "PROBE_flight_atlas5_128.png"))
 
 
-def seven():
-    angles = [0, 15, 32, 55, 90, 135, 165]
+def per_angle():
+    angles = [0, 15, 32, 45, 55, 90, 135, 165, 180]
     cell, columns = 256, 4
     for row, angle in enumerate(angles):
         canvas = Canvas(SHEET)
@@ -167,11 +169,11 @@ def seven():
             label = ("L%d" % index) if index < 3 else ("F%02d" % (index - 3))
             spin = index - 3 if index >= 3 else index
             draw_cell(canvas, ox, oy, cell, angle, label, spin, row_color(row, len(angles)))
-        canvas.save(os.path.join(OUT, "PROBE_7angles_a%d_256.png" % angle))
+        canvas.save(os.path.join(OUT, "PROBE_flight_a%d_256.png" % angle))
 
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     five()
-    seven()
+    per_angle()
     print("written to", OUT)

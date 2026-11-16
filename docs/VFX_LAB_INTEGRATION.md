@@ -267,11 +267,14 @@ são a análise original (escrita contra `940f691`); esta seção é o estado re
 | Origem | Commit | Conteúdo |
 |---|---|---|
 | `main` | `3752c50` | Initial commit (ancestral comum) |
-| `gameplay` | **`3bb51d6`** | "Docs for fire iteration C" — tudo até a iteração C (13 commits, `a960610` … `3bb51d6`). Mudanças **não commitadas** da `gameplay` não entraram |
+| `gameplay` | `3bb51d6` | "Docs for fire iteration C" — tudo até a iteração C (13 commits, `a960610` … `3bb51d6`) |
+| `gameplay` | **`6bc0d7f`** | "Fireball V2 art (iteration C2)…": só `assets/` e geradores (folhas de publicação + `manifest.json`); commitado durante este trabalho e integrado no fim (merge `8a8c371`, sem conflito). **Base atual da `gameplay` = `6bc0d7f`.** Mudanças não commitadas da `gameplay` não entraram |
 | `content` | **`ecd7a44`** | "Integration doc: proposed versioning architecture" (6 commits) |
 | `integration` | `c64d57b` | merge da `gameplay` (sem conflito) |
 | `integration` | `5f290e5` | merge da `content`: 6 conflitos, todos de documentação, resolvidos juntando as duas versões (`CLAUDE.md`, `PROJECT_HANDOFF.md`, `ARCHITECTURE`, `DEV_STATUS`, `TOOLKIT`, `WORK_IN_PROGRESS`); `Combat.client` fundiu sozinho. 244 testes |
-| `integration` | `ac55cea` … (seguintes) | versionamento, adaptador, impostor, lab, docs |
+| `integration` | `ac55cea` … `ad22e00` | versionamento, adaptador, impostor, lab, docs |
+| `integration` | `8a8c371` | merge da `gameplay@6bc0d7f` (C2) |
+| `integration` | seguintes | impostor estendido para o `manifest.json` da C2, presets e folhas de teste no layout C2, docs |
 
 **Para trazer commits novos do Desktop**: na worktree `integration`, `git merge gameplay` (nunca rebase). Pontos que
 vão conflitar ou exigir atenção:
@@ -333,10 +336,13 @@ A Fireball V1 foi **movida sem alteração visual**: mesmos números, mesmas cam
 Peça do kit, como `Particles`. Uso dentro de `projectile(holder, scope)` de uma versão:
 ```lua
 local Impostor = require(script.Parent.Parent.Parent.Impostor)
-local FLIGHT = { angles = { 0, 15, 32, 55, 90, 135, 165 }, sheets = { "FireFlightA0", ... },  -- chaves em VfxAssets
-	grid = { columns = 4, rows = 4 }, cellPixels = 256, intro = { from = 0, count = 3 }, loop = { from = 3, count = 12 },
-	fps = 12, size = 6.6, anchor = Vector2.new(128 / 256, 171 / 256), hysteresis = 6,
-	low = { --[[ 5 linhas, atlas 8x8 de 128 px ]] } }
+-- Valores do assets/Fireball/v2/publish/manifest.json (C2); chaves = nomes das folhas, "" em VfxAssets até publicar
+local FLIGHT = { angles = { 0, 15, 32, 55, 90, 135, 165 }, sheets = { "FireballV2FlightA0", "FireballV2FlightA15", --[[ ... ]] },
+	grid = { columns = 4, rows = 4 }, cellPixels = 256, fps = 24, size = 8.8, hysteresis = 6,   -- âncora: centro (padrão)
+	intro = { from = 0, count = 3 }, loop = { from = 3, count = 12, holds = table.create(12, 2), startAt = 4 },
+	low = { angles = { 0, 45, 90, 135, 180 }, sheets = { "FireballV2FlightAtlas5" }, packing = "Packed",
+		grid = { columns = 8, rows = 8 }, cellPixels = 128, cellsPerAngle = 12, fps = 24, size = 8.8, hysteresis = 8,
+		loop = { from = 0, count = 12, holds = table.create(12, 2) } } }
 function v2.projectile(holder, scope)
 	local impostor = Impostor.attach(holder, FLIGHT, scope)
 	if not impostor then return v1.projectile(holder, scope) end   -- folha não publicada: cai na v1
@@ -346,12 +352,14 @@ end
 
 | Requisito | Como |
 |---|---|
-| Atlases animados | `loop` (+ `intro` uma vez, + `holds` por desenho, + `once`); `fps` base |
+| Atlases animados | `loop` (+ `startAt`: desenho em que o laço entra depois do `intro`), `intro` uma vez, `outro` tocado por `:finish()` (fim da queimadura, resíduo da mão), `holds` por desenho em quadros de `fps`, `once` (impacto) |
 | 5 ou 7 ângulos | `angles` livre (crescente, 0–180); `packing = "PerAngle"` (uma folha por linha — as `fire4_flight_a<ângulo>.png`) ou `"Packed"` (linhas em sequência por uma ou mais folhas — o `fire4_flight_atlas.png` 8×8) |
 | Perspectiva pela câmera | ângulo entre (câmera − bola) e −direção; 0 = de trás (IMPOSTOR.md §1) |
 | Histerese configurável | `hysteresis` graus além do meio do caminho (`Impostor.pickRow`) |
 | Troca sincronizada com o desenho | a linha só é reavaliada quando o desenho muda (`drawingAt` devolve uma chave por desenho) |
-| Rotação pela direção | `Rotation` = rastro projetado (perspectiva real pela `CFrame` da câmera); olhando ao longo do voo, mantém o último giro (`minTrail`) |
+| Rotação pela direção | `Rotation` = rastro projetado (perspectiva real pela `CFrame` da câmera); com rastro projetado menor que 1/4 do sprite (olhando ao longo do voo), mantém o último giro (`minTrail = 0.25`, regra do manifest). `rotate = false` para os sprites sem giro (mão, impacto, queimadura) |
+| Impacto em 3 vistas | `angleMode = "surface"`: linha pelo ângulo horizontal entre (câmera − impacto) e a normal (`LookVector` do holder), limitado à última linha (90°); do outro lado, célula espelhada (`ImageRectSize` com largura negativa; `mirror = false` / `mirrorInvert`) |
+| Mão e queimadura | o holder pode ser um `Attachment` (a palma); `:setScale(s)` (queimadura de 1,0 a 0,6); `:finish()` toca o `outro` e remove |
 | Âncora fixa | o pixel `anchor` fica sobre o holder em qualquer giro; o billboard tem o tamanho que contém a célula girada (sem corte de cantos) |
 | Oclusão | `BillboardGui` com `AlwaysOnTop = false` (paredes e boss escondem), `LightInfluence = 0`, `MaxDistance = GameConfig.Vfx.MaxDistance`, tamanho em studs |
 | Limpeza | termina com o scope, com o holder (`Destroying`) ou `:destroy()`; um único `RenderStepped` compartilhado, desligado quando não há impostor |
@@ -361,7 +369,12 @@ end
 
 **Não resolvido em código (só o Studio responde, IMPOSTOR.md §5):** quadro em branco ao trocar de folha (há
 pré-carga por `ContentProvider` e a primeira célula é posta antes do primeiro frame), nitidez do `ImageLabel` girado,
-ordem de desenho contra `Trail`s e partículas, memória real de 5–9 folhas de 1024 px.
+espelhamento por `ImageRectSize` negativo (o lado certo do espelho do impacto), ordem de desenho contra `Trail`s e
+partículas, memória real de 5–9 folhas de 1024 px.
+
+**Fora do impostor** (decisões do look v2, não da infraestrutura): posição do impacto (`contato + normal × 2,13`),
+`Trail`s em hélice e fragmentos (`Particles`), curvas de luz, partícula `FireballV2BurnLick` — tudo descrito no
+manifest e já possível com o kit atual.
 
 ### 11.6 Laboratório e harness
 
@@ -378,14 +391,16 @@ ordem de desenho contra `Trail`s e partículas, memória real de 5–9 folhas de
 - Harness: `env.tick` dispara `RenderStepped` antes de `Heartbeat`; `typeof` de conexão falsa =
   `RBXScriptConnection` (o `Scope` agora as desconecta no teste); `ParticleEmitter:Emit`, `TimeScale`, `Lifetime`,
   `Trail.Lifetime`, `BasePart.Transparency`, `Attachment.WorldPosition/WorldCFrame`.
-- Testes novos: `VfxLooks.spec` (7), `Impostor.spec` (9), `Vfx.spec` +6, `VfxLab.spec` +4 — **270 testes**.
+- Testes novos: `VfxLooks.spec` (7), `Impostor.spec` (14), `Vfx.spec` +6, `VfxLab.spec` +4 — **275 testes**.
   Fixture de versão experimental: `tests/fixtures/LookVersionProbe.luau` (não é arte, nunca vai ao jogo).
 
 ### 11.7 Asset provisório do impostor (validação técnica, não artística)
 
-`tools/vfxlab/impostor_probe/` — gerador (`make_probe_sheets.py`, só biblioteca padrão) e 8 folhas numeradas
-(`out/PROBE_*.png`) nos dois layouts da iteração C. Cada célula mostra ângulo, desenho, cor por linha, rastro para
-cima, ponto que gira 30° por desenho, cruz na âncora e a palavra PROBE. Uso e roteiro no README da pasta e em
+`tools/vfxlab/impostor_probe/` — gerador (`make_probe_sheets.py`, só biblioteca padrão) e 10 folhas numeradas
+(`out/PROBE_*.png`) no layout de voo da C2 (atlas 8×8 de 128 px e uma folha 4×4 de 256 px por ângulo). Presets do lab
+`"5"`, `"5x256"` e `"7"` com o tempo do manifest. Cada célula mostra ângulo, desenho, cor por linha, rastro para
+cima, ponto que gira 30° por desenho, cruz na âncora e a palavra PROBE. As folhas reais da C2 entram nos mesmos
+presets. Uso e roteiro no README da pasta e em
 `docs/VFX_LAB.md` seção 10. Nada disso entra em `Config/VfxAssets` nem no jogo.
 
 ### 11.8 O que segue pendente

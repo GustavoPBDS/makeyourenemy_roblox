@@ -5,8 +5,12 @@
 -- artistic.
 --
 --   local impostor, missing = Impostor.attach(holder, spec, scope)
---       nil (+ the missing texture keys) when a sheet is not published: the look
---       then draws its fallback. Ends with the scope, the holder, or :destroy().
+--       holder: a BasePart (looks along the flight / the surface normal) or an
+--       Attachment (a hand). nil (+ the missing texture keys) when a sheet is not
+--       published: the look then draws its fallback. Ends with the scope, the
+--       holder, or :destroy().
+--   impostor:finish()          plays the `outro` clip (if any), then removes itself
+--   impostor:setScale(scale)   resizes (1 = spec.size), e.g. a burn shrinking over time
 --   Impostor.stats() / Impostor.resetStats()     counters for the VFX Lab report
 --   Impostor.check(spec) -> reason?              validation (nil = usable)
 --   Impostor.missing(spec) -> { key }            sheets without a published id
@@ -30,15 +34,24 @@
 --   grid           { columns = 4, rows = 4 } cells per sheet
 --   cellPixels     pixel size of one square cell (256, 128, ...)
 --   cellsPerAngle  Packed only: cells of one row (default: end of the loop)
---   loop           { from = 3, count = 12, holds = { 1, ... }? } cells of the drawing cycle
---                  in a row (default: every cell of the row)
+--   loop           { from = 3, count = 12, holds = { 2, ... }?, startAt = 4? } cells of the
+--                  drawing cycle in a row (default: every cell of the row); `startAt` = the
+--                  loop drawing (0-based) played first after the intro
 --   intro          { from = 0, count = 3, holds = ...? } played once before the loop (optional)
+--   outro          { from, count, holds? } played by :finish(), then the impostor ends (optional)
 --   once           true: the loop plays once and holds its last drawing
 --   fps            base frame rate; a drawing lasts holds[i] frames of it (default 1)
 --   size           studs: world width of one cell
 --   anchor         Vector2, fraction of the cell (default 0.5, 0.5)
+--   rotate         false: never turned (up = screen up: hand, impact, burn). Default true
+--   angleMode      "trail" (default): rows by the angle to the trail (flight).
+--                  "surface": rows by the horizontal angle between (camera - holder) and the
+--                  holder's LookVector (a surface normal), capped at the last row; seen from
+--                  the other side the cell is mirrored (`mirror = false` to disable,
+--                  `mirrorInvert = true` to swap the side)
 --   hysteresis     degrees past the midpoint between two rows before switching
---   minTrail       0..1: below this projected trail length (relative), the turn is kept
+--   minTrail       0..1: below this projected trail length relative to the sprite, the
+--                  turn is kept (default 0.25: a quarter of the sprite)
 --   color, transparency, brightness, lightInfluence (0), alwaysOnTop (false),
 --   maxDistance (GameConfig.Vfx.MaxDistance)
 --   low            a whole spec used instead at the Low quality tier (fewer rows, smaller atlas)
@@ -55,7 +68,8 @@ local Quality = require(script.Parent.Quality)
 local MODULE = "VfxImpostor"
 local DEFAULT_FPS = 12
 local DEFAULT_HYSTERESIS = 6 -- degrees (IMPOSTOR.md section 3: 6-8)
-local DEFAULT_MIN_TRAIL = 0.1 -- about 6 degrees between the flight and the line of sight
+local DEFAULT_MIN_TRAIL = 0.25 -- a quarter of the sprite (Fireball V2 manifest), about 14 degrees off the line of sight
+local OUTRO_KEY = 1e6 -- drawing keys of the outro start here (never equal to an intro / loop key)
 local TRAIL_PROBE = 1 -- studs behind the holder used to find the projected trail
 local NEAR = 0.05 -- studs in front of the camera below which nothing is projected
 
@@ -149,9 +163,12 @@ function Impostor.check(spec: any): string?
 		return "Packed needs loop or cellsPerAngle"
 	end
 	local rowCells = cellsPerAngle(spec)
-	for _, clip in { loopOf(spec), spec.intro } do
+	for _, clip in { loopOf(spec), spec.intro or false, spec.outro or false } do
+		if clip == false then
+			continue
+		end
 		if type(clip.from) ~= "number" or type(clip.count) ~= "number" or clip.from < 0 or clip.count < 1 or clip.from + clip.count > rowCells then
-			return "loop / intro must be { from, count } inside one row"
+			return "loop / intro / outro must be { from, count } inside one row"
 		end
 		if clip.holds ~= nil and (type(clip.holds) ~= "table" or #clip.holds ~= clip.count) then
 			return "holds must have one entry per drawing"
@@ -167,6 +184,13 @@ function Impostor.check(spec: any): string?
 	end
 	if packing == "Packed" and #spec.angles * rowCells > #spec.sheets * perSheet(spec) then
 		return "the rows do not fit in the sheets"
+	end
+	local startAt = loopOf(spec).startAt
+	if startAt ~= nil and (type(startAt) ~= "number" or startAt < 0 or startAt >= loopOf(spec).count or startAt % 1 ~= 0) then
+		return "loop.startAt must be a drawing of the loop (0-based)"
+	end
+	if spec.angleMode ~= nil and spec.angleMode ~= "trail" and spec.angleMode ~= "surface" then
+		return "angleMode must be trail or surface"
 	end
 	if spec.fps ~= nil and (type(spec.fps) ~= "number" or spec.fps <= 0) then
 		return "fps must be positive"
@@ -243,6 +267,19 @@ function Impostor.viewAngle(cameraPosition: Vector3, position: Vector3, directio
 	return math.deg(math.acos(cosine))
 end
 
+-- "surface" mode: horizontal angle (degrees, 0..cap) between (camera - position) and
+-- the surface normal, and whether the camera is on the mirrored side.
+function Impostor.surfaceAngle(cameraPosition: Vector3, position: Vector3, normal: Vector3, cap: number): (number, boolean)
+	local toCamera = cameraPosition - position
+	local flatCamera = Vector3.new(toCamera.X, 0, toCamera.Z)
+	local flatNormal = Vector3.new(normal.X, 0, normal.Z)
+	if flatCamera.Magnitude < 1e-6 or flatNormal.Magnitude < 1e-6 then
+		return 0, false -- straight above or a floor: the front view
+	end
+	local cosine = math.clamp(flatCamera.Unit:Dot(flatNormal.Unit), -1, 1)
+	return math.min(math.deg(math.acos(cosine)), cap), flatNormal:Cross(flatCamera).Y < 0
+end
+
 -- Clockwise screen turn (degrees, as GuiObject.Rotation) that puts the cell's "up"
 -- on the projected trail; `last` when the trail is too short to tell.
 function Impostor.screenRotation(camera: CFrame, position: Vector3, direction: Vector3, last: number, minTrail: number): number
@@ -297,12 +334,17 @@ local function timeline(spec)
 	end
 	local intro, introTotal = clip(spec.intro)
 	local cycle, cycleTotal = clip(loopOf(spec))
-	return intro, introTotal, cycle, cycleTotal
+	local outro, outroTotal = clip(spec.outro)
+	local offset = 0 -- seconds of the loop drawings skipped by startAt
+	for index = 1, loopOf(spec).startAt or 0 do
+		offset += cycle[index].seconds
+	end
+	return intro, introTotal, cycle, cycleTotal, offset, outro, outroTotal
 end
 
 -- (drawing key, cell) at `elapsed` seconds. The key changes exactly when the drawing does.
 function Impostor.drawingAt(spec: any, elapsed: number): (number, number)
-	local intro, introTotal, cycle, cycleTotal = timeline(spec)
+	local intro, introTotal, cycle, cycleTotal, offset = timeline(spec)
 	if elapsed < introTotal then
 		local t = elapsed
 		for index, drawing in intro do
@@ -312,7 +354,7 @@ function Impostor.drawingAt(spec: any, elapsed: number): (number, number)
 			t -= drawing.seconds
 		end
 	end
-	local t = elapsed - introTotal
+	local t = elapsed - introTotal + offset
 	local round = math.floor(t / cycleTotal)
 	if spec.once and round >= 1 then
 		return #intro + #cycle, cycle[#cycle].cell
@@ -325,6 +367,18 @@ function Impostor.drawingAt(spec: any, elapsed: number): (number, number)
 		t -= drawing.seconds
 	end
 	return #intro + round * #cycle + #cycle, cycle[#cycle].cell
+end
+
+-- (drawing key, cell) of the outro `t` seconds after :finish(); nil once it is over.
+function Impostor.outroAt(spec: any, t: number): (number?, number?)
+	local _, _, _, _, _, outro = timeline(spec)
+	for index, drawing in outro do
+		if t < drawing.seconds then
+			return OUTRO_KEY + index, drawing.cell
+		end
+		t -= drawing.seconds
+	end
+	return nil, nil
 end
 
 ---------------------------------------------------------------- runtime
@@ -351,12 +405,28 @@ function Controller:update(dt: number)
 	if not camera then
 		return
 	end
-	local frame = holder.CFrame
+	local frame = if holder:IsA("Attachment") then holder.WorldCFrame else holder.CFrame
 	local position, direction = frame.Position, frame.LookVector
-	local key, cell = Impostor.drawingAt(spec, self.elapsed)
+	local key, cell
+	if self.finishedAt then
+		key, cell = Impostor.outroAt(spec, self.elapsed - self.finishedAt)
+		if not key then
+			self:destroy() -- the outro is over
+			return
+		end
+	else
+		key, cell = Impostor.drawingAt(spec, self.elapsed)
+	end
 	if key ~= self.drawing then
 		self.drawing = key
-		local row = Impostor.pickRow(spec.angles, self.row, Impostor.viewAngle(camera.CFrame.Position, position, direction), spec.hysteresis or DEFAULT_HYSTERESIS)
+		local angle, mirrored = 0, false
+		if spec.angleMode == "surface" then
+			angle, mirrored = Impostor.surfaceAngle(camera.CFrame.Position, position, direction, spec.angles[#spec.angles])
+			mirrored = spec.mirror ~= false and (mirrored ~= (spec.mirrorInvert == true))
+		else
+			angle = Impostor.viewAngle(camera.CFrame.Position, position, direction)
+		end
+		local row = Impostor.pickRow(spec.angles, self.row, angle, spec.hysteresis or DEFAULT_HYSTERESIS)
 		if self.row ~= nil and row ~= self.row then
 			self.switches += 1
 			stats.switches += 1
@@ -367,13 +437,40 @@ function Controller:update(dt: number)
 			self.sheet = sheet
 			self.image.Image = self.ids[sheet]
 		end
-		self.image.ImageRectOffset = offset
+		-- A negative rect width draws the cell mirrored (U flipped).
+		self.image.ImageRectOffset = if mirrored then offset + Vector2.new(spec.cellPixels, 0) else offset
+		self.image.ImageRectSize = Vector2.new(if mirrored then -spec.cellPixels else spec.cellPixels, spec.cellPixels)
+		self.mirrored = mirrored
 		stats.drawings += 1
 	end
-	self.rotation = Impostor.screenRotation(camera.CFrame, position, direction, self.rotation, spec.minTrail or DEFAULT_MIN_TRAIL)
+	if spec.rotate ~= false then
+		self.rotation = Impostor.screenRotation(camera.CFrame, position, direction, self.rotation, spec.minTrail or DEFAULT_MIN_TRAIL)
+	end
 	local _, _, centre = Impostor.placement(self.anchor, spec.size, self.rotation)
 	self.image.Rotation = self.rotation
 	self.image.Position = UDim2.fromScale(centre.X, centre.Y)
+end
+
+-- Plays the outro (if the spec has one) and then removes the impostor.
+function Controller:finish()
+	if self.destroyed or self.finishedAt then
+		return
+	end
+	if not self.spec.outro then
+		self:destroy()
+		return
+	end
+	self.finishedAt = self.elapsed
+	self:update(0)
+end
+
+function Controller:setScale(scale: number)
+	if self.destroyed or type(scale) ~= "number" or scale <= 0 then
+		return
+	end
+	self.scale = scale
+	local box = Impostor.placement(self.anchor, self.spec.size, 0)
+	self.gui.Size = UDim2.new(box * scale, 0, box * scale, 0)
 end
 
 function Controller:destroy()
@@ -412,7 +509,7 @@ local function preload(ids: { string })
 	end
 end
 
-function Impostor.attach(holder: BasePart, spec: any, scope: any?): (any?, { string }?)
+function Impostor.attach(holder: BasePart | Attachment, spec: any, scope: any?): (any?, { string }?)
 	if spec and spec.low and Quality.tier() == "Low" then
 		spec = spec.low
 	end
@@ -470,6 +567,9 @@ function Impostor.attach(holder: BasePart, spec: any, scope: any?): (any?, { str
 		elapsed = 0,
 		rotation = 0,
 		switches = 0,
+		scale = 1,
+		mirrored = false,
+		finishedAt = nil,
 		drawing = nil,
 		row = nil,
 		sheet = nil,

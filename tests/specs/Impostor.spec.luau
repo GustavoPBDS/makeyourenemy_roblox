@@ -271,4 +271,115 @@ return function(T)
 		T.ok(run(0) >= 4, "no margin: flickers")
 		T.eq(run(8), 0, "8 degrees: holds")
 	end)
+	---------------------------------------------------------------- Fireball V2 manifest (iteration C2) needs
+	T.test("C2 flight timing: launch on 1s at 24 fps, then the loop entered at drawing 4, each drawing held 2 frames", function()
+		local _, Impostor = kit()
+		local holds = {}
+		for index = 1, 12 do
+			holds[index] = 2
+		end
+		local spec = seven()
+		spec.fps = 24
+		spec.loop = { from = 3, count = 12, holds = holds, startAt = 4 }
+		T.no(Impostor.check(spec))
+		T.eq({ Impostor.drawingAt(spec, 0) }, { 1, 0 })
+		T.eq({ Impostor.drawingAt(spec, 2.5 / 24) }, { 3, 2 }, "third launch drawing")
+		T.eq({ Impostor.drawingAt(spec, 3.2 / 24) }, { 8, 7 }, "the loop starts at cell 7 (drawing 4)")
+		T.eq({ Impostor.drawingAt(spec, 5.2 / 24) }, { 9, 8 }, "two frames later, the next drawing")
+		T.eq({ Impostor.drawingAt(spec, (3 + 14) / 24 + 0.01) }, { 15, 14 }, "last loop cell (8 drawings x 2 frames after cell 7)")
+		T.eq({ Impostor.drawingAt(spec, (3 + 16) / 24 + 0.01) }, { 16, 3 }, "wraps to cell 3 with a new key")
+		spec.loop.startAt = 12
+		T.ok(Impostor.check(spec), "startAt outside the loop is refused")
+	end)
+
+	T.test("outro: finish() plays the end clip, then the impostor removes itself (burn end, hand residue)", function()
+		local env, Impostor, _, holder = kit()
+		cameraAt(env, 0)
+		local base = env.world.connections
+		local burn = { angles = { 0 }, sheets = { "rbxassetid://300" }, grid = { columns = 4, rows = 4 }, cellPixels = 256, size = 6.6, fps = 24, rotate = false,
+			anchor = Vector2.new(0.5, 0.8), loop = { from = 0, count = 12 }, outro = { from = 12, count = 4, holds = { 2, 2, 3, 3 } } }
+		T.no(Impostor.check(burn))
+		local controller = Impostor.attach(holder, burn)
+		local cell = holder.Impostor.Cell
+		env.tick(0.5)
+		T.ok(cell.ImageRectOffset.Y < 768, "looping in rows 0-2 of the sheet")
+		controller:finish()
+		T.eq(cell.ImageRectOffset, Vector2.new(0, 768), "the end clip starts at cell 12 at once")
+		env.tick(5 / 24)
+		T.eq(cell.ImageRectOffset, Vector2.new(512, 768), "cell 14 after 2 + 2 frames")
+		env.tick(6 / 24)
+		T.no(holder:FindFirstChild("Impostor"), "gone after the end clip (10 frames)")
+		T.eq(env.world.connections, base)
+		local plain = Impostor.attach(holder, five())
+		plain:finish()
+		T.no(holder:FindFirstChild("Impostor"), "without an outro, finish removes it at once")
+	end)
+
+	T.test("rotate = false keeps the cell upright; setScale resizes the billboard", function()
+		local env, Impostor, _, holder = kit()
+		cameraAt(env, 90)
+		local spec = seven()
+		spec.rotate = false
+		local controller = Impostor.attach(holder, spec)
+		env.tick(0.3)
+		T.eq(holder.Impostor.Cell.Rotation, 0)
+		local box = Impostor.placement(spec.anchor, spec.size, 0)
+		T.eq(holder.Impostor.Size, T.env().globals.UDim2.new(box, 0, box, 0))
+		controller:setScale(0.6)
+		T.eq(holder.Impostor.Size, T.env().globals.UDim2.new(box * 0.6, 0, box * 0.6, 0), "a burn shrinking to 0.6")
+		controller:destroy()
+	end)
+
+	T.test("surface mode (impact): rows by the horizontal angle to the normal, capped, mirrored on the other side", function()
+		local env, Impostor, _, holder = kit()
+		T.eq({ Impostor.surfaceAngle(V3(0, 5, 10), V3(0, 0, 0), V3(0, 0, 1), 90) }, { 0, false }, "in front of the wall")
+		local angle, mirrored = Impostor.surfaceAngle(V3(10, 0, 10), V3(0, 0, 0), V3(0, 0, 1), 90)
+		local angle2, mirrored2 = Impostor.surfaceAngle(V3(-10, 0, 10), V3(0, 0, 0), V3(0, 0, 1), 90)
+		T.near(angle, 45, 1e-4)
+		T.near(angle2, 45, 1e-4)
+		T.ok(mirrored ~= mirrored2, "the two sides of the normal mirror each other")
+		T.eq(Impostor.surfaceAngle(V3(10, 0, -10), V3(0, 0, 0), V3(0, 0, 1), 90), 90, "behind the wall plane: capped at 90")
+
+		local impact = { angles = { 0, 45, 90 }, sheets = { "rbxassetid://401", "rbxassetid://402", "rbxassetid://403" }, grid = { columns = 4, rows = 4 }, cellPixels = 256,
+			size = 21.33, anchor = Vector2.new(0.5, 0.6875), fps = 24, rotate = false, once = true, angleMode = "surface", hysteresis = 0,
+			loop = { from = 0, count = 12, holds = { 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3 } } }
+		T.no(Impostor.check(impact))
+		holder.CFrame = CF.lookAt(V3(0, 0, 0), V3(0, 0, 1)) -- normal +Z
+		env.find("Workspace").Camera.CFrame = CF.lookAt(V3(14, 2, 14), V3(0, 0, 0))
+		Impostor.attach(holder, impact)
+		local cell = holder.Impostor.Cell
+		T.eq(cell.Image, "rbxassetid://402", "45 degree view")
+		local firstSide = cell.ImageRectSize.X
+		holder.Impostor:Destroy()
+		env.find("Workspace").Camera.CFrame = CF.lookAt(V3(-14, 2, 14), V3(0, 0, 0))
+		local other = Impostor.attach(holder, impact)
+		T.eq(holder.Impostor.Cell.ImageRectSize.X, -firstSide, "the other side draws the cell mirrored")
+		T.eq(math.abs(firstSide), 256)
+		if holder.Impostor.Cell.ImageRectSize.X < 0 then
+			T.eq(holder.Impostor.Cell.ImageRectOffset, Vector2.new(256, 0), "mirrored: the rect starts at the cell's right edge")
+		end
+		other:destroy()
+		local noMirror = table.clone(impact)
+		noMirror.mirror = false
+		local plain = Impostor.attach(holder, noMirror)
+		T.eq(holder.Impostor.Cell.ImageRectSize.X, 256, "mirror = false never flips")
+		plain:destroy()
+	end)
+
+	T.test("an Attachment can carry the impostor (the hand)", function()
+		local env, Impostor, _, holder = kit()
+		cameraAt(env, 90)
+		local palm = env.world.Instance.new("Attachment", holder)
+		local hand = { angles = { 90 }, sheets = { "rbxassetid://500" }, grid = { columns = 4, rows = 4 }, cellPixels = 256, size = 6.6, fps = 24, rotate = false, once = true,
+			anchor = Vector2.new(0.5, 2 / 3), loop = { from = 0, count = 8, holds = { 2, 2, 2, 1, 1, 1, 1, 1 } }, outro = { from = 8, count = 6, holds = { 2, 2, 2, 3, 3, 3 } } }
+		local controller = Impostor.attach(palm, hand)
+		T.ok(controller and palm:FindFirstChild("Impostor"), "billboard on the attachment")
+		T.eq(palm.Impostor.Adornee, palm)
+		env.tick(0.45)
+		T.eq(palm.Impostor.Cell.ImageRectOffset, Vector2.new(768, 256), "charge held on its last drawing (cell 7) until the release")
+		controller:finish()
+		T.eq(palm.Impostor.Cell.ImageRectOffset, Vector2.new(0, 512), "residue from cell 8")
+		env.tick(1)
+		T.no(palm:FindFirstChild("Impostor"))
+	end)
 end

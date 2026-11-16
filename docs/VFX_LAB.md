@@ -219,10 +219,14 @@ um impostor no caminho da Fireball (velocidade, alcance e `spawnOffset` de `Conf
 no Studio o que o harness não vê: troca de célula sem quadro em branco, giro e nitidez, oclusão por paredes e pelo
 alvo, ordem contra partículas, custo. **Não é avaliação artística** e não entra no jogo: o efeito some com `stopLab`.
 
-| Preset | Layout (o da iteração C da Fireball) | Folhas |
+| Preset | Layout e tempo (os do `assets/Fireball/v2/publish/manifest.json`, C2) | Folhas |
 |---|---|---|
-| `"5"` | 5 linhas (0, 45, 90, 135, 180), atlas 8×8 de 128 px, 12 desenhos por linha em sequência, histerese 8° | 1 |
-| `"7"` | 7 linhas densas no eixo (0, 15, 32, 55, 90, 135, 165), uma folha 4×4 de 256 px por linha: células 0–2 lançamento, 3–14 voo; histerese 6° | 7, na ordem dos ângulos |
+| `"5"` | 5 linhas (0, 45, 90, 135, 180), atlas 8×8 de 128 px, 12 desenhos de voo por linha em sequência; histerese 8° | 1 (`FlightAtlas5`) |
+| `"5x256"` | as mesmas 5 linhas, uma folha 4×4 de 256 px por linha: células 0–2 lançamento, 3–14 voo; histerese 8° | 5, na ordem dos ângulos |
+| `"7"` | 7 linhas densas no eixo (0, 15, 32, 55, 90, 135, 165), mesmo layout de 256 px; histerese 6° | 7, na ordem dos ângulos |
+
+Todos: 24 fps base, lançamento 1 quadro por desenho, voo 2 quadros por desenho, voo entrando no desenho 4, âncora no
+centro, 8,8 studs por célula.
 
 `overrides` muda qualquer campo da spec (`hysteresis`, `alwaysOnTop`, `size`, `fps`…; campos em
 `src/client/Vfx/Impostor.luau`). As folhas são ids (`rbxassetid://…`) ou chaves de `Config/VfxAssets.Textures`

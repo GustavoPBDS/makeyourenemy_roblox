@@ -1173,13 +1173,20 @@ end
 -- layout, angle rows, hysteresis, rotation, occlusion, cleanup and cost in Studio.
 -- The sheets are test assets (tools/vfxlab/impostor_probe) or the art session's
 -- sheets: this is never an art evaluation and never enters the game.
--- Layouts mirror Fireball iteration C (docs/art-production/fireball/ITERATION_C.md):
+-- Layouts and timing of the Fireball V2 publish set (assets/Fireball/v2/publish/manifest.json,
+-- iteration C2): 24 fps base, loop drawings held 2 frames, launch on 1s, loop entered at
+-- drawing 4 (cell 7), cell centre as anchor, 8.8 studs per cell.
+local LOOP_HOLDS = table.create(12, 2)
 local PROBE_PRESETS = {
-	["5"] = { angles = { 0, 45, 90, 135, 180 }, packing = "Packed", grid = { columns = 8, rows = 8 }, cellPixels = 128, cellsPerAngle = 12, loop = { from = 0, count = 12 }, fps = 12, hysteresis = 8 },
-	["7"] = { angles = { 0, 15, 32, 55, 90, 135, 165 }, packing = "PerAngle", grid = { columns = 4, rows = 4 }, cellPixels = 256, intro = { from = 0, count = 3 }, loop = { from = 3, count = 12 }, fps = 12, hysteresis = 6 },
+	-- FireballV2FlightAtlas5: low-memory 5-row fallback, loop only, packed 8x8 atlas of 128 px
+	["5"] = { angles = { 0, 45, 90, 135, 180 }, packing = "Packed", grid = { columns = 8, rows = 8 }, cellPixels = 128, cellsPerAngle = 12, loop = { from = 0, count = 12, holds = LOOP_HOLDS }, fps = 24, hysteresis = 8 },
+	-- FireballV2FlightA0/45/90/135/180: 5 rows, one 4x4 sheet of 256 px per row
+	["5x256"] = { angles = { 0, 45, 90, 135, 180 }, packing = "PerAngle", grid = { columns = 4, rows = 4 }, cellPixels = 256, intro = { from = 0, count = 3 }, loop = { from = 3, count = 12, holds = LOOP_HOLDS, startAt = 4 }, fps = 24, hysteresis = 8 },
+	-- FireballV2FlightA0/15/32/55/90/135/165: 7 rows dense near the flight axis
+	["7"] = { angles = { 0, 15, 32, 55, 90, 135, 165 }, packing = "PerAngle", grid = { columns = 4, rows = 4 }, cellPixels = 256, intro = { from = 0, count = 3 }, loop = { from = 3, count = 12, holds = LOOP_HOLDS, startAt = 4 }, fps = 24, hysteresis = 6 },
 }
-local PROBE_SIZE = 6.6 -- studs per cell (iteration C)
-local PROBE_ANCHOR = Vector2.new(128 / 256, 171 / 256) -- head of the mass (iteration C)
+local PROBE_SIZE = 8.8 -- studs per cell (manifest)
+local PROBE_ANCHOR = Vector2.new(0.5, 0.5) -- the flight sheets turn around the cell centre (manifest)
 
 local function impostorProbe(presetName, sheets, overrides)
 	if not Impostor or not ProjectileVisual or not Particles then
@@ -1194,7 +1201,7 @@ local function impostorProbe(presetName, sheets, overrides)
 	spec.sheets = sheets
 	local reason = Impostor.check(spec)
 	if reason then
-		say("impostor probe refused: " .. reason .. " (presets: \"5\" = one 8x8 atlas of 128 px; \"7\" = seven 4x4 sheets of 256 px, one per angle)")
+		say("impostor probe refused: " .. reason .. " (presets: \"5\" = one 8x8 atlas of 128 px; \"5x256\" / \"7\" = one 4x4 sheet of 256 px per angle, in angle order)")
 		return nil
 	end
 	local fireball = Abilities.Fireball or { speed = 70, range = 70, spawnOffset = 2 }
