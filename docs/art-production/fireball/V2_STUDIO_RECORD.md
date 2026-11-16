@@ -6,7 +6,7 @@
 | Data | 2026-11-16 |
 | Branch / worktree | `integration`, `C:\Users\ovats\Desktop\MakeYourEnemy-Integration` (código em `6aa9ad4`) |
 | Fonte artística | `V2_ASSET_CONTRACT.md`, `ITERATION_C2.md`, `assets/Fireball/v2/publish/manifest.json` |
-| **Estado** | **Direção artística aprovada pelo dono** (Studio, 2026-11-16). **Validação técnica aprovada** nos tiers High/Medium (seção 4.2) e Low (seção 4.4). **Ativa na `integration`** desde `234af73` (autorização do dono, 2026-11-16): `Config/VfxLooks` com Fireball e Burn em `v2`, `v1` aprovada para comparação e reversão. Falta a confirmação do dono no combate normal com `DevMode` desligado (seção 4.5); `main` ainda com a V1 |
+| **Estado** | **Direção artística aprovada pelo dono** (Studio, 2026-11-16). **Validação técnica aprovada** nos tiers High/Medium (seção 4.2) e Low (seção 4.4). **Ativa na `integration`** desde `234af73` (autorização do dono, 2026-11-16): `Config/VfxLooks` com Fireball e Burn em `v2`, `v1` aprovada para comparação e reversão. Confirmada pelo dono no combate normal com `DevMode` desligado (seção 4.5, Z1–Z9). `main` ainda com a V1 até o merge |
 
 ## 1. Aprovação artística
 
@@ -236,7 +236,23 @@ Sessão nova do lab com 6 runs da V2. Condições do run #6 diferentes das de R1
 
 ### 4.5 Validação no combate normal com `DevMode` desligado (dono)
 
-Roteiro em `PROJECT_HANDOFF.md` seção 8 (Z1–Z9). Resultado: PENDENTE.
+Roteiro em `PROJECT_HANDOFF.md` seção 8. Feito pelo dono no Studio em 2026-11-16, com a V2 ativa na `integration`
+(`234af73`/`fa5adf8`), `DevMode = false` só localmente (restaurado para `true` depois; nada commitado).
+
+| Item | Resultado (dono) |
+|---|---|
+| Z1 Iniciar o jogo | Aprovado |
+| Z2 Fireball fora do combate | Aprovado |
+| Z3 Luta contra o boss | Aprovado |
+| Z4 Girar a câmera durante o voo | Aprovado |
+| Z5 Morrer durante a conjuração | Aprovado |
+| Z6 Limpeza depois do combate | Aprovado |
+| Z7 Gráficos no nível 1 | Aprovado |
+| Z8 Dois jogadores (opcional) | Aprovado |
+| Z9 VFX Lab (rótulos e `compare` V1 × V2) | Aprovado |
+
+**Fireball V2 concluída na `integration`**: arte, validação técnica e combate normal aprovados. V1 preservada como
+aprovada para comparação e reversão. Próximo: merge na `main` (`docs/VFX_LAB_INTEGRATION.md` 11.10, passo B).
 
 ## 5. Defeitos restantes e pontos abertos
 
