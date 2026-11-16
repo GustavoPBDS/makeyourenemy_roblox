@@ -13,7 +13,7 @@
       "fps": 30,
       "kind": "baked",
       "status": "demo",
-      "config_key": "FireBurst"
+      "config_key": "FireBlast"
     },
     {
       "name": "fire_comet",
@@ -59,6 +59,21 @@
       "kind": "baked",
       "status": "demo",
       "config_key": "FlameLick"
+    },
+    {
+      "name": "spark_streak",
+      "file": "textures/spark_streak.png",
+      "style": "General",
+      "purpose": "embers, sparks, droplets, grit: a short streak, head up. Align the particle to its motion; four variants",
+      "size": 256,
+      "layout": "Grid2x2",
+      "frames": 4,
+      "frame_px": 128,
+      "mode": "Random",
+      "fps": null,
+      "kind": "mask",
+      "status": "demo",
+      "config_key": "SparkStreak"
     }
   ]
 }

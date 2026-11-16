@@ -120,6 +120,26 @@ return function(T)
 		T.eq(count, 6, "the six official ways of obtaining skills")
 	end)
 
+	T.test("VFX assets: an id is empty (not published yet) or a real rbxassetid, never invented text", function()
+		local c = load()
+		local assets = c.env.shared("Config.VfxAssets")
+		local function check(label: string, id: any)
+			T.ok(id == "" or (type(id) == "string" and string.match(id, "^rbxassetid://%d+$") ~= nil), `{label}: "{tostring(id)}" must be "" or rbxassetid://<number>`)
+		end
+		for name, id in assets.Textures do
+			check("Textures." .. name, id)
+		end
+		for name, id in assets.Animations do
+			check("Animations." .. name, id)
+		end
+		for group, cues in assets.Sounds do
+			for name, cue in cues do
+				check(`Sounds.{group}.{name}`, cue.id)
+				T.ok(type(cue.volume) == "number" and cue.volume >= 0, `Sounds.{group}.{name}.volume`)
+			end
+		end
+	end)
+
 	T.test("controls: M1 attack, Q dash, Z X C V slots, E only for interaction", function()
 		local c = load()
 		local controls, skills = c.Game.Controls, c.Game.Skills

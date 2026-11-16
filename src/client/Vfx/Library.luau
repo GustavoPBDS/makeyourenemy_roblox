@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local Rules = require(Config:WaitForChild("GameConfig")).Vfx
 local VfxAssets = require(Config:WaitForChild("VfxAssets"))
+local Log = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Log"))
 
 -- Particles that ship with every Roblox client. "" = no stand-in: the layer is skipped.
 local BUILT_IN = {
@@ -23,6 +24,7 @@ local BUILT_IN = {
 
 local Library = {}
 local previewIds: { [string]: string } = {}
+local reported: { [string]: boolean } = {}
 
 local function find(path: { string }): Instance?
 	local node: Instance? = ReplicatedStorage
@@ -37,6 +39,12 @@ function Library.texture(name: string): (string, boolean)
 	local id = VfxAssets.Textures[name]
 	if type(id) == "string" and id ~= "" then
 		return id, true
+	end
+	-- Said once per texture (DEBUG log): a recording made while this appears in the
+	-- Output shows stand-ins, not the art. Full report: tools/vfx/ReportVfxAssets.lua.
+	if not reported[name] then
+		reported[name] = true
+		Log.debug("VFX_TEXTURE_FALLBACK", "VfxLibrary", { texture = name, drawn = if BUILT_IN[name] then "built-in" else "nothing" })
 	end
 	return BUILT_IN[name] or "", false
 end

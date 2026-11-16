@@ -117,7 +117,7 @@ def fire_kindle():
     return d.hold(drawings, 2)
 
 
-@asset("fire_burst", style="Fire", grid=4, mode="OneShot", fps=30, kind="baked", config_key="FireBurst",
+@asset("fire_burst", style="Fire", grid=4, mode="OneShot", fps=30, kind="baked", config_key="FireBlast",
        purpose="small explosion: uneven lobes thrown out, which then let go one after the other and curl away")
 def fire_burst():
     X, Y = d.grid(frame_size(ASSETS["fire_burst"]))

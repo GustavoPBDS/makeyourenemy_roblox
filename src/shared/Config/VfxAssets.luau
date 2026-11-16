@@ -7,7 +7,9 @@
 -- animation is not played, a missing sound is silent. Never put an id here that
 -- was not published by the owner of the game.
 --
--- Sources and import steps: docs/ART_PIPELINE.md.
+-- Sources and import steps: docs/ART_PIPELINE.md (sections 6 and 12).
+-- What is published and what is not: python -I -X utf8 tools/vfx/check_assets.py
+-- Whether it really loads: tools/vfx/ReportVfxAssets.lua in the Studio Command Bar.
 return {
 	-- Particle textures (assets/Fireball/textures/*.png). White on transparent:
 	-- the color comes from each effect.
@@ -19,6 +21,15 @@ return {
 		ShockRing = "", -- shock_ring.png: broken ring of an impact wave
 		FlameTrail = "", -- flame_trail.png: streaks for Trails (tiles along its length)
 		FireBurst = "", -- fire_burst.png: radial burst of an explosion
+
+		-- VFX library (assets/VfxLibrary/textures/*.png; list and status in its MANIFEST.json).
+		-- Drawn sheets with their colors in the file: tint them white. Not used by any
+		-- effect yet: they are the proposed art of Fireball V2 (docs/art-production/fireball/).
+		FireComet = "", -- fire_comet.png: 4x4 loop, body of a flying fireball
+		FireKindle = "", -- fire_kindle.png: 4x4 one-shot, fire born in the palm
+		FireBlast = "", -- fire_burst.png (library): 4x4 one-shot, small explosion in uneven lobes
+		FlameLick = "", -- flame_lick.png: 4x4 loop, one loose tongue of flame
+		SparkStreak = "", -- spark_streak.png: 2x2 variants, white: embers, sparks, grit
 	},
 
 	-- Animations (sources in assets/Fireball/animation, built in Studio by tools/animations/*.lua).
