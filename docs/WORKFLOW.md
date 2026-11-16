@@ -98,9 +98,31 @@ Depois, rodar o `check` em cada uma. Usar `merge` (não `rebase`) em branches j�
 
 ## 8. Produção paralela dos próximos estilos (Lightning × Water)
 
-Planejado em 2026-11-16, ainda não iniciado. Base comum: a `main` **depois** do merge da `integration`, que traz o VFX
-Lab, o versionamento de looks, o impostor, o kit sem substitutos (`strictTextures`) e a Fireball V2 (ativa ou não,
-conforme a autorização do dono).
+**Sincronização feita em 2026-11-16** (autorização do dono). Produção ainda não iniciada: cada sessão aguarda o seu
+prompt. A base traz o VFX Lab, o versionamento de looks, o impostor, o kit sem substitutos (`strictTextures`) e a
+Fireball V2 ativa (V1 aprovada para comparação e reversão).
+
+| Etapa | Commit | Verificação |
+|---|---|---|
+| `main` antes | `3752c50` | — |
+| `integration` integrada | `f969f6e` | `check`: 286 testes, scanner e `rojo build` PASS |
+| Merge na `main` (`--no-ff integration`, pasta original) | `7d2e100` | sem conflito; `check` na `main`: 286 PASS; arquivos LFS reais; `docs.zip` intacto |
+| `gameplay` `ebcb147` → `7d2e100` e `content` `ecd7a44` → `7d2e100` | fast-forward | `check` nas duas: 286 PASS; `LEIA AQUI CLAUDE/` (pessoal, `content`) intacta |
+| Registro desta tabela | commit seguinte, levado por fast-forward a `main`, `gameplay`, `content` e `integration` | os quatro com o mesmo hash (`git rev-parse --short HEAD`) |
+| Branch `fireball-v2-activation` | `234af73` | contida na `integration`; apagada com autorização |
+
+Push e publicação no Roblox: **não feitos** (dependem do dono).
+
+**Recursos confirmados nas duas worktrees** (2026-11-16):
+- ArtPipeline: `.claude/skills/mye-art-production/`, `docs/ART_PIPELINE.md`, `docs/art-production/` (conhecimento por
+  estilo com as técnicas aprovadas da Fireball V2, `fireball/V2_STUDIO_RECORD.md`).
+- ArtLibrary V7: `C:\Users\ovats\Desktop\MakeYourEnemy-ArtLibrary`, achada por `select_refs.py` de dentro das duas (Lightning
+  e Water responderam).
+- Yoshida: `Books/Yoshida-Drawing-Anime-Effects.pdf` (23.582.221 bytes), achado por `yoshida_pages.find_pdf` de dentro
+  das duas.
+- VFX Lab (`tools/vfxlab/MYEVfxLab.lua`, `src/client/Vfx`), versionamento (`Config/VfxLooks`, `Looks/<id>/v<n>`),
+  `tools/vfx/check_assets.py`, `tools/vfx/ids/`, Lune em `.tools/` nas duas, Rojo em `D:\rojo\rojo.exe` e Blender em
+  `D:\Apps\blender.exe`.
 
 | Sessão | Worktree / branch | Estilo |
 |---|---|---|

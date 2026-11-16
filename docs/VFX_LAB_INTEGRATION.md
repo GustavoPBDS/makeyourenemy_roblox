@@ -437,7 +437,11 @@ Interpretações técnicas e limitação do impacto no chão: `docs/VFX_LAB.md` 
 `tools/dev/scan`: o ramo `WaitForChild("X")` passou a ignorar um módulo com o mesmo nome do arquivo (como o outro
 ramo já fazia), porque `Looks/Fireball/v2` requer `Looks/Burn/v2` e o scanner indexa por nome.
 
-### 11.10 Integração definitiva na `main` (preparada; nada executado)
+### 11.10 Integração definitiva na `main` (executada em 2026-11-16)
+
+**Feito:** passo A em `234af73`; passo B em `7d2e100` (merge `--no-ff` da `integration@f969f6e` na pasta original,
+`check` 286 PASS antes e depois); passo C por fast-forward de `gameplay` e `content` para a mesma base. Hashes e
+verificações: `docs/WORKFLOW.md` seção 8. Push não feito. O procedimento abaixo fica como referência.
 
 Pré-requisitos: R0–R8 de `docs/art-production/fireball/V2_STUDIO_RECORD.md` com resultado aceito pelo dono e autorização explícita para (a) ativar a V2 e
 (b) fazer o merge. Push só com outra autorização.
