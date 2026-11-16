@@ -55,6 +55,7 @@ Detalhes, pastas e comandos em `docs/WORKFLOW.md`. Regras permanentes:
 - `.tools\lune\lune.exe run tests/run [filtro]` — testes (`tests/specs`, módulos reais de `src/` num Roblox falso com relógio virtual).
 - `.tools\lune\lune.exe run tools/dev/scan [map|remotes|patterns]` — índice e varredura estática.
 - Rotinas em `.claude/skills/`: `/audit`, `/find-bugs`, `/optimize`, `/security`, `/regression`, `/release-check`, `/update-docs`.
+- Produção artística: `/mye-art-production [audit|plan|build|review|refine|record]` (`docs/ART_PIPELINE.md` seção 11). Só altera o jogo em `build`/`refine`, com plano aprovado pelo dono. A ArtLibrary e o livro Yoshida ficam fora do Git, só para leitura; nada deles vira asset.
 - Auditorias só relatam (`docs/audits/`, formato em `docs/TOOLKIT.md`). Corrigir código de produção exige autorização explícita do usuário.
 
 ## Studio e assets

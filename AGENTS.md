@@ -10,6 +10,6 @@ Ordem de leitura para começar uma tarefa:
 3. `docs/ARCHITECTURE.md` — onde fica cada coisa e onde integrar.
 4. `docs/TOOLKIT.md` — testes, scanner, diagnóstico, formato de relatório.
 
-As rotinas `/audit`, `/find-bugs`, `/optimize`, `/security`, `/regression`, `/release-check` e `/update-docs` são procedimentos em Markdown em `.claude/skills/<nome>/SKILL.md`: quem não tem suporte a skills lê o arquivo e segue os passos.
+As rotinas `/audit`, `/find-bugs`, `/optimize`, `/security`, `/regression`, `/release-check`, `/update-docs` e `/mye-art-production` (produção artística; `docs/ART_PIPELINE.md` seção 11) são procedimentos em Markdown em `.claude/skills/<nome>/SKILL.md`: quem não tem suporte a skills lê o arquivo e segue os passos.
 
 Depois de qualquer mudança em `src/` ou `default.project.json`: `.tools\lune\lune.exe run tools/dev/check`.

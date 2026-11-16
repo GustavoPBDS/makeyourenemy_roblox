@@ -144,3 +144,13 @@ Atenuação por distância: `GameConfig.Vfx.SoundMinDistance` / `SoundMaxDistanc
 ## 10. Imagens de referência (`assets/Fireball/reference/`)
 
 `textures_board.png` (todas as texturas tingidas), `stage_1_charge_1..3.png`, `stage_2_projectile.png`, `stage_3_impact_1..3.png`, `stage_4_burn.png` (mock-ups 2D das etapas, feitos com as texturas e a paleta reais: são o alvo a comparar com o jogo, não capturas de tela), `meshes.png`, `animation_keys_side/front/back.png`, `animation_strip.png` (a cada 0,05 s).
+
+## 11. Produção assistida: `/mye-art-production` (ArtPipeline 1.1)
+
+Este documento continua sendo a fonte das regras do projeto. A skill `.claude/skills/mye-art-production/` é o processo que as aplica: estudo de referências, plano, revisão e registro. Ela não traz runtime nem framework próprio; em conflito, vale este documento (`references/PROJECT.md` da skill liga os dois).
+
+- Modos: `audit` (inventário, só leitura), `plan <skill> | <estilo> | <escopo>` (brief e storyboard, sem código), `build`, `review`, `refine`, `record`. `audit`, `plan` e `review` não alteram arquivo de jogo; `build` e `refine` exigem plano aprovado pelo dono. É de invocação explícita.
+- Referências, fora do Git e só para leitura: ArtLibrary V7 na pasta `MakeYourEnemy-ArtLibrary` ao lado dos worktrees (ou `MYE_ART_LIBRARY`) e o livro de Toru Yoshida em `Books/` dentro dela (ou `MYE_YOSHIDA_PDF`). Carregamento seletivo: guia do estilo, até 6 candidatos do seletor, 2 a 4 folhas ou páginas por rodada. Nada disso vira asset.
+- Vertentes Lightning, Ice e Lava são linguagem visual de Fire, Water e Earth; os elementos do jogo continuam seis.
+- Arquivos de trabalho: `docs/art-production/<skill-slug>/` (só texto; capturas e gravações ficam fora do Git). Exemplo: `docs/art-production/fireball/2026-11-15-plan-demo.md`.
+- A Fireball V1 é baseline não aprovado: a revisão do dono está na V7 (`examples/fireball_v1/REVIEW.md`).
