@@ -1,10 +1,10 @@
 # Princípios de produção de VFX — classificados pelo alcance
 
-Consolidado na iteração C da Fireball (2026-11-16). Cada princípio diz **até onde vale**. Detalhes e evidência:
+Consolidado nas iterações C e C2 da Fireball (2026-11-16). Cada princípio diz **até onde vale**. Detalhes e evidência:
 - `GENERATION_2.md` (método e iterações);
-- `fireball/ITERATION_C.md` (o que C fez);
-- `methods/IMPOSTOR.md`;
-- `methods/IMPACTS_AND_EXPLOSIONS.md`;
+- `fireball/ITERATION_C.md` e `fireball/ITERATION_C2.md` (o que cada uma fez);
+- métodos: `methods/MASSES_AND_SILHOUETTES.md`, `methods/IMPOSTOR.md`, `methods/TRAILS.md`, `methods/IMPACTS_AND_EXPLOSIONS.md`, `methods/COMPOSITION.md`;
+- contrato de assets para a integração: `fireball/V2_ASSET_CONTRACT.md`;
 - `knowledge/<Estilo>.md`.
 
 Marcas de evidência: as de `knowledge/README.md`. **Nada aqui tem `[RBX]`**: nenhum princípio foi confirmado rodando no Roblox.
@@ -22,6 +22,8 @@ Marcas de evidência: as de `knowledge/README.md`. **Nada aqui tem `[RBX]`**: ne
 - **Carga**: chamas pequenas pegam em volta da mão, convergem e se fundem numa massa irregular. Não é uma esfera que cresce. `[CLIPE FS-12 @0.6]`, `[LIVRO p.29]`
 
 ## 2. Reutilizáveis por outros elementos de massa (água, lava, fumaça, escuridão)
+- **Poucas massas grandes, transformações grandes** (C2, `methods/MASSES_AND_SILHOUETTES.md`). Complexidade artística ≠ quantidade de detalhe. O que não se lê numa célula de 64 px é ruído: **une-se**, não se apaga. `[RENDER]`
+- **A vista dominante decide a massa** (para a Fireball, a de trás). Formas que lembram outra coisa (catavento, chifres, pipoca, olho, gota de emoji, tijolos) se corrigem na estrutura, não no detalhe. `[RENDER]`
 - **Um fenômeno 3D, todas as vistas dele** (`mye_mass`): o desenho é definido em lobos 3D e projetado. Duas vistas do mesmo instante mostram a mesma coisa. `[RENDER]`
 - **Corte de dois tons por direção**: o mesmo mecanismo do calor do fogo serve para outros elementos. `[INF]`
   - Água: luz.
@@ -64,6 +66,15 @@ Marcas de evidência: as de `knowledge/README.md`. **Nada aqui tem `[RBX]`**: ne
 
   `[INF]`
 - **Pausas embutidas nas células** sempre que o motor toca quadros por igual (flipbook de partícula). Quando um script controla o tempo, as pausas ficam no script. `[INF]`
+- **Fitas** (`methods/TRAILS.md`):
+  - textura em Stretch para a forma;
+  - pelo menos meia volta de hélice ao longo da vida;
+  - núcleo quente apontando para a fonte;
+  - quebras só onde a fita já morre;
+  - nunca um traço reto no eixo (laser, cometa).
+
+  `[RENDER]`
+- **Composição** (`methods/COMPOSITION.md`): um papel por componente, cadências diferentes, cada parte onde ela está fisicamente (impacto ancorado no centro da explosão, na frente da parede). `[RENDER]`
 
 ## 4. Dependentes do impostor multidirecional
 Detalhe em `methods/IMPOSTOR.md`:

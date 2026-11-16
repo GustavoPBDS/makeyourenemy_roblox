@@ -29,6 +29,17 @@ Clipe 05 de FS-12 em quadros consecutivos, depois de corrigir `clip_frames.py`. 
 
 O método que aplica isto (ciclo de poses-chave, desenho chapado, impostor por ângulo) e as medições estão em `GENERATION_2.md`.
 
+## Iteração C refinada (C2, 2026-11-16)
+
+Detalhes em `fireball/ITERATION_C2.md` e `methods/MASSES_AND_SILHOUETTES.md`. Cada decisão abaixo corrige uma leitura errada de C.
+
+- **Corpo**: poucas massas grandes e fundidas: 3 fluxos × 3 lobos, 1 lobo frontal, 2 fendas largas. Na vista de trás: núcleo escuro grande e duas faixas amarelas largas. `[RENDER]`
+  - Formas rejeitadas e o que viravam: muitas formas pequenas (ruído); 3 bolinhas frontais (pipoca); leque torcido (catavento); núcleo visto de frente (olho).
+- **Carga**: massas redondas circulando em espiral, que se fundem. As línguas em pé liam como chifres. `[RENDER]`
+- **Fitas**: textura contínua em Stretch, hélice de 2,5 voltas/s. A 1 volta/s, saíam retas como um laser; os segmentos em Wrap viravam pontilhado. `[RENDER]`
+- **Queima**: um fogo preso, com o calor apontando para uma raiz comum (com uma faixa clara em cada base, liam como tijolos). `[RENDER]`
+- **Fumaça**: valor médio, para ler no claro e no escuro. `[RENDER]`
+
 ## Iteração C (2026-11-16): o que a refinou
 
 Detalhes em `fireball/ITERATION_C.md`, `methods/IMPACTS_AND_EXPLOSIONS.md` e `PRINCIPLES.md`.

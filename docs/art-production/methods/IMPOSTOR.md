@@ -95,6 +95,31 @@ Em cima, piso claro; embaixo, escuro.
   - a leitura nas duas cores de piso.
 - **Fora do impostor, no mundo**: `Trail`s, fragmentos (partículas), luz. Eles carregam a direção e a velocidade na câmera de quem lança, onde o sprite visto de trás é compacto (`ITERATION_C.md`).
 
+## 4a. C2 (massas maiores)
+Erro de troca: 5 linhas = 0,11 (C: 0,135), perto do eixo 0,15 (C: 0,19); 7 densas = 0,08. A mudança entre desenhos é 0,35 (`fire5_impostor_error.json`, amostra a cada 15°).
+
+Formas maiores e mais simples tornam a troca menos visível. É mais um motivo para simplificar.
+
+## 4b. Produção (o que a C2 consolidou, para qualquer habilidade)
+1. **Janela centrada na âncora** (`(-2, 2, -2, 2)` na Fireball C2):
+   - o pivô do `Rotation` de um `ImageLabel` é o centro, então a âncora tem de ser o centro;
+   - na C, a cabeça ficava a 2/3 da altura e girar a imagem tirava a cabeça do lugar;
+   - custo: a bola ocupa ~70 px de 256. Basta na escala do jogo; para close, usar células maiores.
+2. **Uma folha por ângulo**, 4×4 de 256 px, com o mesmo layout em todas: lançamento 0–2, laço 3–14, 15 vazia. Os conjuntos de 5 e de 7 linhas compartilham 0, 90 e 135; publicar a união (9 folhas) permite o A/B sem gerar de novo.
+3. **Atlas compacto** (8×8 de 128 px, 5 linhas × 12 desenhos) como queda de qualidade.
+4. **Manifesto legível por máquina** ao lado dos arquivos (`assets/Fireball/v2/publish/manifest.json`):
+   - grade e células;
+   - pausas e sequência;
+   - âncora e pivô;
+   - tamanho em studs;
+   - regra de escolha da linha e histerese.
+
+   A integração lê os números dali, não de um documento.
+5. Conferir:
+   - nenhuma célula encostando na borda;
+   - o vídeo de rotação contínua (`fire5_turntable.mp4`);
+   - o erro de troca por número de linhas (`fire5_impostor_error.json`).
+
 ## 5. Riscos para o VFX Lab (só o Roblox responde)
 - **Troca de célula**: um `ImageRectOffset` novo aparece no mesmo quadro? Há quadro em branco ao trocar?
 - **Rotação do `ImageLabel`** dentro de um `BillboardGui` quadrado: corte nos cantos, nitidez.
