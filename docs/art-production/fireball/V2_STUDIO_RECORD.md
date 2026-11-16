@@ -6,7 +6,7 @@
 | Data | 2026-11-16 |
 | Branch / worktree | `integration`, `C:\Users\ovats\Desktop\MakeYourEnemy-Integration` (código em `6aa9ad4`) |
 | Fonte artística | `V2_ASSET_CONTRACT.md`, `ITERATION_C2.md`, `assets/Fireball/v2/publish/manifest.json` |
-| **Estado** | **Direção artística aprovada pelo dono** (Studio, 2026-11-16). **Validação técnica: aprovada para ativação na configuração padrão** (seção 4.2); qualidade Low ainda não vista no Studio. **Ainda não ativa**: `Config/VfxLooks` mantém a V1 até a autorização |
+| **Estado** | **Direção artística aprovada pelo dono** (Studio, 2026-11-16). **Validação técnica aprovada** nos tiers High/Medium (seção 4.2) e Low (seção 4.4). **Ativa na `integration`** desde `234af73` (autorização do dono, 2026-11-16): `Config/VfxLooks` com Fireball e Burn em `v2`, `v1` aprovada para comparação e reversão. Falta a confirmação do dono no combate normal com `DevMode` desligado (seção 4.5); `main` ainda com a V1 |
 
 ## 1. Aprovação artística
 
@@ -89,7 +89,7 @@ Preparação no lab: colar `tools/vfxlab/MYEVfxLab.lua` e rodar
 | R3 | V1 ×50: R1 com `preset(50)` | relatório inteiro | run #12: 1500 conjurações |
 | R4 | V2 ×50: R2 com `preset(50)` (opcional: View → Stats → Render, anotar draw calls e triângulos no pico) | relatório inteiro | run #13: 1500 conjurações (sem Stats → Render) |
 | R5 | V2, 7 linhas: `lookOptions("Fireball/v2", { rows = "7" })`, `preset(20)`, como R2 (opcional) | relatório | não realizado |
-| R6 | V2 compacta (= qualidade Low): `lookOptions("Fireball/v2", { compact = true })`, `preset(20)`, como R2 (opcional); depois `lookOptions("Fireball/v2", nil)` | relatório | não realizado |
+| R6 | V2 compacta (= qualidade Low): `lookOptions("Fireball/v2", { compact = true })`, `preset(20)`, como R2 (opcional); depois `lookOptions("Fireball/v2", nil)` | relatório | Low real, run #6: 400 conjurações, aprovado (4.4) |
 | R7 | Limpeza: `stop()` (F8) no meio da queimadura; `stopLab()`; no Explorer (Client), nada em `Workspace.Runtime.Effects`, nenhum `FireballV2*` no personagem nem no alvo | sim / não | limpo (dono) |
 | R8 | Regressão da V1 no jogo (sem lab): F1 e F2 do handoff, Output sem `VFX_LOOK_*` | sim / não | ok (dono) |
 
@@ -206,6 +206,37 @@ opção só do lab e não vai para o jogo.
 7. **Estresse acima do real.** 50 Fireballs simultâneas por segundo excedem uma luta (um lançamento por jogador a cada
    6 s). Serve de teto, não de previsão.
 8. Uma única sessão, sem repetir a ordem (V1 rodou depois de 8 runs da V2). R1 e R2 com durações diferentes (acima).
+
+### 4.4 R6: qualidade Low (Studio, 2026-11-16, relatório `r6.txt`)
+
+Sessão nova do lab com 6 runs da V2. Condições do run #6 diferentes das de R1–R4: 40 studs, noite, câmera **Free**
+(girando), intervalo 1,5 s, 20 cópias. Não se compara número a número com o R2.
+
+| Medida | R6 (run #6) |
+|---|---|
+| Conjurações / frames | 400 / 1859 (≈ 31 s) |
+| Frame time médio / p50 / p95 / p99 | 16,7 / 16,9 / 18,1 / 19,0 ms |
+| Máximo / FPS mínimo | 56,2 ms / 18 (um pico isolado: o p99 é 19,0 ms) |
+| Pico de instâncias | 242 (R2, Medium/High e câmera fixa: 402) |
+| Pico por classe | `Attachment` 80, `BillboardGui` 40, `ImageLabel` 40, `Part` 41, `ParticleEmitter` 1, `Trail` 40, **nenhum `PointLight`** |
+| Impostores | 841 criados = 841 destruídos, 0 ativos, 0 não desenhados; 240 trocas de linha (câmera girando) |
+| Atualização dos impostores (Lua) | 0,200 ms/frame (R2: 0,237) |
+| Limpeza | 1 ms depois do fim declarado; 0 sobras na pasta, 0 no personagem e no alvo |
+| Sessão (6 runs) | instâncias do motor 57600 → 57527, Workspace 1246 → 1246, sobras 0 → 0; avisos: nenhum |
+
+- **O tier era Low de fato**: nenhum `PointLight` (luzes só a partir de Medium) e 1 `ParticleEmitter` (as línguas;
+  sem os 20 emissores de fragmentos). O run #1 ainda tinha luzes e 2 emissores: a troca de gráficos aconteceu entre o
+  run #1 e o #2.
+- O relatório não diz qual folha o voo usou. Com o tier Low, o código escolhe o `Atlas5` (coberto pelo harness), e
+  nenhuma folha faltou ("not drawn 0").
+- **Veredito: aprovado no Low.** Limpeza perfeita, nenhum aviso, frame dentro do teto, impostores destruídos.
+- **Limite da ferramenta, achado aqui:** o "peak" da linha `impostor (measured)` não é por run. Ele guarda o máximo
+  desde o início da sessão de Play: o run #1 do R6, com 5 impostores, mostra 102, e os runs ×20 do R2 depois do ×50
+  também. Para o pico de um run, usar `BillboardGui` em "peak by class". Correção no lab só com pedido.
+
+### 4.5 Validação no combate normal com `DevMode` desligado (dono)
+
+Roteiro em `PROJECT_HANDOFF.md` seção 8 (Z1–Z9). Resultado: PENDENTE.
 
 ## 5. Defeitos restantes e pontos abertos
 

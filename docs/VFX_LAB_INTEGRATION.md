@@ -411,8 +411,9 @@ presets. Uso e roteiro no README da pasta e em
 
 - ~~Publicação das 18 imagens da C2~~ (feito: ids em `Config/VfxAssets`) e ~~avaliação artística~~ (aprovada pelo
   dono no Studio em 2026-11-16).
-- ~~Validação técnica no Studio~~: aprovada para a configuração padrão (`docs/art-production/fireball/V2_STUDIO_RECORD.md` seção 4.2). Qualidade Low
-  (R6) ainda não vista.
+- ~~Validação técnica no Studio~~: aprovada nos tiers High/Medium e Low (`docs/art-production/fireball/V2_STUDIO_RECORD.md` seções 4.2 e 4.4).
+- ~~Passo A (ativação)~~: feito em `234af73` (fast-forward de `fireball-v2-activation`, autorizado pelo dono). Falta a
+  confirmação no combate normal com `DevMode` desligado (`PROJECT_HANDOFF.md` Z1–Z9), depois os passos B e C.
 - Ativação e integração na `main`: só com autorização do dono (11.10).
 
 ### 11.9 Fireball V2 experimental (contrato `docs/art-production/fireball/V2_ASSET_CONTRACT.md`)

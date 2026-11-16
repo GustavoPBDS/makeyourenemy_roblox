@@ -1,7 +1,8 @@
--- Fireball V2 (iteration C2). Art direction APPROVED by the owner in Studio (2026-11-16), NOT ACTIVE
--- yet: Config/VfxLooks keeps v1 active until the owner authorises the switch; until then this
--- version is played by the VFX Lab (entry Fireball/v2) or, with GameConfig.DevMode, when made active.
--- Parameters frozen (docs/art-production/fireball/V2_STUDIO_RECORD.md): a visual change is v3. Purely visual: damage, cooldown, castTime,
+-- Fireball V2 (iteration C2): THE ACTIVE Fireball look (Config/VfxLooks, 2026-11-16). Art direction
+-- approved by the owner in Studio and validated technically (docs/art-production/fireball/V2_STUDIO_RECORD.md).
+-- v1 stays approved for comparisons in the VFX Lab and for rollback (active = "v1").
+-- Parameters frozen: a visual change is v3, never an edit here.
+-- Purely visual: damage, cooldown, castTime,
 -- hitboxes, animation and the server are untouched (the animation is v1's).
 --
 -- Every artistic number comes from the art session's contract, not from this module:

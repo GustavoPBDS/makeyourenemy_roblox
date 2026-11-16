@@ -155,7 +155,8 @@ Este documento continua sendo a fonte das regras do projeto. A skill `.claude/sk
 - Arquivos de trabalho: `docs/art-production/<skill-slug>/` (só texto; capturas e gravações ficam fora do Git). Exemplo: `docs/art-production/fireball/PLAN-V2.md`.
 - Conhecimento por estilo (o que as referências ensinam, já decidido para o jogo): `docs/art-production/knowledge/`. Ler só o arquivo do estilo da tarefa.
 - A Fireball V1 é baseline não aprovado: a revisão do dono está na V7 (`examples/fireball_v1/REVIEW.md`).
-- Fireball V2 (iteração C2): **primeira direção artística aprovada pelo dono no Studio** (2026-11-16); ainda não ativa.
+- Fireball V2 (iteração C2): **primeira direção artística aprovada pelo dono no Studio** (2026-11-16), validada
+  tecnicamente e ativa na `integration` (V1 preservada para comparação e reversão).
   Registro, ids, parâmetros congelados e validação técnica: `docs/art-production/fireball/V2_STUDIO_RECORD.md`. Técnicas que funcionaram:
   `knowledge/Fire.md`, seção "Fireball V2 no Studio".
 - Processo que a V2 validou para uma versão nova de look:

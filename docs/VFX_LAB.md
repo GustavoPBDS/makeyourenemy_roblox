@@ -245,14 +245,14 @@ O relatório traz, por run, a linha `impostor (measured)`: criados, destruídos,
 trocas de linha e ms de atualização por frame; e `billboards peak`. As folhas reais da sessão de arte
 (`fire4_flight_a<ângulo>.png`, `fire4_flight_atlas.png`) entram do mesmo jeito, ainda como teste técnico.
 
-## 11. Fireball V2 (iteração C2: direção artística aprovada, ainda não ativa)
+## 11. Fireball V2 (iteração C2: aprovada e ativa na `integration`)
 
 `Looks/Fireball/v2.luau` + `Looks/Burn/v2.luau`, a partir do contrato do Desktop
 (`docs/art-production/fireball/V2_ASSET_CONTRACT.md`, `assets/Fireball/v2/publish/manifest.json`). **Direção
 artística aprovada pelo dono no Studio em 2026-11-16**; as 18 imagens estão publicadas e os ids em `Config/VfxAssets`.
 Registro, ids, parâmetros congelados e a validação técnica que falta antes da ativação: `docs/art-production/fireball/V2_STUDIO_RECORD.md`.
-A V1 continua ativa (`Config/VfxLooks`); a V2 aparece no lab como `Fireball/v2 [experimental]` (o rótulo vem de
-`approved`, que só muda na ativação) e no jogo só com `GameConfig.DevMode` e `active = "v2"`. Dano, cooldown,
+Desde `234af73` a V2 é a versão ativa (`Config/VfxLooks`: Fireball e Burn em `v2`). O lab mostra `Fireball/v2
+[active, approved]` e `Fireball/v1 [approved]`; a V1 fica para `compare` e para reverter (`active = "v1"`). Dano, cooldown,
 `castTime`, hitbox, animação e servidor não mudaram.
 
 **Sem substitutos.** Enquanto uma textura obrigatória estiver vazia em `Config/VfxAssets`, a etapa que depende dela

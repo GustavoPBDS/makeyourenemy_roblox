@@ -1,6 +1,5 @@
--- Burn V2 (Fireball iteration C2): the burn Fireball V2 leaves on a target. Art direction
--- APPROVED by the owner in Studio (2026-11-16), NOT ACTIVE yet: Config/VfxLooks keeps Burn v1
--- active; played by the VFX Lab (Fireball/v2) or, with GameConfig.DevMode, when made active.
+-- Burn V2 (Fireball iteration C2): the burn Fireball V2 leaves on a target. THE ACTIVE Burn look
+-- (Config/VfxLooks, 2026-11-16), switched together with Fireball v2; v1 stays approved for rollback.
 -- Parameters frozen (docs/art-production/fireball/V2_STUDIO_RECORD.md): a visual change is v3.
 --
 -- Every number below comes from the art session's contract, not from this module:
