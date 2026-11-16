@@ -2,10 +2,10 @@
 -- rising embers on its largest body parts: enough to see that it burns and for
 -- how long, never enough to hide the boss or its attack warnings.
 -- The flames weaken in the last moments, so the end of the effect can be read.
-local Cues = require(script.Parent.Parent.Cues)
-local Palettes = require(script.Parent.Parent.Palettes)
-local Particles = require(script.Parent.Parent.Particles)
-local Quality = require(script.Parent.Parent.Quality)
+local Cues = require(script.Parent.Parent.Parent.Cues)
+local Palettes = require(script.Parent.Parent.Parent.Palettes)
+local Particles = require(script.Parent.Parent.Parent.Particles)
+local Quality = require(script.Parent.Parent.Parent.Quality)
 
 local Fire = Palettes.Fire
 local ns, cs, range = Particles.ns, Particles.cs, Particles.range
@@ -20,6 +20,11 @@ local FADE_FLOOR = 0.25 -- share of the flames still burning at the very end
 local LIGHT = { range = 10, brightness = 0.8 }
 
 local Burn = {}
+
+-- Version v1 (Config/VfxLooks). Moved unchanged from Looks/Burn.luau; only the
+-- require paths and these two declarations were added.
+Burn.textures = { "FlameSheet", "Ember" }
+Burn.settle = 1.1 -- seconds after the status ends until the last flame is gone (lifetime 1.0 + margin)
 
 -- Visible body parts, largest first.
 local function bodyParts(model: Model, count: number): { BasePart }

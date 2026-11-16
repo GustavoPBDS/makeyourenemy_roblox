@@ -8,6 +8,8 @@
 --   Particles.attachment(part, offset)
 --   Particles.stop(root)              stop emitting; returns how long what is alive needs to fade
 --   Particles.release(root, extra)    stop, wait for the fade, destroy
+--   Particles.within(folder, fn, ...) runs fn with holders created in `folder`
+--                                     (VFX Lab); returns the holders it created
 --   Particles.ns / cs / range         short forms for NumberSequence / ColorSequence / NumberRange
 --
 -- An emitter `spec` is a table of ParticleEmitter properties (PascalCase, set as
@@ -27,6 +29,9 @@ local Library = require(script.Parent.Library)
 local Quality = require(script.Parent.Quality)
 
 local Particles = {}
+-- Set only while Particles.within runs (synchronously): where holders go instead
+-- of Runtime.Effects, and the list of the holders created meanwhile.
+local redirect: { folder: Instance, created: { Instance } }? = nil
 
 -- { {time, value}, ... } (or one number) -> NumberSequence
 function Particles.ns(points: any): NumberSequence
@@ -58,6 +63,9 @@ end
 
 -- Local-only folder for this client's effects (Workspace.Runtime.Effects).
 function Particles.folder(): Instance
+	if redirect and redirect.folder.Parent then
+		return redirect.folder
+	end
 	local runtime = workspace:FindFirstChild(World.RuntimeFolder) or workspace
 	local folder = runtime:FindFirstChild(World.EffectsFolder)
 	if not folder then
@@ -80,7 +88,26 @@ function Particles.holder(position: Vector3 | CFrame, name: string?): Part
 	part.CastShadow = false
 	part.CFrame = if typeof(position) == "CFrame" then position else CFrame.new(position)
 	part.Parent = Particles.folder()
+	if redirect then
+		table.insert(redirect.created, part)
+	end
 	return part
+end
+
+-- Runs `callback(...)` with every holder created during the call going to
+-- `folder`, and returns those holders. Lets the VFX Lab play the game's looks in
+-- its own stage and remove them on stop. `callback` must not yield (the
+-- redirection lasts only for the synchronous call); nesting is allowed.
+function Particles.within(folder: Instance, callback: (...any) -> (), ...: any): { Instance }
+	local previous = redirect
+	local current = { folder = folder, created = {} }
+	redirect = current
+	local ok, problem = pcall(callback, ...)
+	redirect = previous
+	if not ok then
+		error(problem, 0)
+	end
+	return current.created
 end
 
 function Particles.attachment(parent: Instance, offset: (Vector3 | CFrame)?): Attachment

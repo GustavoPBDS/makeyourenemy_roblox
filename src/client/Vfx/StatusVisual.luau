@@ -8,6 +8,9 @@
 --                                       let the effect weaken as its time runs out
 -- It ends when the time is over, when the model is destroyed, or when its
 -- Humanoid dies, and always fades out instead of vanishing.
+--
+--   StatusVisual.clear(model, statusId?)   removes it at once, no fade (VFX Lab stop);
+--                                          nil = every status visual on the model
 local Scope = require(script.Parent.Scope)
 
 local UPDATE_INTERVAL = 0.1
@@ -29,7 +32,7 @@ function StatusVisual.apply(model: Model, statusId: string, duration: number, bu
 	end
 
 	local scope = Scope.new()
-	entry = { endsAt = os.clock() + duration, duration = duration }
+	entry = { endsAt = os.clock() + duration, duration = duration, scope = scope }
 	statuses[statusId] = entry
 	local function finish()
 		if statuses[statusId] == entry then
@@ -56,6 +59,19 @@ function StatusVisual.apply(model: Model, statusId: string, duration: number, bu
 		end
 		finish()
 	end))
+end
+
+function StatusVisual.clear(model: Model, statusId: string?)
+	local statuses = active[model]
+	if not statuses then
+		return
+	end
+	for id, entry in table.clone(statuses) do
+		if statusId == nil or id == statusId then
+			statuses[id] = nil
+			entry.scope:destroy()
+		end
+	end
 end
 
 return StatusVisual

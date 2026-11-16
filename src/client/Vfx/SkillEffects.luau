@@ -13,9 +13,17 @@
 -- (or the status id) with any of: animation (name in Config/VfxAssets),
 -- charge(palm, duration, scope), projectile(holder, scope) -> step?,
 -- impact(position, normal, outcome, radius), status(model, scope) -> update?.
+-- A look folder with versions (Looks/<id>/v1, v2, ...; LookVersions) shows the
+-- version Config/VfxLooks makes active.
 -- Sounds are looked up by the same id: Config/VfxAssets.Sounds[id].
 --
--- Returned: the handlers, keyed by announcement name (wired in Combat.client).
+-- Every handler takes one optional last argument, `lookVersion`, that the server
+-- never sends: only the VFX Lab adapter (Effects/FireballSkill) passes it, to play
+-- a given version for A/B comparison.
+--
+-- Returned: the handlers, keyed by announcement name (wired in Combat.client), and,
+-- outside the iteration (metatable), the tool functions:
+--   SkillEffects.clear(castId)     removes everything of one cast at once (no fade)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -23,6 +31,7 @@ local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local Abilities = require(Config:WaitForChild("Abilities"))
 local Rules = require(Config:WaitForChild("GameConfig")).Vfx
 local Cues = require(script.Parent.Cues)
+local LookVersions = require(script.Parent.LookVersions)
 local Particles = require(script.Parent.Particles)
 local ProjectileVisual = require(script.Parent.ProjectileVisual)
 local Quality = require(script.Parent.Quality)
@@ -40,7 +49,7 @@ local casts: { [number]: any } = {}
 local looks: { [string]: any } = {}
 local aimToken = 0
 
-local function getLook(id: any)
+local function getLook(id: any, version: any)
 	if type(id) ~= "string" then
 		return nil
 	end
@@ -48,7 +57,11 @@ local function getLook(id: any)
 		local module = script.Parent.Looks:FindFirstChild(id)
 		looks[id] = if module and module:IsA("ModuleScript") then require(module) else false
 	end
-	return looks[id] or nil
+	local found = looks[id]
+	if found and LookVersions.isSet(found) then
+		return (found.get(if type(version) == "string" then version else nil))
+	end
+	return found or nil
 end
 
 -- The part a skill is cast from and where the palm is on it.
@@ -84,8 +97,8 @@ end
 
 local handlers = {}
 
-function handlers.SkillCast(castId: number, abilityId: string, caster: Player, direction: Vector3, castTime: number)
-	local look = getLook(abilityId)
+function handlers.SkillCast(castId: number, abilityId: string, caster: Player, direction: Vector3, castTime: number, lookVersion: string?)
+	local look = getLook(abilityId, lookVersion)
 	local character = typeof(caster) == "Instance" and caster:IsA("Player") and caster.Character
 	if not look or not character then
 		return
@@ -132,8 +145,8 @@ function handlers.SkillCancel(castId: number)
 	end
 end
 
-function handlers.SkillProjectile(castId: number, abilityId: string, origin: Vector3, direction: Vector3)
-	local look, def = getLook(abilityId), Abilities[abilityId]
+function handlers.SkillProjectile(castId: number, abilityId: string, origin: Vector3, direction: Vector3, lookVersion: string?)
+	local look, def = getLook(abilityId, lookVersion), Abilities[abilityId]
 	local cast = casts[castId]
 	local from: Vector3? = nil
 	if cast then
@@ -159,7 +172,7 @@ function handlers.SkillProjectile(castId: number, abilityId: string, origin: Vec
 	end)
 end
 
-function handlers.SkillImpact(castId: number, abilityId: string, position: Vector3, normal: Vector3, outcome: string)
+function handlers.SkillImpact(castId: number, abilityId: string, position: Vector3, normal: Vector3, outcome: string, lookVersion: string?)
 	local cast = casts[castId]
 	casts[castId] = nil
 	if cast then
@@ -170,7 +183,7 @@ function handlers.SkillImpact(castId: number, abilityId: string, position: Vecto
 			cast.projectile:finish(position)
 		end
 	end
-	local look, def = getLook(abilityId), Abilities[abilityId]
+	local look, def = getLook(abilityId, lookVersion), Abilities[abilityId]
 	if look and look.impact and def and Quality.visible(position) then
 		look.impact(position, normal, outcome, def.blastRadius)
 		if outcome ~= "Expired" then
@@ -179,11 +192,34 @@ function handlers.SkillImpact(castId: number, abilityId: string, position: Vecto
 	end
 end
 
-function handlers.BossStatus(model: Model, statusId: string, duration: number)
-	local look = getLook(statusId)
+function handlers.BossStatus(model: Model, statusId: string, duration: number, lookVersion: string?)
+	local look = getLook(statusId, lookVersion)
 	if look and look.status and typeof(model) == "Instance" and model:IsA("Model") and model.PrimaryPart and Quality.visible(model.PrimaryPart.Position) then
-		StatusVisual.apply(model, statusId, duration, look.status)
+		-- A version played on purpose (lab) is its own visual, so A/B never merges two versions.
+		local key = if type(lookVersion) == "string" then `{statusId}@{lookVersion}` else statusId
+		StatusVisual.apply(model, key, duration, look.status)
 	end
 end
 
-return handlers
+-- Tool functions (VFX Lab adapter). Kept off the handler table so Combat.client,
+-- which wires every handler to a CombatFx kind, never sees them.
+local tools = {}
+
+function tools.clear(castId: number)
+	local cast = casts[castId]
+	casts[castId] = nil
+	if not cast then
+		return
+	end
+	if cast.track then
+		cast.track:Stop(0)
+	end
+	if cast.scope then
+		cast.scope:destroy()
+	end
+	if cast.projectile then
+		cast.projectile:destroy()
+	end
+end
+
+return setmetatable(handlers, { __index = tools })

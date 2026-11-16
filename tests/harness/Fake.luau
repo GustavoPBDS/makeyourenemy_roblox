@@ -48,7 +48,7 @@ local EVENTS = {
 
 local DEFAULTS = {
 	BasePart = function()
-		return { CFrame = CFrame.identity, Position = Vector3.zero, Size = Vector3.new(4, 1, 2), Anchored = false, AssemblyLinearVelocity = Vector3.zero }
+		return { CFrame = CFrame.identity, Position = Vector3.zero, Size = Vector3.new(4, 1, 2), Anchored = false, AssemblyLinearVelocity = Vector3.zero, Transparency = 0 }
 	end,
 	Humanoid = function()
 		return { Health = 100, MaxHealth = 100, WalkSpeed = 16, MoveDirection = Vector3.zero }
@@ -67,13 +67,13 @@ local DEFAULTS = {
 		return { CFrame = CFrame.identity, FieldOfView = 70, CameraType = roblox.Enum.CameraType.Custom }
 	end,
 	ParticleEmitter = function()
-		return { Enabled = true, Texture = "rbxasset://textures/particles/sparkles_main.dds", Rate = 20 }
+		return { Enabled = true, Texture = "rbxasset://textures/particles/sparkles_main.dds", Rate = 20, TimeScale = 1, Lifetime = roblox.NumberRange.new(5, 10) }
 	end,
 	Beam = function()
 		return { Enabled = true, Texture = "" }
 	end,
 	Trail = function()
-		return { Enabled = true, Texture = "" }
+		return { Enabled = true, Texture = "", Lifetime = 2 }
 	end,
 	MeshPart = function()
 		return { MeshId = "", TextureID = "" }
@@ -181,7 +181,7 @@ function Fake.new(scheduler, cloud)
 
 	function Signal:Connect(callback)
 		local handlers = self._handlers
-		local connection = { Connected = true, _callback = callback }
+		local connection = { Connected = true, _callback = callback, _isConnection = true } -- typeof() = "RBXScriptConnection" (Env)
 		function connection:Disconnect()
 			if connection.Connected then
 				connection.Connected = false
@@ -583,6 +583,14 @@ function Fake.new(scheduler, cloud)
 			record.props.CFrame = CFrame.new(value) * record.props.CFrame.Rotation
 		end,
 	}
+	-- Emit only counts: no particle is simulated.
+	methods.ParticleEmitter = {
+		Emit = function(inst, count: number?)
+			local record = records[inst]
+			record.props.Emitted = (record.props.Emitted or 0) + (count or 1)
+		end,
+	}
+
 	methods.BasePart = {
 		SetNetworkOwner = function() end,
 	}
@@ -707,6 +715,19 @@ function Fake.new(scheduler, cloud)
 		create("Humanoid", model)
 		return model
 	end
+
+	-- World placement of an attachment: its parent part's CFrame times its own.
+	local function attachmentWorld(inst, record)
+		local parent = record.parent
+		local base = if parent and records[parent] and parent.CFrame then parent.CFrame else CFrame.identity
+		return base * (record.props.CFrame or CFrame.identity)
+	end
+	getters.Attachment = {
+		WorldCFrame = attachmentWorld,
+		WorldPosition = function(inst, record)
+			return attachmentWorld(inst, record).Position
+		end,
+	}
 
 	getters.Players = {
 		LocalPlayer = function()

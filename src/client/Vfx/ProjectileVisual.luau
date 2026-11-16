@@ -9,6 +9,7 @@
 --       build = function(holder, scope) ... return step end,   -- the look; `step(dt, holder)` is optional
 --   })
 --   visual:finish(position)     -- stop (at `position`, if given) and fade out. Idempotent.
+--   visual:destroy()            -- remove at once, no fade (VFX Lab stop). Idempotent.
 --
 -- The holder's CFrame looks along the direction, so "behind the projectile" is
 -- its local +Z (EmissionDirection = Back).
@@ -59,6 +60,11 @@ function ProjectileVisual:finish(position: Vector3?)
 		self._holder.CFrame = self._holder.CFrame.Rotation + position
 	end
 	self._scope:fade()
+end
+
+function ProjectileVisual:destroy()
+	self._finished = true
+	self._scope:destroy()
 end
 
 return ProjectileVisual

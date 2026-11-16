@@ -266,7 +266,12 @@ function Env.new(options: { cloud: any }?)
 			return { ... }
 		end },
 		typeof = function(value: any): string
-			return if world.isInstance(value) then "Instance" else typeof(value)
+			if world.isInstance(value) then
+				return "Instance"
+			elseif type(value) == "table" and value._isConnection == true then
+				return "RBXScriptConnection"
+			end
+			return typeof(value)
 		end,
 		print = capture("print"),
 		warn = capture("warn"),
@@ -327,13 +332,16 @@ function Env.new(options: { cloud: any }?)
 		return requireModule(node)
 	end
 
-	-- Advances the clock in frames of `dt`, firing RunService.Heartbeat each frame
-	-- (the scheduler alone never fires it).
+	-- Advances the clock in frames of `dt`, firing RunService.RenderStepped and then
+	-- Heartbeat each frame, as a client frame does (the scheduler alone fires neither).
+	-- Nothing on the server listens to RenderStepped.
 	function env.tick(seconds: number, dt: number?)
 		local step = dt or 1 / 60
-		local heartbeat = game:GetService("RunService").Heartbeat
+		local runService = game:GetService("RunService")
+		local heartbeat, render = runService.Heartbeat, runService.RenderStepped
 		local passed = 0
 		while passed < seconds - 1e-9 do
+			render:Fire(step)
 			heartbeat:Fire(step)
 			scheduler:advance(step)
 			passed += step

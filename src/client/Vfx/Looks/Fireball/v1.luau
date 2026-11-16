@@ -10,10 +10,10 @@
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
-local Library = require(script.Parent.Parent.Library)
-local Palettes = require(script.Parent.Parent.Palettes)
-local Particles = require(script.Parent.Parent.Particles)
-local Quality = require(script.Parent.Parent.Quality)
+local Library = require(script.Parent.Parent.Parent.Library)
+local Palettes = require(script.Parent.Parent.Parent.Palettes)
+local Particles = require(script.Parent.Parent.Parent.Particles)
+local Quality = require(script.Parent.Parent.Parent.Quality)
 
 local Fire = Palettes.Fire
 local ns, cs, range = Particles.ns, Particles.cs, Particles.range
@@ -46,6 +46,15 @@ local SPIKES_TIME = 0.22
 local Fireball = {}
 
 Fireball.animation = "FireballCast"
+-- Version v1 (Config/VfxLooks). Moved unchanged from Looks/Fireball.luau when looks
+-- got versions (docs/VFX_LAB_INTEGRATION.md section 11); only the require paths and
+-- the two declarations below were added.
+-- Config/VfxAssets.Textures keys this version draws with (the VFX Lab reports the
+-- unpublished ones per version; VfxLooks.spec checks the list against the code).
+Fireball.textures = { "FlameSheet", "Ember", "Smoke", "Glow", "ShockRing", "FlameTrail", "FireBurst" }
+-- Seconds from the impact until the last instance of the burst is gone
+-- (longest smoke lifetime 1.4 + IMPACT_LIFE 1.6 + release margin). Read by the lab adapter.
+Fireball.settle = 3.1
 
 ---------------------------------------------------------------- charge
 -- `palm`: attachment on the caster's hand. Everything goes into `scope`, which
