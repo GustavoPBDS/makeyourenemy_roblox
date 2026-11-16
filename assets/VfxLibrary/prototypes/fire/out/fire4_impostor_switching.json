@@ -1,0 +1,68 @@
+{
+  "sweep_0_180_in_6s": {
+    "nearest_every_frame": {
+      "switches_per_second": 0.6666666666666666,
+      "worst_angle_error": 22.5
+    },
+    "nearest_at_drawing_change": {
+      "switches_per_second": 0.6666666666666666,
+      "worst_angle_error": 23.75
+    },
+    "hysteresis_8deg_at_drawing_change": {
+      "switches_per_second": 0.6666666666666666,
+      "worst_angle_error": 31.25
+    },
+    "7rows_hysteresis_8deg": {
+      "switches_per_second": 1.0,
+      "worst_angle_error": 23.75
+    },
+    "7rows_dense_axis_hysteresis_6deg": {
+      "switches_per_second": 1.0,
+      "worst_angle_error": 28.75
+    }
+  },
+  "wobble_22.5_pm5deg_1.5hz": {
+    "nearest_every_frame": {
+      "switches_per_second": 3.0,
+      "worst_angle_error": 22.5
+    },
+    "nearest_at_drawing_change": {
+      "switches_per_second": 3.0,
+      "worst_angle_error": 24.413417161825468
+    },
+    "hysteresis_8deg_at_drawing_change": {
+      "switches_per_second": 0.0,
+      "worst_angle_error": 27.5
+    },
+    "7rows_hysteresis_8deg": {
+      "switches_per_second": 0.0,
+      "worst_angle_error": 12.5
+    },
+    "7rows_dense_axis_hysteresis_6deg": {
+      "switches_per_second": 0.0,
+      "worst_angle_error": 12.5
+    }
+  },
+  "wobble_67.5_pm12deg_0.7hz": {
+    "nearest_every_frame": {
+      "switches_per_second": 1.5,
+      "worst_angle_error": 22.5
+    },
+    "nearest_at_drawing_change": {
+      "switches_per_second": 1.5,
+      "worst_angle_error": 24.686826305905768
+    },
+    "hysteresis_8deg_at_drawing_change": {
+      "switches_per_second": 1.5,
+      "worst_angle_error": 31.624871587200374
+    },
+    "7rows_hysteresis_8deg": {
+      "switches_per_second": 0.0,
+      "worst_angle_error": 19.495887899706688
+    },
+    "7rows_dense_axis_hysteresis_6deg": {
+      "switches_per_second": 1.3333333333333333,
+      "worst_angle_error": 25.301344366270854
+    }
+  }
+}
