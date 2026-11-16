@@ -229,6 +229,9 @@ function Env.new(options: { cloud: any }?)
 			time = function()
 				return EPOCH + math.floor(scheduler.now)
 			end,
+			date = function()
+				return "2023-11-14 22:13:20" -- EPOCH, fixed: reports are compared as text
+			end,
 		},
 		Random = { new = newRandom },
 		RaycastParams = {
@@ -243,8 +246,32 @@ function Env.new(options: { cloud: any }?)
 		UDim = roblox.UDim,
 		UDim2 = roblox.UDim2,
 		Enum = roblox.Enum,
+		-- Datatypes the client VFX use; a plain table stands in when Lune lacks one.
+		TweenInfo = roblox.TweenInfo or { new = function(time, ...)
+			return { Time = time or 1 }
+		end },
+		NumberSequence = roblox.NumberSequence or { new = function(...)
+			return { ... }
+		end },
+		NumberSequenceKeypoint = roblox.NumberSequenceKeypoint or { new = function(...)
+			return { ... }
+		end },
+		ColorSequence = roblox.ColorSequence or { new = function(...)
+			return { ... }
+		end },
+		ColorSequenceKeypoint = roblox.ColorSequenceKeypoint or { new = function(...)
+			return { ... }
+		end },
+		NumberRange = roblox.NumberRange or { new = function(...)
+			return { ... }
+		end },
 		typeof = function(value: any): string
-			return if world.isInstance(value) then "Instance" else typeof(value)
+			if world.isInstance(value) then
+				return "Instance"
+			elseif type(value) == "table" and value._isConnection == true then
+				return "RBXScriptConnection"
+			end
+			return typeof(value)
 		end,
 		print = capture("print"),
 		warn = capture("warn"),
@@ -272,6 +299,53 @@ function Env.new(options: { cloud: any }?)
 
 	function env.server(name: string)
 		return requireModule(env.find("ServerScriptService.Server." .. name))
+	end
+
+	-- Requires any ModuleScript instance of this fake game (e.g. a client module).
+	env.require = requireModule
+
+	-- Makes `userId` the local player of a fake client: Players.LocalPlayer, a
+	-- PlayerGui and a PlayerScripts.Client copied from StarterPlayerScripts (the
+	-- client modules can then be required with env.client). Sets RunService to
+	-- answer as a client.
+	function env.makeLocalPlayer(userId: number)
+		local player = env.addPlayer(userId)
+		world.localPlayer = player
+		world.config.isClient = true
+		local gui = Instance.new("PlayerGui")
+		gui.Name = "PlayerGui"
+		gui.Parent = player
+		local scripts = Instance.new("PlayerScripts")
+		scripts.Name = "PlayerScripts"
+		scripts.Parent = player
+		env.find("StarterPlayer.StarterPlayerScripts.Client"):Clone().Parent = scripts
+		return player
+	end
+
+	function env.client(name: string)
+		assert(world.localPlayer, "call env.makeLocalPlayer first")
+		local node = world.localPlayer.PlayerScripts.Client
+		for part in string.gmatch(name, "[^%.]+") do
+			node = node:FindFirstChild(part)
+			assert(node, `client module not found: {name} (at {part})`)
+		end
+		return requireModule(node)
+	end
+
+	-- Advances the clock in frames of `dt`, firing RunService.RenderStepped and then
+	-- Heartbeat each frame, as a client frame does (the scheduler alone fires neither).
+	-- Nothing on the server listens to RenderStepped.
+	function env.tick(seconds: number, dt: number?)
+		local step = dt or 1 / 60
+		local runService = game:GetService("RunService")
+		local heartbeat, render = runService.Heartbeat, runService.RenderStepped
+		local passed = 0
+		while passed < seconds - 1e-9 do
+			render:Fire(step)
+			heartbeat:Fire(step)
+			scheduler:advance(step)
+			passed += step
+		end
 	end
 
 	function env.shared(name: string)

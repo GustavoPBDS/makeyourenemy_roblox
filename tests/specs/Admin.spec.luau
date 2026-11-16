@@ -147,7 +147,7 @@ return function(T)
 		local owner, other = g.p[1], g.p[2]
 		local _, picture = admin(g, owner, "Refresh", other)
 		T.eq({ picture.data.target.userId, picture.data.target.level, picture.data.target.coins }, { 2, 1, 0 }, "the picture of the selected player")
-		T.eq(picture.data.options, { skill = { "TestElite", "TestFlame", "TestGuard" }, item = { "MagmaHeart", "ShadowFang", "StormCrown" }, quest = { "Gift", "Rank" } }, "official skills only, no test content")
+		T.eq(picture.data.options, { skill = { "TestElite", "TestFlame", "TestGuard" }, item = { "MagmaHeart", "ShadowFang", "StormCrown" }, quest = { "Gift", "Rank" } }, "collectible skills only: no test content, no starter skill")
 		local categories = {}
 		for _, action in picture.data.actions do
 			categories[action.category] = true
@@ -256,7 +256,7 @@ return function(T)
 		local outcome, result = admin(g, owner, "RemoveSkill", owner, "TestGuard", true)
 		T.eq(outcome, { true })
 		T.eq({ result.saved, result.data.target.skills, result.data.target.loadout }, { "Pending", { "TestElite" }, { "", "TestElite", "", "" } })
-		T.eq({ g.Progression.hasAbility(owner, "TestGuard"), owner:GetAttribute("Loadout"), owner:GetAttribute("Skills") }, { false, ";TestElite;;", "EnergyBlast;TestElite" })
+		T.eq({ g.Progression.hasAbility(owner, "TestGuard"), owner:GetAttribute("Loadout"), owner:GetAttribute("Skills") }, { false, ";TestElite;;", "EnergyBlast;Fireball;TestElite" })
 		T.near(g.Stats.get(owner).MaxHealth, 100, 1e-9, "the permanent bonus is gone")
 		T.near(g.env.humanoid(owner).MaxHealth, 100, 1e-9)
 		T.eq(g.Data.getSection(owner, "abilities").loadout, { s2 = "TestElite" }, "taken out of the saved loadout")

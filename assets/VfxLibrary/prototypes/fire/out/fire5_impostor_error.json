@@ -1,0 +1,31 @@
+{
+  "drawing_change_mean": 0.3541444372533448,
+  "rows": {
+    "5": {
+      "angles": [
+        0,
+        45,
+        90,
+        135,
+        180
+      ],
+      "shape_error_mean": 0.11005040051130052,
+      "shape_error_max": 0.3166458072590739,
+      "near_axis_0_30_mean": 0.1461155437149789
+    },
+    "7 dense near the axis": {
+      "angles": [
+        0,
+        15,
+        32,
+        55,
+        90,
+        135,
+        165
+      ],
+      "shape_error_mean": 0.08087353535487372,
+      "shape_error_max": 0.29762532981530343,
+      "near_axis_0_30_mean": 0.012328119827178859
+    }
+  }
+}

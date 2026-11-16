@@ -21,6 +21,14 @@ local SUPER = {
 	ModuleScript = "LuaSourceContainer",
 	Script = "LuaSourceContainer",
 	LocalScript = "LuaSourceContainer",
+	TextButton = "GuiButton",
+	ImageButton = "GuiButton",
+	GuiButton = "GuiObject",
+	TextBox = "GuiObject",
+	TextLabel = "GuiObject",
+	ImageLabel = "GuiObject",
+	Frame = "GuiObject",
+	ScrollingFrame = "GuiObject",
 }
 
 local EVENTS = {
@@ -31,13 +39,16 @@ local EVENTS = {
 	ProximityPrompt = { "Triggered" },
 	RemoteEvent = { "OnServerEvent", "OnClientEvent" },
 	BasePart = { "Touched" },
-	RunService = { "Heartbeat", "Stepped" },
+	RunService = { "Heartbeat", "Stepped", "RenderStepped" },
 	LogService = { "MessageOut" },
+	GuiButton = { "MouseButton1Click", "Activated" },
+	TextBox = { "FocusLost" },
+	UserInputService = { "InputBegan", "InputEnded" },
 }
 
 local DEFAULTS = {
 	BasePart = function()
-		return { CFrame = CFrame.identity, Position = Vector3.zero, Size = Vector3.new(4, 1, 2), Anchored = false, AssemblyLinearVelocity = Vector3.zero }
+		return { CFrame = CFrame.identity, Position = Vector3.zero, Size = Vector3.new(4, 1, 2), Anchored = false, AssemblyLinearVelocity = Vector3.zero, Transparency = 0 }
 	end,
 	Humanoid = function()
 		return { Health = 100, MaxHealth = 100, WalkSpeed = 16, MoveDirection = Vector3.zero }
@@ -47,6 +58,31 @@ local DEFAULTS = {
 	end,
 	Player = function()
 		return { UserId = 0, DisplayName = "Player" }
+	end,
+	-- Client-side things the VFX modules and the VFX Lab touch (values as Roblox's defaults).
+	Lighting = function()
+		return { ClockTime = 14, Brightness = 2, FogStart = 0, FogEnd = 100000, GlobalShadows = true, EnvironmentDiffuseScale = 1, EnvironmentSpecularScale = 1 }
+	end,
+	Camera = function()
+		return { CFrame = CFrame.identity, FieldOfView = 70, CameraType = roblox.Enum.CameraType.Custom }
+	end,
+	ParticleEmitter = function()
+		return { Enabled = true, Texture = "rbxasset://textures/particles/sparkles_main.dds", Rate = 20, TimeScale = 1, Lifetime = roblox.NumberRange.new(5, 10) }
+	end,
+	Beam = function()
+		return { Enabled = true, Texture = "" }
+	end,
+	Trail = function()
+		return { Enabled = true, Texture = "", Lifetime = 2 }
+	end,
+	MeshPart = function()
+		return { MeshId = "", TextureID = "" }
+	end,
+	GuiObject = function()
+		return { Visible = true, Text = "" }
+	end,
+	ScreenGui = function()
+		return { Enabled = true }
 	end,
 }
 
@@ -121,6 +157,9 @@ function Fake.new(scheduler, cloud)
 		dataStores = cloud.dataStores,
 		config = {
 			isStudio = false,
+			isClient = false, -- true: RunService answers as a client (set by Env.makeLocalPlayer)
+			memoryMb = 100, -- what Stats:GetTotalMemoryUsageMb returns
+			failAssets = nil, -- { [contentId] = true } ids ContentProvider:PreloadAsync reports as failed
 			streamDelay = 0, -- seconds Player:RequestStreamAroundAsync yields
 			rigDelay = 0, -- seconds Players:CreateHumanoidModelFromDescription yields
 			rigFails = false,
@@ -142,7 +181,7 @@ function Fake.new(scheduler, cloud)
 
 	function Signal:Connect(callback)
 		local handlers = self._handlers
-		local connection = { Connected = true, _callback = callback }
+		local connection = { Connected = true, _callback = callback, _isConnection = true } -- typeof() = "RBXScriptConnection" (Env)
 		function connection:Disconnect()
 			if connection.Connected then
 				connection.Connected = false
@@ -544,6 +583,25 @@ function Fake.new(scheduler, cloud)
 			record.props.CFrame = CFrame.new(value) * record.props.CFrame.Rotation
 		end,
 	}
+	-- As in Roblox, an attachment's Position and CFrame are one value.
+	setters.Attachment = {
+		CFrame = function(_, record, value)
+			record.props.CFrame = value
+			record.props.Position = value.Position
+		end,
+		Position = function(_, record, value)
+			record.props.Position = value
+			record.props.CFrame = CFrame.new(value) * (record.props.CFrame or CFrame.identity).Rotation
+		end,
+	}
+	-- Emit only counts: no particle is simulated.
+	methods.ParticleEmitter = {
+		Emit = function(inst, count: number?)
+			local record = records[inst]
+			record.props.Emitted = (record.props.Emitted or 0) + (count or 1)
+		end,
+	}
+
 	methods.BasePart = {
 		SetNetworkOwner = function() end,
 	}
@@ -669,6 +727,24 @@ function Fake.new(scheduler, cloud)
 		return model
 	end
 
+	-- World placement of an attachment: its parent part's CFrame times its own.
+	local function attachmentWorld(inst, record)
+		local parent = record.parent
+		local base = if parent and records[parent] and parent.CFrame then parent.CFrame else CFrame.identity
+		return base * (record.props.CFrame or CFrame.identity)
+	end
+	getters.Attachment = {
+		WorldCFrame = attachmentWorld,
+		WorldPosition = function(inst, record)
+			return attachmentWorld(inst, record).Position
+		end,
+	}
+
+	getters.Players = {
+		LocalPlayer = function()
+			return world.localPlayer
+		end,
+	}
 	methods.Players = {
 		GetPlayers = function(inst)
 			local list = {}
@@ -717,10 +793,99 @@ function Fake.new(scheduler, cloud)
 			return world.config.isStudio
 		end,
 		IsServer = function()
-			return true
+			return not world.config.isClient
 		end,
 		IsClient = function()
+			return world.config.isClient
+		end,
+		IsRunning = function()
+			return true
+		end,
+		IsEdit = function()
 			return false
+		end,
+	}
+
+	-- Tweens jump to their goal when their time is up (no interpolation is simulated).
+	methods.TweenService = {
+		Create = function(_, inst, info, goals)
+			local tween = { PlaybackState = "Begin", Completed = newSignal() }
+			local thread = nil
+			function tween:Play()
+				tween.PlaybackState = "Playing"
+				thread = task.delay((type(info) == "table" and info.Time) or 1, function()
+					if not records[inst].destroyed then
+						for key, value in goals do
+							inst[key] = value
+						end
+					end
+					tween.PlaybackState = "Completed"
+					tween.Completed:Fire("Completed")
+				end)
+			end
+			function tween:Cancel()
+				if thread then
+					task.cancel(thread)
+				end
+				tween.PlaybackState = "Cancelled"
+			end
+			tween.Destroy = tween.Cancel
+			return tween
+		end,
+	}
+
+	methods.Debris = {
+		AddItem = function(_, inst, lifetime: number?)
+			task.delay(lifetime or 10, function()
+				if not records[inst].destroyed then
+					inst:Destroy()
+				end
+			end)
+		end,
+	}
+
+	methods.Stats = {
+		GetTotalMemoryUsageMb = function()
+			return world.config.memoryMb
+		end,
+		GetMemoryUsageMbForTag = function()
+			return 1
+		end,
+	}
+	getters.Stats = {
+		InstanceCount = function()
+			return #collectDescendants(world.game, {})
+		end,
+	}
+
+	-- Every asset "loads" except the ids listed in world.config.failAssets.
+	methods.ContentProvider = {
+		PreloadAsync = function(_, list, callback)
+			local Enum = roblox.Enum
+			for _, item in list do
+				local id = if isInstance(item) then (item.Texture or item.MeshId or item.Image or item.TextureID or "") else tostring(item)
+				if callback then
+					local fails = world.config.failAssets and world.config.failAssets[id]
+					callback(id, if fails then Enum.AssetFetchStatus.Failure else Enum.AssetFetchStatus.Success)
+				end
+			end
+		end,
+	}
+
+	methods.TextBox = {
+		CaptureFocus = function() end,
+		ReleaseFocus = function() end,
+	}
+
+	methods.UserInputService = {
+		GetMouseLocation = function()
+			return roblox.Vector2.new(0, 0)
+		end,
+	}
+
+	getters.Workspace = {
+		CurrentCamera = function()
+			return world.camera
 		end,
 	}
 
@@ -829,10 +994,13 @@ function Fake.new(scheduler, cloud)
 	for _, name in { "Workspace", "Players", "ReplicatedStorage", "ServerStorage", "ServerScriptService", "StarterPlayer", "RunService", "DataStoreService" } do
 		create(name, game).Name = name
 	end
+	world.camera = create("Camera", game.Workspace)
+	world.camera.Name = "Camera"
 
 	world.game = game
 	world.Workspace = game.Workspace
 	world.Players = game.Players
+	world.localPlayer = nil -- Players.LocalPlayer (set by Env.makeLocalPlayer)
 	world.isInstance = isInstance
 	world.records = records
 	world.Instance = {

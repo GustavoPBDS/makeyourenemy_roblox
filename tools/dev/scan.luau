@@ -152,8 +152,10 @@ local function runMap()
 			end
 		end)
 		-- WaitForChild("X") chains lose the name once strings are blanked: read it raw.
+		-- Same rule as above: a module named like the file (Looks/Fireball/v2 requiring
+		-- Looks/Burn/v2) is another module of the same name, not a cycle; names are the key here.
 		eachRawMatch(file, 'require%(.-WaitForChild%("([%w_]+)"%)%)', function(_, name)
-			if not table.find(list, name) then
+			if name ~= file.name and not table.find(list, name) then
 				table.insert(list, name)
 			end
 		end)

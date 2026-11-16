@@ -9,6 +9,7 @@ Regras curtas em `CLAUDE.md` ("Desenvolvimento paralelo"). Aqui: pastas, comando
 | `C:\Users\ovats\Desktop\MakeYourEnemy` | `main` | Só o dono: integração (merge), push, versão estável. Nenhuma sessão do Claude trabalha aqui |
 | `C:\Users\ovats\Desktop\MakeYourEnemy-Gameplay` | `gameplay` | Sessão de gameplay (sistemas, servidor, combate, missões, interface) |
 | `C:\Users\ovats\Desktop\MakeYourEnemy-Content` | `content` | Sessão de conteúdo (skills, missões, bosses, itens, assets, cenário) |
+| `C:\Users\ovats\Desktop\MakeYourEnemy-Integration` | `integration` | Integração do VFX Lab, do versionamento de looks e da Fireball V2 antes da `main` (seção 8) |
 | `C:\Users\ovats\Desktop\MakeYourEnemy-backup-2026-11-15` | — | Cópia de segurança anterior ao Git. Não editar |
 
 As três pastas são worktrees do mesmo repositório (`.git` fica na pasta original). Remoto: `git@github.com:GustavoPBDS/makeyourenemy_roblox.git`.
@@ -94,3 +95,55 @@ Depois, rodar o `check` em cada uma. Usar `merge` (não `rebase`) em branches j�
 - Uma sessão controla o Studio por vez. Só ela roda `rojo serve`; para trocar, parar o `rojo serve` dela e iniciar na outra worktree (a porta é a mesma). O Studio passa a receber os scripts da branch que está servindo.
 - Mudanças feitas direto no Studio (mapa, Terrain, modelos, ServerStorage) não estão no Git. Anotar em `docs/WORK_IN_PROGRESS.md` o que foi mudado e salvar uma cópia do place (`.rbxl`, versionada por LFS se for para o repositório) quando for importante.
 - Testes administrativos e de persistência: usar um place de teste (cópia do jogo) com seus próprios DataStores, nunca o place publicado com dados de jogadores.
+
+## 8. Produção paralela dos próximos estilos (Lightning × Water)
+
+Planejado em 2026-11-16, ainda não iniciado. Base comum: a `main` **depois** do merge da `integration`, que traz o VFX
+Lab, o versionamento de looks, o impostor, o kit sem substitutos (`strictTextures`) e a Fireball V2 (ativa ou não,
+conforme a autorização do dono).
+
+| Sessão | Worktree / branch | Estilo |
+|---|---|---|
+| Claude Desktop | `MakeYourEnemy-Gameplay` / `gameplay` | Lightning (vertente visual de Fire, `knowledge/Lightning.md`) |
+| Claude CLI | `MakeYourEnemy-Content` / `content` | Water (`knowledge/Water.md`) |
+
+**Sincronizar as duas a partir da mesma base** (cada sessão na sua worktree, depois do merge da `integration` na
+`main`; seção 6):
+
+```bash
+git status --short                 # vazio; senão, commitar o trabalho atual antes
+git merge main                     # gameplay@ebcb147 e content@ecd7a44 são ancestrais: fast-forward
+git log -1 --format=%h main        # anotar em WORK_IN_PROGRESS.md: "base = main@<hash>"
+.tools/lune/lune.exe run tools/dev/check
+```
+
+As duas sessões devem registrar o **mesmo** `main@<hash>` em `docs/WORK_IN_PROGRESS.md` antes do primeiro commit.
+
+**Antes de escrever código de skill.** O catálogo (`Config/Abilities`) só recebe skills definidas pelo dono:
+- Water tem a Healing Wave em `docs/GAME_DESIGN.md` (cura em área e pequeno dano), sem números.
+- Lightning não é elemento do jogo: é a linguagem visual de uma skill Fire, que ainda não existe.
+
+Até o dono definir as skills, as sessões trabalham só a arte: referências, `knowledge/<Estilo>.md`, plano,
+protótipos, contrato de assets e `assets/<Skill>/`.
+
+**Onde cada sessão escreve** (para as duas não se tocarem):
+
+| Só da sessão | Arquivos |
+|---|---|
+| Cada uma | `docs/art-production/<skill-slug>/`, `assets/<Skill>/`, `knowledge/<Estilo>.md` do seu estilo, `src/client/Vfx/Looks/<SkillId>/`, `tools/vfx/ids/<Look>.txt`, testes `tests/specs/<Skill>*.spec.luau` |
+
+| Compartilhado | Regra |
+|---|---|
+| `Config/VfxAssets.Textures` | cada sessão acrescenta um bloco contíguo próprio, com um comentário de cabeçalho (`-- Healing Wave V1`), no fim da tabela; no merge, manter os dois blocos |
+| `Config/VfxLooks` | ninguém mexe durante a produção; ativação é do dono, num commit separado (como a Fireball V2) |
+| `Config/Abilities` | só com a definição do dono |
+| Kit (`Vfx/Impostor`, `SkillEffects`, `Particles`, `Scope`, `Library`, `LookVersions`) e `tools/vfxlab/` | mudança só se necessária, em commit próprio com testes, anotada em `WORK_IN_PROGRESS.md`; a outra sessão a recebe pela `integration`/`main`, nunca copiando |
+| Adaptador do lab | hoje há um por habilidade (`Vfx/Effects/FireballSkill.luau`); uma skill nova precisa do seu (`Effects/<Skill>Skill.luau`) no mesmo padrão |
+| `knowledge/README.md`, `ART_PIPELINE.md`, skill `mye-art-production`, `DEV_STATUS`, `PROJECT_HANDOFF`, `WORK_IN_PROGRESS` | acrescentar uma seção ou linha própria, sem reescrever a da outra; no conflito, juntar as duas |
+
+**Processo artístico validado pela Fireball V2:** `docs/ART_PIPELINE.md` (seção 11) e `docs/art-production/fireball/V2_STUDIO_RECORD.md`. Resumo:
+contrato de assets, depois look `v1` com `strictTextures`, publicação pelo dono e ids em `tools/vfx/ids/`, avaliação
+no lab, registro e ativação só no `VfxLooks`.
+
+**Integrar depois:** na `integration`, `git merge gameplay` e `git merge content`, `check`, Studio (uma sessão por
+vez com `rojo serve`), e então a `main` (seção 5).

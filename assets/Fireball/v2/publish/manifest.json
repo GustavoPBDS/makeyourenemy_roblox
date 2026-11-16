@@ -1,0 +1,1032 @@
+{
+  "skill": "Fireball",
+  "version": "v2 (experimental, iteration C2)",
+  "fps": 24,
+  "timing": {
+    "castTime": 0.45,
+    "speedStudsPerSecond": 70,
+    "spawnOffset": 2,
+    "blastRadius": 6,
+    "burnSeconds": 3
+  },
+  "impostor": {
+    "rowSets": {
+      "5": [
+        0,
+        45,
+        90,
+        135,
+        180
+      ],
+      "7": [
+        0,
+        15,
+        32,
+        55,
+        90,
+        135,
+        165
+      ]
+    },
+    "viewAngle": "degrees between (camera - ball) and the wake (= -flight direction): 0 from behind (the caster), 180 from the front",
+    "pick": "nearest row of the set, switched ONLY when the drawing changes (every 2 frames at 24 fps), with hysteresis: keep the row until the angle is past the midpoint to the next row by 8 degrees (5 rows) or 6 degrees (7 rows)",
+    "rotation": "turn the image so its up is the wake projected on the screen; when the projected wake is shorter than a quarter of the sprite (looking along the flight), keep the last rotation",
+    "crossFade": "never"
+  },
+  "light": {
+    "ball": {
+      "Color": [
+        1,
+        0.5,
+        0.15
+      ],
+      "Range": 12,
+      "Brightness": "0.55 x (1 + 0.15 sin(2 pi 7.3 t) + 0.08 sin(2 pi 13.1 t))"
+    },
+    "charge": {
+      "Color": [
+        1,
+        0.6,
+        0.2
+      ],
+      "Range": 8,
+      "Brightness": "0.12 -> 0.52 over castTime"
+    },
+    "impact": {
+      "Color": [
+        [
+          0,
+          [
+            1,
+            0.9,
+            0.6
+          ]
+        ],
+        [
+          3,
+          [
+            1,
+            0.55,
+            0.2
+          ]
+        ]
+      ],
+      "Range": 16,
+      "BrightnessByFrame24": [
+        1.5,
+        1.15,
+        0.9,
+        "then 0.8 * exp(-(frame - 3) / 6) until frame 26"
+      ],
+      "position": "contact + normal * 1.5"
+    },
+    "burn": {
+      "Color": [
+        1,
+        0.5,
+        0.15
+      ],
+      "Range": 9,
+      "Brightness": "0.25 with a slow flicker, fading to 0 over the status"
+    }
+  },
+  "textures": {
+    "FireballV2FlightA0": {
+      "file": "FireballV2FlightA0.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "cell": 256,
+      "viewAngle": 0,
+      "rowSets": [
+        "5",
+        "7"
+      ],
+      "cells": {
+        "launch": [
+          0,
+          1,
+          2
+        ],
+        "loop": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "empty": [
+          15
+        ]
+      },
+      "play": "launch cells 0,1,2 one frame each (24 fps), then loop 3..14 from cell 7 (drawing 4), 12 drawings per second, each held 2 frames at 24 fps",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "pivot": "centre of the cell (anchor = centre: turn the image around its centre)",
+      "sizeStuds": 8.8,
+      "up": "the wake (opposite of the flight direction) as seen on screen"
+    },
+    "FireballV2FlightA15": {
+      "file": "FireballV2FlightA15.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "cell": 256,
+      "viewAngle": 15,
+      "rowSets": [
+        "7"
+      ],
+      "cells": {
+        "launch": [
+          0,
+          1,
+          2
+        ],
+        "loop": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "empty": [
+          15
+        ]
+      },
+      "play": "launch cells 0,1,2 one frame each (24 fps), then loop 3..14 from cell 7 (drawing 4), 12 drawings per second, each held 2 frames at 24 fps",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "pivot": "centre of the cell (anchor = centre: turn the image around its centre)",
+      "sizeStuds": 8.8,
+      "up": "the wake (opposite of the flight direction) as seen on screen"
+    },
+    "FireballV2FlightA32": {
+      "file": "FireballV2FlightA32.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "cell": 256,
+      "viewAngle": 32,
+      "rowSets": [
+        "7"
+      ],
+      "cells": {
+        "launch": [
+          0,
+          1,
+          2
+        ],
+        "loop": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "empty": [
+          15
+        ]
+      },
+      "play": "launch cells 0,1,2 one frame each (24 fps), then loop 3..14 from cell 7 (drawing 4), 12 drawings per second, each held 2 frames at 24 fps",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "pivot": "centre of the cell (anchor = centre: turn the image around its centre)",
+      "sizeStuds": 8.8,
+      "up": "the wake (opposite of the flight direction) as seen on screen"
+    },
+    "FireballV2FlightA45": {
+      "file": "FireballV2FlightA45.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "cell": 256,
+      "viewAngle": 45,
+      "rowSets": [
+        "5"
+      ],
+      "cells": {
+        "launch": [
+          0,
+          1,
+          2
+        ],
+        "loop": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "empty": [
+          15
+        ]
+      },
+      "play": "launch cells 0,1,2 one frame each (24 fps), then loop 3..14 from cell 7 (drawing 4), 12 drawings per second, each held 2 frames at 24 fps",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "pivot": "centre of the cell (anchor = centre: turn the image around its centre)",
+      "sizeStuds": 8.8,
+      "up": "the wake (opposite of the flight direction) as seen on screen"
+    },
+    "FireballV2FlightA55": {
+      "file": "FireballV2FlightA55.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "cell": 256,
+      "viewAngle": 55,
+      "rowSets": [
+        "7"
+      ],
+      "cells": {
+        "launch": [
+          0,
+          1,
+          2
+        ],
+        "loop": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "empty": [
+          15
+        ]
+      },
+      "play": "launch cells 0,1,2 one frame each (24 fps), then loop 3..14 from cell 7 (drawing 4), 12 drawings per second, each held 2 frames at 24 fps",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "pivot": "centre of the cell (anchor = centre: turn the image around its centre)",
+      "sizeStuds": 8.8,
+      "up": "the wake (opposite of the flight direction) as seen on screen"
+    },
+    "FireballV2FlightA90": {
+      "file": "FireballV2FlightA90.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "cell": 256,
+      "viewAngle": 90,
+      "rowSets": [
+        "5",
+        "7"
+      ],
+      "cells": {
+        "launch": [
+          0,
+          1,
+          2
+        ],
+        "loop": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "empty": [
+          15
+        ]
+      },
+      "play": "launch cells 0,1,2 one frame each (24 fps), then loop 3..14 from cell 7 (drawing 4), 12 drawings per second, each held 2 frames at 24 fps",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "pivot": "centre of the cell (anchor = centre: turn the image around its centre)",
+      "sizeStuds": 8.8,
+      "up": "the wake (opposite of the flight direction) as seen on screen"
+    },
+    "FireballV2FlightA135": {
+      "file": "FireballV2FlightA135.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "cell": 256,
+      "viewAngle": 135,
+      "rowSets": [
+        "5",
+        "7"
+      ],
+      "cells": {
+        "launch": [
+          0,
+          1,
+          2
+        ],
+        "loop": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "empty": [
+          15
+        ]
+      },
+      "play": "launch cells 0,1,2 one frame each (24 fps), then loop 3..14 from cell 7 (drawing 4), 12 drawings per second, each held 2 frames at 24 fps",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "pivot": "centre of the cell (anchor = centre: turn the image around its centre)",
+      "sizeStuds": 8.8,
+      "up": "the wake (opposite of the flight direction) as seen on screen"
+    },
+    "FireballV2FlightA165": {
+      "file": "FireballV2FlightA165.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "cell": 256,
+      "viewAngle": 165,
+      "rowSets": [
+        "7"
+      ],
+      "cells": {
+        "launch": [
+          0,
+          1,
+          2
+        ],
+        "loop": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "empty": [
+          15
+        ]
+      },
+      "play": "launch cells 0,1,2 one frame each (24 fps), then loop 3..14 from cell 7 (drawing 4), 12 drawings per second, each held 2 frames at 24 fps",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "pivot": "centre of the cell (anchor = centre: turn the image around its centre)",
+      "sizeStuds": 8.8,
+      "up": "the wake (opposite of the flight direction) as seen on screen"
+    },
+    "FireballV2FlightA180": {
+      "file": "FireballV2FlightA180.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "cell": 256,
+      "viewAngle": 180,
+      "rowSets": [
+        "5"
+      ],
+      "cells": {
+        "launch": [
+          0,
+          1,
+          2
+        ],
+        "loop": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "empty": [
+          15
+        ]
+      },
+      "play": "launch cells 0,1,2 one frame each (24 fps), then loop 3..14 from cell 7 (drawing 4), 12 drawings per second, each held 2 frames at 24 fps",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "pivot": "centre of the cell (anchor = centre: turn the image around its centre)",
+      "sizeStuds": 8.8,
+      "up": "the wake (opposite of the flight direction) as seen on screen"
+    },
+    "FireballV2FlightAtlas5": {
+      "file": "FireballV2FlightAtlas5.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "grid": [
+        8,
+        8
+      ],
+      "cell": 128,
+      "cells": "cell = row * 12 + drawing; rows 0..4 = view angles 0, 45, 90, 135, 180; drawings = the 12 loop drawings; cells 60..63 empty",
+      "use": "low-memory / low-quality fallback of the 5-row impostor (no launch cells: use the loop from drawing 0)",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "sizeStuds": 8.8
+    },
+    "FireballV2Hand": {
+      "file": "FireballV2Hand.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "cell": 256,
+      "cells": {
+        "charge": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "residue": [
+          8,
+          9,
+          10,
+          11,
+          12,
+          13
+        ],
+        "empty": [
+          14,
+          15
+        ]
+      },
+      "holdsFrames24": {
+        "charge": [
+          2,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "residue": [
+          2,
+          2,
+          2,
+          3,
+          3,
+          3
+        ]
+      },
+      "play": "charge 0..7 over castTime (0.45 s: holds 2,2,2,1,1,1,1,1 frames at 24 fps), then at the release the residue 8..13 (holds 2,2,2,3,3,3 = 0.63 s) at the hand while the ball flies",
+      "anchor": [
+        0.5,
+        0.6666666666666666
+      ],
+      "pivot": "none (no rotation); up = world up",
+      "sizeStuds": 6.6,
+      "attach": "the palm (RightHand attachment of the cast)"
+    },
+    "FireballV2ImpactA0": {
+      "file": "FireballV2ImpactA0.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "cell": 256,
+      "viewAngle": 0,
+      "viewAngleIs": "horizontal angle between (camera - impact) and the surface normal; > 90 uses 90; the other side: mirror the image (flip U)",
+      "cells": {
+        "impact": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "empty": [
+          12,
+          13,
+          14,
+          15
+        ]
+      },
+      "holdsFrames24": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "play": "OneShot: 6 drawings on 2s then 6 on 3s = 30 frames = 1.25 s. Fire and smoke are in the same cells (the smoke is drawn over the fire from cell 3)",
+      "anchor": [
+        0.5,
+        0.6875
+      ],
+      "anchorIs": "the CENTRE of the burst, which is placed in front of the surface: position = contact point + normal * centreStuds",
+      "centreStuds": 2.13,
+      "sizeStuds": 21.33,
+      "pivot": "none; up = world up",
+      "blastRadiusStuds": 6
+    },
+    "FireballV2ImpactA45": {
+      "file": "FireballV2ImpactA45.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "cell": 256,
+      "viewAngle": 45,
+      "viewAngleIs": "horizontal angle between (camera - impact) and the surface normal; > 90 uses 90; the other side: mirror the image (flip U)",
+      "cells": {
+        "impact": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "empty": [
+          12,
+          13,
+          14,
+          15
+        ]
+      },
+      "holdsFrames24": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "play": "OneShot: 6 drawings on 2s then 6 on 3s = 30 frames = 1.25 s. Fire and smoke are in the same cells (the smoke is drawn over the fire from cell 3)",
+      "anchor": [
+        0.5,
+        0.6875
+      ],
+      "anchorIs": "the CENTRE of the burst, which is placed in front of the surface: position = contact point + normal * centreStuds",
+      "centreStuds": 2.13,
+      "sizeStuds": 21.33,
+      "pivot": "none; up = world up",
+      "blastRadiusStuds": 6
+    },
+    "FireballV2ImpactA90": {
+      "file": "FireballV2ImpactA90.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "cell": 256,
+      "viewAngle": 90,
+      "viewAngleIs": "horizontal angle between (camera - impact) and the surface normal; > 90 uses 90; the other side: mirror the image (flip U)",
+      "cells": {
+        "impact": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "empty": [
+          12,
+          13,
+          14,
+          15
+        ]
+      },
+      "holdsFrames24": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "play": "OneShot: 6 drawings on 2s then 6 on 3s = 30 frames = 1.25 s. Fire and smoke are in the same cells (the smoke is drawn over the fire from cell 3)",
+      "anchor": [
+        0.5,
+        0.6875
+      ],
+      "anchorIs": "the CENTRE of the burst, which is placed in front of the surface: position = contact point + normal * centreStuds",
+      "centreStuds": 2.13,
+      "sizeStuds": 21.33,
+      "pivot": "none; up = world up",
+      "blastRadiusStuds": 6
+    },
+    "FireballV2BurnLoop": {
+      "file": "FireballV2BurnLoop.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "cell": 256,
+      "cells": {
+        "loop": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "end": [
+          12,
+          13,
+          14,
+          15
+        ]
+      },
+      "play": "the clinging fire on the target: loop 0..11 at 12 per second (each held 2 frames at 24 fps) for the status duration (3 s), its size going from 1.0 to 0.6 over that time; then the end 12..15 (holds 2,2,3,3 = 0.42 s)",
+      "anchor": [
+        0.5,
+        0.7999999999999999
+      ],
+      "pivot": "none; up = world up",
+      "sizeStuds": 6.6,
+      "attach": "the point of impact on the target (one per burning target)"
+    },
+    "FireballV2BurnLick": {
+      "file": "FireballV2BurnLick.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "cell": 256,
+      "cells": "16 cells with the holds built in (growth 3 cells, peak and death 13): a particle flipbook OneShot over its lifetime",
+      "particle": {
+        "FlipbookLayout": "Grid4x4",
+        "FlipbookMode": "OneShot",
+        "Lifetime": [
+          0.7,
+          1.0
+        ],
+        "Size": [
+          2.4,
+          3.6
+        ],
+        "Rotation": [
+          -12,
+          12
+        ],
+        "Speed": [
+          0.8,
+          1.6
+        ],
+        "SpreadAngle": [
+          10,
+          10
+        ],
+        "Rate": "about 6 per second at the start, falling to 1 by the end of the status",
+        "LightInfluence": 0,
+        "Orientation": "FacingCamera",
+        "emitFrom": "within 2 studs of the clinging fire"
+      },
+      "anchor": [
+        0.5,
+        0.7916666666666666
+      ]
+    },
+    "FireballV2Trail": {
+      "file": "FireballV2Trail.png",
+      "size": [
+        512,
+        128
+      ],
+      "trail": {
+        "TextureMode": "Stretch",
+        "U": "0 at the newest end (the ball). If the Lab shows the head at the old end, publish reference/FireballV2TrailReversed.png instead",
+        "count": 2,
+        "FaceCamera": true,
+        "LightInfluence": 0,
+        "LightEmission": 0,
+        "main": {
+          "Lifetime": 0.22,
+          "widthStuds": 1.25,
+          "orbitRadiusStuds": 0.9,
+          "breathe": 0.25,
+          "turnsPerSecond": 2.5,
+          "behindHeadStuds": 0.8,
+          "phaseDeg": 0
+        },
+        "second": {
+          "Lifetime": 0.16,
+          "widthStuds": 0.85,
+          "orbitRadiusStuds": 0.65,
+          "breathe": 0.25,
+          "turnsPerSecond": 2.5,
+          "behindHeadStuds": 0.7,
+          "phaseDeg": 160
+        },
+        "orbit": "the two attachments of each Trail turn around the flight axis at turnsPerSecond (2.5: about half a turn along a 0.22 s ribbon, so the S shows; at 1 turn per second the ribbons came out almost straight, like a laser), the radius breathing by +-breathe at 1.7 Hz so the S is not regular; width = distance between the two attachments of the Trail",
+        "WidthScale": [
+          [
+            0,
+            0.8
+          ],
+          [
+            0.15,
+            1.0
+          ],
+          [
+            1,
+            0.3
+          ]
+        ],
+        "Color": [
+          [
+            0,
+            [
+              1,
+              1,
+              1
+            ]
+          ],
+          [
+            0.6,
+            [
+              1,
+              0.8,
+              0.68
+            ]
+          ],
+          [
+            1,
+            [
+              0.62,
+              0.34,
+              0.3
+            ]
+          ]
+        ],
+        "Transparency": [
+          [
+            0,
+            0
+          ],
+          [
+            0.55,
+            0.12
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "atImpact": "set Enabled = false and let the ribbon fade over its lifetime (do not destroy it at once)"
+      }
+    },
+    "FireballV2Fragment": {
+      "file": "FireballV2Fragment.png",
+      "size": [
+        256,
+        256
+      ],
+      "grid": [
+        2,
+        2
+      ],
+      "cell": 128,
+      "particle": {
+        "FlipbookLayout": "Grid2x2",
+        "FlipbookMode": "Loop",
+        "FlipbookFramerate": 12,
+        "Lifetime": [
+          0.25,
+          0.45
+        ],
+        "Size": [
+          [
+            0,
+            0.55
+          ],
+          [
+            1,
+            0.15
+          ]
+        ],
+        "Speed": [
+          1.5,
+          4
+        ],
+        "Drag": 3,
+        "Acceleration": [
+          0,
+          0,
+          1
+        ],
+        "Rate": 18,
+        "Color": [
+          [
+            0,
+            [
+              1,
+              1,
+              1
+            ]
+          ],
+          [
+            1,
+            [
+              1,
+              0.35,
+              0.2
+            ]
+          ]
+        ],
+        "VelocityInheritance": 0,
+        "LightInfluence": 0,
+        "emitFrom": "1.3 studs behind the head (the torn tips): the bits stay where they tore off"
+      }
+    }
+  }
+}

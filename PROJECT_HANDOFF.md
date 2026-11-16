@@ -1,6 +1,6 @@
 # Make Your Enemy! — Handoff
 
-Atualizado em 2026-11-14. Jogo Roblox em Luau, sincronizado por Rojo.
+Atualizado em 2026-11-16. Jogo Roblox em Luau, sincronizado por Rojo.
 Regras de trabalho: `CLAUDE.md`. Como o código funciona: `docs/ARCHITECTURE.md`. Estado por parte: `docs/DEV_STATUS.md`. Ferramentas: `docs/TOOLKIT.md`.
 
 **Aviso principal:** quem escreve este código não tem acesso ao Roblox Studio. O que existe daqui é: testes automáticos da lógica do servidor num Roblox falso (`tests/`), scanner estático e `rojo build`. O que foi visto funcionando no Studio é só o que o usuário relatou (`docs/DEV_STATUS.md`). O estado do place (Workspace, ServerStorage) não é visível daqui.
@@ -70,6 +70,45 @@ Casos extremos da arena ainda não validados um a um (o fluxo principal já foi)
 4. Todos mortos: derrota em cerca de 3 s, sem drops. Todos saem sem morrer: boss some após 30 s.
 5. Invocador sai durante a criação do boss: arena livre de novo em cerca de 35 s.
 
+Fireball V1 (servidor passa no harness; nada do cliente rodou; assets vistos só em renders). Guia e importação: `docs/ART_PIPELINE.md`. Nenhum remote novo.
+- F1. Sem importar nada: na janela Skills a Fireball aparece como "Fire · Common · Unlocked" e "How to get: Starter skill", em perfil novo e em perfil antigo. Equipar no Z e apertar Z fora de luta: o personagem vira para a mira, a carga cresce na mão por cerca de 0,45 s, a esfera voa e explode numa parede ou árvore; mirando para o vazio ela apaga sem explodir a 70 studs. Cooldown de 6 s na barra.
+- F2. Em luta: acertar o boss mostra "-40" e depois seis "-4" em 3 s, com chamas pequenas no boss que enfraquecem e somem; o boss e os avisos de ataque continuam legíveis. Errar não causa dano; explodir numa superfície colada ao boss causa.
+- F3. Animação: colar `tools/animations/BuildFireballCast.lua` na Command Bar (modo Edit) e dar Play: o arremesso toca (avatar R15), a esfera sai da mão no instante do arremesso, e dá para lançar correndo sem as pernas travarem. Comparar com `assets/Fireball/reference/animation_strip.png`.
+- F4. Assets: importar as 7 texturas e as 3 meshes e preencher `Config/VfxAssets` (`docs/ART_PIPELINE.md` seção 6). Comparar com `assets/Fireball/reference/stage_*.png`: chamas com a ponta para trás no projétil e para fora na explosão, anel deitado na superfície atingida, nada virando mancha branca.
+- F5. Dois jogadores lançando ao mesmo tempo: cada um vê as duas esferas e as duas explosões. Morrer durante a carga cancela o arremesso. Depois da luta, `Workspace.Runtime.Effects` (cliente) fica vazio e não sobra partícula na mão nem no boss. Com gráficos em nível 1 a 3, menos partículas e sem luzes.
+
+MYE VFX Lab V1: aprovado no Studio em 2026-11-16 (`docs/VFX_LAB.md`). Falta confirmar só a correção do F7:
+- L7. Com uma caixa de texto focada (clicar no relatório) e depois com a interface oculta: F7 alterna esconder/mostrar; oculta, só o botão "Show UI (F7)" fica no canto (clicável) e ele some durante a captura (F6); ao reexibir, seleção, configurações e relatório estão como antes; Return & exit devolve a HUD do jogo.
+
+Integração ArtPipeline × VFX Lab (branch `integration`, worktree `MakeYourEnemy-Integration`; harness 284 testes; nada visto no Studio). `rojo serve` **nessa** worktree e reiniciá-lo (módulos novos; nenhum remote novo). Lab na visão Client (`docs/VFX_LAB.md`).
+- V1. Jogo normal: Fireball no Z igual a antes (F1/F2): carga, voo, explosão, queimadura; nenhum aviso `VFX_LOOK_*` no Output; luta normal (acerto, Energy Blast, telegraph) sem diferença.
+- V2. Lab: `list()` mostra `Fireball/v1` com "v1 [active, approved]"; `play("Fireball/v1")` com `distance = 20`: carga na mão, esfera, explosão no alvo e queimadura; `report()` sem `EFFECT_LEFTOVER` nem `EFFECT_LEFTOVER_ATTACHED`, com `ASSET_KEY_EMPTY` listando as 7 chaves (esperado: nada publicado).
+- V3. `stop()` (F8) no meio da queimadura: chamas somem do alvo na hora; `set({ scenario = "Closed", targetMode = "None" })` + `play`: a esfera explode na parede (Surface) em vez de apagar.
+- V4. A/B: `compare("Fireball/v1", "Fireball/v1", "simultaneous")` mostra duas esferas lado a lado (±6 studs) sem carga na mão; quando a v2 existir, o mesmo com `Fireball/v2` (rótulo `[experimental]`).
+- V5. Impostor (técnico, assets provisórios): importar `tools/vfxlab/impostor_probe/out/PROBE_flight_atlas5_128.png` num place de teste e seguir o README da pasta (linha certa por câmera, âncora, giro, troca só com o desenho, sem quadro em branco, oclusão, limpeza). Repetir com as folhas de 256 px (`"7"` e `"5x256"`); opcionalmente com as folhas reais da C2 (`assets/Fireball/v2/publish/FireballV2Flight*.png`), ainda como teste técnico.
+- V6. Custo: `impostorProbe` + `preset(20)` + `loop()` 30 s, depois `preset(50)`: `report()` sem sobras, `impostor (measured)` com `still active 0`; anotar ms/frame, p95 e memória.
+
+Fireball V2 (mesma worktree; `docs/VFX_LAB.md` seção 11). **Direção artística aprovada pelo dono no Studio em 2026-11-16**; 18 ids publicados em `Config/VfxAssets`; **V2 ativa na `integration`** (`234af73`), V1 aprovada para comparação e reversão. **Validação técnica aprovada para a configuração padrão** (R0–R4, R7, R8; resultados e limitações em `docs/art-production/fireball/V2_STUDIO_RECORD.md` seção 4). R6 (qualidade Low) aprovado; Z1–Z9 aprovados pelo dono (combate normal, `DevMode` desligado). Integração na `main` em `docs/VFX_LAB_INTEGRATION.md` 11.10. Produção paralela seguinte (Lightning × Water): `docs/WORKFLOW.md` seção 8. Os itens abaixo detalham o que olhar; os que não foram vistos continuam valendo.
+- W1–W2. Feitos: sem textura nada é desenhado (harness); publicação e ids aplicados.
+- Z. **Feito e aprovado pelo dono (2026-11-16).** **V2 no combate normal com `DevMode` desligado** (depois da ativação; worktree `integration`). Preparar: parar outro `rojo serve` e rodar `D:\rojo\rojo.exe serve` em `MakeYourEnemy-Integration`; conectar o plugin; em `src/shared/Config/GameConfig.luau` trocar só `DevMode = true` por `false` e salvar (**não commitar**); no Explorer conferir `ReplicatedStorage.Shared.Config.VfxLooks` com `active = "v2"` e `GameConfig` com `DevMode = false`.
+  - Z1. Play (sem o lab): Output sem `VFX_LOOK_UNAPPROVED`, `VFX_LOOK_MISSING` nem `VFX_LOOK_NOT_READY`. Energy Blast não aparece (esperado sem DevMode).
+  - Z2. Skills: Fireball no Z. Fora de luta: carga na palma (~0,45 s), resíduo na mão quando a bola sai, voo com as duas fitas em hélice e fragmentos, explosão V2 numa parede ou árvore; mirando para o vazio, some a 70 studs sem explosão. Cooldown de 6 s.
+  - Z3. Luta (Boss Gate): acerto mostra "-40" e seis "-4" em 3 s; fogo preso no ponto atingido, encolhendo, e o fim curto quando a queimadura acaba; telegraph e boss legíveis. Errar não causa dano.
+  - Z4. Câmera de jogo girando em volta durante o voo: troca de ângulo sem quadro em branco nem sprite cortado.
+  - Z5. Morrer durante a carga: nada fica na mão (sem resíduo).
+  - Z6. Depois da luta: `Workspace.Runtime.Effects` (visão Client) vazio; buscar `FireballV2` no Explorer: nada no personagem nem no boss.
+  - Z7. Gráficos manuais 1–3: sem luzes nem fragmentos; voltar ao automático.
+  - Z8. Opcional: Test → 2 clientes, os dois lançando ao mesmo tempo; cada um vê as duas esferas e as duas explosões.
+  - Z9. Lab (`tools/vfxlab/MYEVfxLab.lua`, visão Client): `list()` mostra `Fireball/v2 [active, approved]` e `Fireball/v1 [approved]`; `compare("Fireball/v1", "Fireball/v2", "simultaneous")` funciona; `stopLab()`.
+  - Ao terminar: voltar `DevMode = true` e conferir `git status` limpo na worktree `integration`. Reverter a V2 a qualquer momento: `active = "v1"` nas duas linhas de `Config/VfxLooks`.
+- W3. `play("Fireball/v2")` com `camera = "Gameplay"`, `"Side"`, `"Front"`: carga na palma (acelera), resíduo na liberação, lançamento e voo, fitas em S, fragmentos ficando para trás, explosão de frente para quem lança, fogo preso no alvo encolhendo e o fim (cerca de 0,4 s) quando a queimadura acaba. Sem quadro em branco ao trocar de linha.
+- W4. A/B: `compare("Fireball/v1", "Fireball/v2", "simultaneous")` e `"sequential"`; de dia e de noite (`lighting`).
+- W5. Linhas e histerese: `camera = "Free"` girando devagar; `lookOptions("Fireball/v2", { rows = "7" })`; `{ compact = true }`; `{ hysteresis = 2 }` e `{ hysteresis = 12 }`; voltar com `lookOptions("Fireball/v2", nil)`.
+- W6. Impactos: alvo (Hit); `set({ scenario = "Closed", targetMode = "None" })` (parede); câmera dos dois lados da parede: a imagem espelha (anotar se o lado está certo); `set({ targetMode = "None", pitch = 20 })` (chão: vista frontal em pé, limitação conhecida).
+- W7. Oclusão e ordem: sala fechada com alvo, o sprite some atrás do alvo e das paredes; comparar `{ alwaysOnTop = true }`; isolar `{ trails = false }`, `{ fragments = false }` e ver de lado se a fita passa por cima ou por baixo da bola; conferir a ponta nova da fita na bola (senão, `FireballV2TrailReversed.png`).
+- W8. Estresse e limpeza: `preset(20)` + `loop()` 30 s, `stop()`, `report()` sem `EFFECT_LEFTOVER*`, `impostor (measured)` com `still active 0`; depois `preset(50)`. `stop()` (F8) no meio da queimadura limpa o alvo na hora.
+- W9. Qualidade Low (gráficos 1–3): voo pelo atlas compacto, sem fragmentos nem luzes.
+
 Owner Administration V1 (servidor passa no harness; o painel nunca rodou). `OwnerUserId` já preenchido em `src/server/Admin/AdminConfig.luau`. Reiniciar o `rojo serve` antes (remote novo `AdminRequest`).
 - A1. Com o seu UserId configurado, F4 abre o Owner Panel; com `OwnerUserId = 0` (ou num segundo jogador de teste) F4 não faz nada. Conferir que o F4 não é capturado pelo Studio durante o Play.
 - A2. Aba Progression: "Set level" 60 muda o painel de nível e libera os slots C e V na janela Skills; "Set level" 1 volta a bloqueá-los.
@@ -127,8 +166,8 @@ Servidores VIP usam o recurso nativo do Roblox (nenhuma lógica própria).
 
 ## 10. Próximas prioridades recomendadas
 
-1. Rodar no Studio os testes do Owner Panel (seção 8, A1 a A5), do Notification System V1 (N1 a N3), os que faltam do Quest System V1 (Q4, Q5), do Skill System V1 (S1 a S5) e da Progression V1 (P1 a P5). O painel ajuda nos demais: nível, moedas, missões e arena podem ser ajustados por ele.
+1. Fireball V2: arte e validação técnica aprovadas (configuração padrão). V2 ativa na `integration` e aprovada no combate normal (Z1–Z9); falta só, com autorização, o merge (`docs/VFX_LAB_INTEGRATION.md` 11.10); depois, sincronizar `gameplay` e `content` para Lightning × Water (`docs/WORKFLOW.md` seção 8). Rodar no Studio os testes da Fireball (seção 8, F1 a F5); depois os do Owner Panel (A1 a A5), do Notification System V1 (N1 a N3), os que faltam do Quest System V1 (Q4, Q5), do Skill System V1 (S1 a S5) e da Progression V1 (P1 a P5). O painel ajuda nos demais: nível, moedas, missões e arena podem ser ajustados por ele.
 2. Validar a persistência nova com DataStore real e dois servidores (`docs/PERSISTENCE.md` seção 6) antes de construir a progressão sobre ela.
-3. Definir o conteúdo: as sete skills básicas iniciais e o catálogo oficial de skills (elemento, raridade, dano, cooldown, bônus), as missões oficiais e os objetos do mapa que elas usam. Os sistemas (coleção, slots, loadout, missões, objetos interativos) estão prontos para recebê-lo; como cadastrar em `docs/ARCHITECTURE.md` seções 9 e 12.
+3. Produzir as outras cinco skills iniciais no padrão da Fireball (`docs/ART_PIPELINE.md`; definições em `docs/GAME_DESIGN.md`) e as referências Frozen Tide e Abyssal Gaze. Definir o resto do conteúdo: o catálogo oficial de skills (elemento, raridade, dano, cooldown, bônus), as missões oficiais e os objetos do mapa que elas usam. Os sistemas (coleção, slots, loadout, missões, objetos interativos) estão prontos para recebê-lo; como cadastrar em `docs/ARCHITECTURE.md` seções 9 e 12.
 4. Demais achados abertos (MYE-003, MYE-006 e os baixos), conforme autorização.
 5. Tutorial solo. Interface definitiva.
