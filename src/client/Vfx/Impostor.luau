@@ -9,8 +9,11 @@
 --       Attachment (a hand). nil (+ the missing texture keys) when a sheet is not
 --       published: the look then draws its fallback. Ends with the scope, the
 --       holder, or :destroy().
---   impostor:finish()          plays the `outro` clip (if any), then removes itself
+--   impostor:finish()          plays the `outro` clip (if any), then removes itself. A scope
+--                              that fades calls it (:fade); a scope destroyed removes at once
 --   impostor:setScale(scale)   resizes (1 = spec.size), e.g. a burn shrinking over time
+--   impostor:own(instance)     removed together with the impostor (a holder that must
+--                              outlive a fading scope until the outro ends)
 --   Impostor.stats() / Impostor.resetStats()     counters for the VFX Lab report
 --   Impostor.check(spec) -> reason?              validation (nil = usable)
 --   Impostor.missing(spec) -> { key }            sheets without a published id
@@ -464,6 +467,19 @@ function Controller:finish()
 	self:update(0)
 end
 
+-- Graceful end requested by a fading Scope: the outro, if any.
+function Controller:fade()
+	self:finish()
+end
+
+function Controller:own(instance: Instance)
+	if self.destroyed then
+		instance:Destroy()
+	else
+		table.insert(self.owned, instance)
+	end
+end
+
 function Controller:setScale(scale: number)
 	if self.destroyed or type(scale) ~= "number" or scale <= 0 then
 		return
@@ -483,6 +499,10 @@ function Controller:destroy()
 	stats.destroyed += 1
 	self.watch:Disconnect()
 	self.gui:Destroy()
+	for _, instance in self.owned do
+		instance:Destroy()
+	end
+	table.clear(self.owned)
 	if activeCount == 0 and loop then
 		loop:Disconnect()
 		loop = nil
@@ -573,6 +593,7 @@ function Impostor.attach(holder: BasePart | Attachment, spec: any, scope: any?):
 		drawing = nil,
 		row = nil,
 		sheet = nil,
+		owned = {},
 		destroyed = false,
 	}, Controller)
 	controller.watch = holder.Destroying:Connect(function()
@@ -586,9 +607,7 @@ function Impostor.attach(holder: BasePart | Attachment, spec: any, scope: any?):
 		loop = RunService.RenderStepped:Connect(step)
 	end
 	if scope then
-		scope:add(function()
-			controller:destroy()
-		end)
+		scope:add(controller) -- destroy() with the scope; fade() plays the outro first
 	end
 	controller:update(0) -- the first drawing is set now: never a blank frame
 	return controller, nil

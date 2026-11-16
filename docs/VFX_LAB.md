@@ -56,6 +56,7 @@ Integração com o ArtPipeline e conflitos de merge: `docs/VFX_LAB_INTEGRATION.m
 | `capture("Projectile")` | captura padronizada (seção 6) |
 | `compare("A", "B", "sequential" \| "simultaneous")` | comparação entre versões (seção 6) |
 | `ui(false)` / `ui(true)` | esconde / mostra a interface |
+| `lookOptions("Fireball/v2", { rows = "7" })` | muda as opções que uma versão de look oferece (seção 11); `nil` volta ao padrão; `stopLab` também |
 | `impostorProbe("5" \| "7", { ids }, overrides?)` | registra o efeito provisório `LabImpostorProbe` (seção 10) e o seleciona |
 | `stopLab()` | encerra e restaura tudo |
 
@@ -65,6 +66,7 @@ Integração com o ArtPipeline e conflitos de merge: `docs/VFX_LAB_INTEGRATION.m
 |---|---|---|
 | `distance` | 1–120 studs | do lançador ao alvo |
 | `angle` | −180–180 graus | direção do disparo em relação ao "para frente" do palco |
+| `pitch` | 0–60 graus | inclina o disparo para baixo (o alvo fica no chão); 15–30 = impacto no piso (normal para cima) |
 | `targetMode` | `Static`, `Moving`, `None` | alvo estático, oscilando lateralmente (`targetSpeed`, amplitude 8), ou nenhum |
 | `scenario` | `Open`, `Closed` | piso aberto com horizonte de névoa / sala fechada 120×34×120 |
 | `background` | `Neutral`, `Light`, `Dark` | cor das paredes, do piso e da névoa |
@@ -113,6 +115,7 @@ atribui nota artística: as métricas dizem custo e limpeza, não beleza.
 | `EFFECT_LEFTOVER_ATTACHED` | efeito ainda no personagem ou no alvo (carga na mão, queimadura) 1 s depois do fim declarado; a linha de base é tirada no início de cada run |
 | `ASSET_KEY_EMPTY` | a versão de look tocada usa chaves de `Config/VfxAssets.Textures` ainda vazias (lista as chaves): não é avaliação de arte |
 | `BUILT_IN_PARTICLE_TEXTURE` | `ParticleEmitter` com uma partícula nativa do Roblox (`rbxasset://textures/particles/*`): o fallback do kit para textura não publicada |
+| `LOOK_NOT_READY` | versão de look sem substitutos (`strictTextures`, Fireball V2) com textura obrigatória vazia: as etapas que dependem dela **não foram desenhadas**; não está pronta para avaliação artística |
 | `IMPOSTOR_TEXTURE_MISSING` | um impostor não foi desenhado porque uma folha não tem id publicado (o log `VFX_IMPOSTOR_MISSING` diz qual) |
 | `PERF_DEGRADATION` | p95 do frame time cresceu mais de 30 % e mais de 2 ms entre a 1ª run e a atual (heurística; os valores vão no aviso) |
 
@@ -241,3 +244,60 @@ _G.MYEVfxLab.set({ camera = "Side", targetMode = "None" }); _G.MYEVfxLab.play();
 O relatório traz, por run, a linha `impostor (measured)`: criados, destruídos, ativos, pico, não desenhados, desenhos,
 trocas de linha e ms de atualização por frame; e `billboards peak`. As folhas reais da sessão de arte
 (`fire4_flight_a<ângulo>.png`, `fire4_flight_atlas.png`) entram do mesmo jeito, ainda como teste técnico.
+
+## 11. Fireball V2 (experimental, iteração C2)
+
+`Looks/Fireball/v2.luau` + `Looks/Burn/v2.luau`, a partir do contrato do Desktop
+(`docs/art-production/fireball/V2_ASSET_CONTRACT.md`, `assets/Fireball/v2/publish/manifest.json`). A V1 continua
+ativa e aprovada (`Config/VfxLooks`); a V2 aparece no lab como `Fireball/v2 [experimental]` e no jogo só com
+`GameConfig.DevMode` e `active = "v2"`. Dano, cooldown, `castTime`, hitbox, animação e servidor não mudaram.
+
+**Sem substitutos.** Enquanto uma textura obrigatória estiver vazia em `Config/VfxAssets`, a etapa que depende dela
+não é desenhada, o Output mostra `VFX_LOOK_NOT_READY` (uma vez por etapa) e o lab acusa `LOOK_NOT_READY` e
+"readiness: NOT READY" no relatório. Luzes não usam textura e aparecem mesmo assim.
+
+| Texturas | Chaves |
+|---|---|
+| Obrigatórias (13: padrão de 5 linhas e todas as etapas) | `FireballV2FlightA0/A45/A90/A135/A180`, `Hand`, `ImpactA0/A45/A90`, `Trail`, `Fragment`, `BurnLoop`, `BurnLick` |
+| Opcionais (5) | `FireballV2FlightA15/A32/A55/A165` (opção `rows = "7"`), `FireballV2FlightAtlas5` (qualidade Low e opção `compact`) |
+
+**Publicar e configurar (uma vez):**
+1. Publicar as 18 imagens de `assets/Fireball/v2/publish/` pelo criador do jogo (Asset Manager → Bulk Import, ou
+   Creator Hub). Só as opcionais podem esperar. `publish/reference/FireballV2TrailReversed.png` só se a fita aparecer
+   invertida.
+2. Copiar cada id para `tools/vfx/ids/FireballV2.txt` (uma linha `Chave=número` por imagem; linha vazia é ignorada).
+3. `python -I -X utf8 tools/vfx/check_assets.py --set-file tools/vfx/ids/FireballV2.txt`
+4. `python -I -X utf8 tools/vfx/check_assets.py --look Fireball/v2 Burn/v2` → "ready" nas duas (código de saída 0).
+5. `.tools\lune\lune.exe run tools/dev/check`, reiniciar o `rojo serve` da worktree e, no Studio, colar
+   `tools/vfx/ReportVfxAssets.lua` (confirma que os ids carregam).
+
+**No lab (visão Client):**
+
+| Para | Comando |
+|---|---|
+| Comparar V1 × V2 | `compare("Fireball/v1", "Fireball/v2", "sequential")` ou `"simultaneous"` |
+| 5 ou 7 linhas | `lookOptions("Fireball/v2", { rows = "7" })` (padrão `"5"`) |
+| Atlas compacto | `lookOptions("Fireball/v2", { compact = true })` (é o que a qualidade Low usa sempre) |
+| Histerese | `lookOptions("Fireball/v2", { hysteresis = 4 })`; `false` = a do contrato (8° com 5 linhas, 6° com 7) |
+| Câmeras | `set({ camera = "Front" \| "Side" \| "Gameplay" \| "Free" })` |
+| Impacto em parede | `set({ scenario = "Closed", targetMode = "None" })` (parede ao fundo) ou o alvo (`targetMode = "Static"`, normal = −direção) |
+| Impacto no chão | `set({ targetMode = "None", pitch = 20 })` |
+| Oclusão | `scenario = "Closed"` com alvo; comparar com `lookOptions("Fireball/v2", { alwaysOnTop = true })` |
+| Ordem de desenho sprite × partículas × `Trail`s | isolar camadas: `lookOptions("Fireball/v2", { trails = false })`, `{ fragments = false }`, `{ lights = false }`, `{ licks = false }`; ver de `Side` e `Gameplay` |
+| Estresse e limpeza | `preset(20)` + `loop()` 30 s, `stop()`, `report()`; depois `preset(50)` |
+
+**Limitação do impacto no chão:** as três vistas do impacto foram desenhadas para uma superfície mais ou menos
+vertical (a face do boss). Num piso (normal para cima) a vista é sempre a frontal (`ImpactA0`), em pé, centrada a
+2,13 studs acima do contato. Um impacto de chão correto precisa de outro jogo de vistas da sessão de arte; nada foi
+inventado aqui.
+
+**Interpretações técnicas do contrato** (ponto a conferir no Studio, não decisão artística):
+- `Acceleration (0, 0, 1)` dos fragmentos vem de um mock-up com z para cima: no Roblox é `(0, 1, 0)`. Direção dos
+  fragmentos: qualquer (`SpreadAngle 180`), como no mock-up.
+- Os dois anexos de cada `Trail` ficam separados na direção radial da órbita (com `FaceCamera`, a largura é a distância).
+- Partícula não tem âncora: as línguas sobem `(0,79 − 0,5) × 3` studs para a base cair onde o mock-up a pôs.
+- A queimadura começa 3 quadros depois do impacto (linha do tempo do contrato; o servidor manda os dois juntos) e
+  usa o ponto do impacto da V2; sem ele (status de outra origem), o centro do alvo.
+- Tremor da luz da queima e o fim dela: fórmula do mock-up (`scene_c.py`), já que o contrato só diz "tremor lento".
+- Luzes e fragmentos seguem a regra de qualidade do kit: luzes a partir de Medium; Low também tira os fragmentos
+  (`ITERATION_C.md`).

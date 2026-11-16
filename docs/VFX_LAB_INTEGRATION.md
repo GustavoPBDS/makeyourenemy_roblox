@@ -268,13 +268,16 @@ são a análise original (escrita contra `940f691`); esta seção é o estado re
 |---|---|---|
 | `main` | `3752c50` | Initial commit (ancestral comum) |
 | `gameplay` | `3bb51d6` | "Docs for fire iteration C" — tudo até a iteração C (13 commits, `a960610` … `3bb51d6`) |
-| `gameplay` | **`6bc0d7f`** | "Fireball V2 art (iteration C2)…": só `assets/` e geradores (folhas de publicação + `manifest.json`); commitado durante este trabalho e integrado no fim (merge `8a8c371`, sem conflito). **Base atual da `gameplay` = `6bc0d7f`.** Mudanças não commitadas da `gameplay` não entraram |
+| `gameplay` | `6bc0d7f` | "Fireball V2 art (iteration C2)…": só `assets/` e geradores (folhas de publicação + `manifest.json`); integrado pelo merge `8a8c371`, sem conflito |
+| `gameplay` | `c700d55`, **`ebcb147`** | prévias C2 (MP4/PNG) e docs: `V2_ASSET_CONTRACT.md`, `ITERATION_C2.md`, métodos (`IMPOSTOR`, `TRAILS`, `COMPOSITION`, `MASSES_AND_SILHOUETTES`). Integrados pelo merge `59791a5`: um conflito em `WORK_IN_PROGRESS.md` (ficou a linha nova da `gameplay`). **Base atual da `gameplay` = `ebcb147`.** Mudanças não commitadas da `gameplay` não entraram |
 | `content` | **`ecd7a44`** | "Integration doc: proposed versioning architecture" (6 commits) |
 | `integration` | `c64d57b` | merge da `gameplay` (sem conflito) |
 | `integration` | `5f290e5` | merge da `content`: 6 conflitos, todos de documentação, resolvidos juntando as duas versões (`CLAUDE.md`, `PROJECT_HANDOFF.md`, `ARCHITECTURE`, `DEV_STATUS`, `TOOLKIT`, `WORK_IN_PROGRESS`); `Combat.client` fundiu sozinho. 244 testes |
 | `integration` | `ac55cea` … `ad22e00` | versionamento, adaptador, impostor, lab, docs |
 | `integration` | `8a8c371` | merge da `gameplay@6bc0d7f` (C2) |
-| `integration` | seguintes | impostor estendido para o `manifest.json` da C2, presets e folhas de teste no layout C2, docs |
+| `integration` | `a1c6fc4` | impostor estendido para o `manifest.json` da C2, presets e folhas de teste no layout C2, docs |
+| `integration` | `59791a5` | merge da `gameplay@ebcb147` (contrato V2) |
+| `integration` | seguintes | Fireball V2 experimental (11.9) |
 
 **Para trazer commits novos do Desktop**: na worktree `integration`, `git merge gameplay` (nunca rebase). Pontos que
 vão conflitar ou exigir atenção:
@@ -391,7 +394,8 @@ manifest e já possível com o kit atual.
 - Harness: `env.tick` dispara `RenderStepped` antes de `Heartbeat`; `typeof` de conexão falsa =
   `RBXScriptConnection` (o `Scope` agora as desconecta no teste); `ParticleEmitter:Emit`, `TimeScale`, `Lifetime`,
   `Trail.Lifetime`, `BasePart.Transparency`, `Attachment.WorldPosition/WorldCFrame`.
-- Testes novos: `VfxLooks.spec` (7), `Impostor.spec` (14), `Vfx.spec` +6, `VfxLab.spec` +4 — **275 testes**.
+- Testes novos: `VfxLooks.spec` (7), `Impostor.spec` (14), `Vfx.spec` +6, `VfxLab.spec` +4 — 275 testes; com a
+  Fireball V2 (11.9), **284 testes**.
   Fixture de versão experimental: `tests/fixtures/LookVersionProbe.luau` (não é arte, nunca vai ao jogo).
 
 ### 11.7 Asset provisório do impostor (validação técnica, não artística)
@@ -405,11 +409,30 @@ presets. Uso e roteiro no README da pasta e em
 
 ### 11.8 O que segue pendente
 
-- Tudo do lado artístico (Desktop): `Fireball/v2.luau`, folhas reais, publicação, `check_assets.py` lendo
-  `look.textures` por versão (proposta 10.5; o lab e o `VfxLooks.spec` já cobrem o essencial).
-- Teste manual no Studio (roteiro V1–V6 em `PROJECT_HANDOFF.md` seção 8).
+- Publicação das 18 imagens da C2 (dono) e avaliação artística da V2 no Studio.
+- Teste manual no Studio (roteiro V1–V6 e W1–W9 em `PROJECT_HANDOFF.md` seção 8).
 - Integração na `main`: só com autorização do dono, a partir desta branch (`git merge --no-ff integration` na pasta
-  original), depois de V1–V6.
+  original), depois dos testes no Studio.
+
+### 11.9 Fireball V2 experimental (contrato `docs/art-production/fireball/V2_ASSET_CONTRACT.md`)
+
+| Peça | Onde | Contrato |
+|---|---|---|
+| Look | `src/client/Vfx/Looks/Fireball/v2.luau` | carga e resíduo (`FireballV2Hand`), voo por impostor (5 ou 7 linhas; `Atlas5` na qualidade Low), duas `Trail`s em hélice, fragmentos, impacto pela superfície, luzes; `textures` (11 obrigatórias), `optionalTextures` (5), `strictTextures = true`, `settle` 1,4; `options` + `setOptions` para o lab; `flightSpec()` / `impactSpec()` |
+| Queimadura | `src/client/Vfx/Looks/Burn/v2.luau` | fogo preso (impostor com clipe final no fade), línguas (partícula OneShot), luz; começa 3 quadros depois do impacto, no ponto que `Fireball/v2` marcou (`Burn.markHit`) |
+| Chaves | `Config/VfxAssets.Textures` | as 18 da lista do contrato, `""` até publicar |
+| Sem substitutos | `Library.missing(keys)` | etapa com textura obrigatória vazia não é desenhada; `VFX_LOOK_NOT_READY` (warn, uma vez por etapa); lab: `LOOK_NOT_READY` |
+| Resíduo na mão | `SkillEffects`: `look.release(palm, scope) -> seconds?` | chamado só quando o projétil sai da mão (nunca no `SkillCancel`); o `Scope` do resíduo dura os segundos devolvidos; `SkillEffects.clear` o remove |
+| Fim gracioso | `Scope:add(objeto)` | objetos com `:destroy()` e opcionalmente `:fade()`; o `Impostor` entra assim (o fade toca o `outro`) e `impostor:own(instance)` mantém o holder vivo até o clipe acabar |
+| Partícula OneShot | `Particles.emitter` | flipbook `OneShot` começa sempre na 1ª célula (`FlipbookStartRandom = false`) |
+| Lab | `tools/vfxlab/MYEVfxLab.lua` | `lookOptions(key, options?)` (reset no `stopLab`), `set({ pitch = 0..60 })` para impacto no chão, obrigatórias × opcionais no relatório (inclui a `Burn` da mesma versão), `LOOK_NOT_READY` |
+| Assets | `tools/vfx/check_assets.py` | relatório por versão (obrigatórias/opcionais, READY / NOT READY), `--look Fireball/v2 Burn/v2` (código 1 se não pronta), `--set-file tools/vfx/ids/FireballV2.txt` (os 18 ids de uma vez) |
+| Testes | `tests/specs/FireballV2.spec.luau` (7), `VfxLab.spec` +2, `VfxLooks.spec` (listas literais e opcionais) | fixture de versão experimental passou a `v9` |
+
+Interpretações técnicas e limitação do impacto no chão: `docs/VFX_LAB.md` seção 11. Nenhum dano, cooldown,
+`castTime`, hitbox, animação, remote ou servidor mudou; `Config/VfxLooks` continua com `v1` ativa e aprovada.
+`tools/dev/scan`: o ramo `WaitForChild("X")` passou a ignorar um módulo com o mesmo nome do arquivo (como o outro
+ramo já fazia), porque `Looks/Fireball/v2` requer `Looks/Burn/v2` e o scanner indexa por nome.
 
 ## 9. Limitações desta análise
 

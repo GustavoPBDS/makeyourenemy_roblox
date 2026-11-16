@@ -11,8 +11,10 @@
 --
 -- What each skill looks like is a module in Vfx/Looks named after the ability id
 -- (or the status id) with any of: animation (name in Config/VfxAssets),
--- charge(palm, duration, scope), projectile(holder, scope) -> step?,
+-- charge(palm, duration, scope), release(palm, scope) -> seconds?, projectile(holder, scope) -> step?,
 -- impact(position, normal, outcome, radius), status(model, scope) -> update?.
+-- `release` (optional) runs when the projectile leaves the hand (never on a cancel):
+-- what it puts in `scope` stays at the hand for the seconds it returns (a residue).
 -- A look folder with versions (Looks/<id>/v1, v2, ...; LookVersions) shows the
 -- version Config/VfxLooks makes active.
 -- Sounds are looked up by the same id: Config/VfxAssets.Sounds[id].
@@ -149,27 +151,42 @@ function handlers.SkillProjectile(castId: number, abilityId: string, origin: Vec
 	local look, def = getLook(abilityId, lookVersion), Abilities[abilityId]
 	local cast = casts[castId]
 	local from: Vector3? = nil
+	local flight: { projectile: any?, residue: any? } = {}
 	if cast then
 		if cast.palm.Parent then
 			from = cast.palm.WorldPosition
+			if look and look.release then
+				local residue = Scope.new()
+				local seconds = look.release(cast.palm, residue)
+				if type(seconds) == "number" and seconds > 0 then
+					residue:after(seconds, function()
+						residue:destroy()
+					end)
+					flight.residue = residue
+				else
+					residue:destroy()
+				end
+			end
 		end
 		cast.scope:fade() -- the charge leaves the hand
 	end
 	casts[castId] = nil
-	if not look or not look.projectile or not def or not Quality.visible(origin) then
-		return
-	end
-	if from and (from - origin).Magnitude > MAX_HAND_OFFSET then
-		from = nil
-	end
-	local flight = { projectile = ProjectileVisual.launch({ origin = origin, direction = direction, speed = def.speed, range = def.range, from = from, build = look.projectile }) }
-	casts[castId] = flight
-	Cues.sound(abilityId, "Launch", from or origin)
-	task.delay(def.range / def.speed + Rules.ImpactGrace + 0.1, function() -- the visual ends by itself; forget it
-		if casts[castId] == flight then
-			casts[castId] = nil
+	if look and look.projectile and def and Quality.visible(origin) then
+		if from and (from - origin).Magnitude > MAX_HAND_OFFSET then
+			from = nil
 		end
-	end)
+		flight.projectile = ProjectileVisual.launch({ origin = origin, direction = direction, speed = def.speed, range = def.range, from = from, build = look.projectile })
+		Cues.sound(abilityId, "Launch", from or origin)
+	end
+	if flight.projectile or flight.residue then
+		casts[castId] = flight
+		local forgetAfter = (if def then def.range / def.speed else 0) + Rules.ImpactGrace + 0.1
+		task.delay(forgetAfter, function() -- the visual ends by itself; forget it
+			if casts[castId] == flight then
+				casts[castId] = nil
+			end
+		end)
+	end
 end
 
 function handlers.SkillImpact(castId: number, abilityId: string, position: Vector3, normal: Vector3, outcome: string, lookVersion: string?)
@@ -181,6 +198,10 @@ function handlers.SkillImpact(castId: number, abilityId: string, position: Vecto
 		end
 		if cast.projectile then
 			cast.projectile:finish(position)
+			cast.projectile = nil
+		end
+		if cast.residue and not cast.residue:isEnded() then
+			casts[castId] = cast -- a short flight: the hand residue is still playing (forgotten by its timer)
 		end
 	end
 	local look, def = getLook(abilityId, lookVersion), Abilities[abilityId]
@@ -219,6 +240,9 @@ function tools.clear(castId: number)
 	end
 	if cast.projectile then
 		cast.projectile:destroy()
+	end
+	if cast.residue then
+		cast.residue:destroy()
 	end
 end
 

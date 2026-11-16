@@ -19,6 +19,9 @@
 --        _G.MYEVfxLab.capture("Projectile")       standardised capture (countdown, phases, report)
 --        _G.MYEVfxLab.compare("A", "B", "sequential" | "simultaneous")
 --        _G.MYEVfxLab.ui(false)                   hide / show the interface (F7)
+--        _G.MYEVfxLab.lookOptions("Fireball/v2", { rows = "7" })   settings a look version offers
+--                                                 (Fireball/v2: rows, compact, hysteresis, trails, fragments,
+--                                                 lights, licks, alwaysOnTop; nil resets; docs/VFX_LAB.md)
 --        _G.MYEVfxLab.impostorProbe("5", { "rbxassetid://..." })   PROVISIONAL impostor test
 --                                                 (technical check only, never art: docs/VFX_LAB.md section 10)
 --        _G.MYEVfxLab.stopLab()                   remove everything the lab created, restore lighting and camera
@@ -113,6 +116,7 @@ end
 local S = {
 	distance = 20, -- studs from the caster to the target
 	angle = 0, -- degrees; 0 = stage forward, positive = to the right
+	pitch = 0, -- degrees the cast points down (0 = level; about 15-30 hits the floor: floor impacts)
 	targetMode = "Static", -- "Static" | "Moving" | "None"
 	targetSpeed = 6, -- studs/s of the moving target (side to side, amplitude 8)
 	scenario = "Open", -- "Open" | "Closed"
@@ -166,6 +170,7 @@ local L = {
 	run = nil, -- current measured run
 	history = {}, -- finished runs (for growth / degradation)
 	warnings = {}, -- [code] = { count, detail }
+	optionLooks = {}, -- looks whose options the lab changed (reset by stopLab)
 	lastReport = "",
 	ui = nil,
 	overlay = nil,
@@ -262,6 +267,13 @@ end
 
 local function direction()
 	return (CFrame.Angles(0, -math.rad(S.angle), 0) * FORWARD).Unit
+end
+
+-- Direction of a cast: the stage direction tilted down by `pitch` (the target stays on the floor).
+local function castDirection()
+	local flat = direction()
+	local tilt = math.rad(S.pitch or 0)
+	return (flat * math.cos(tilt) - Vector3.yAxis * math.sin(tilt)).Unit
 end
 
 local function targetPosition()
@@ -512,7 +524,7 @@ local function buildContext(entry, index, total, lateral)
 		timeScale = S.timeScale,
 		only = S.only,
 		origin = origin,
-		direction = dir,
+		direction = castDirection(),
 		anchor = (if target then target.root.Position else origin + dir * S.distance) + offset,
 		model = target and target.model,
 		root = characterRoot(),
@@ -540,6 +552,47 @@ local function lookOf(entry)
 	local variant = entry.def.variants and entry.variant and entry.def.variants[entry.variant]
 	local version = variant and variant.lookVersion
 	return if set and version then set.get(version) else nil
+end
+
+-- The status look (Looks/<status id>) of the same version, when the ability has a status
+-- and that version exists (Fireball/v2 -> Burn/v2), or nil.
+local function statusLookOf(entry)
+	local def = entry.ability and Abilities[entry.ability]
+	local set = def and def.status and lookSet(def.status.id)
+	local variant = entry.def.variants and entry.variant and entry.def.variants[entry.variant]
+	local version = variant and variant.lookVersion
+	return if set and version and table.find(set.versions, version) then set.get(version) else nil
+end
+
+-- Texture keys of a versioned entry and which are unpublished: required (what the default
+-- settings draw, the status look of the same version included) and optional (alternative
+-- settings). nil for entries that are not versioned looks.
+local function textureState(entry)
+	local look = lookOf(entry)
+	if not look or type(look.textures) ~= "table" or not VfxAssets or not VfxAssets.Textures then
+		return nil
+	end
+	local state = { required = {}, optional = {}, emptyRequired = {}, emptyOptional = {}, strict = look.strictTextures == true }
+	local function add(list, empty, keys)
+		for _, key in keys or {} do
+			if not table.find(list, key) then
+				table.insert(list, key)
+				local id = VfxAssets.Textures[key]
+				if type(id) ~= "string" or id == "" then
+					table.insert(empty, key)
+				end
+			end
+		end
+	end
+	add(state.required, state.emptyRequired, look.textures)
+	add(state.optional, state.emptyOptional, look.optionalTextures)
+	local status = statusLookOf(entry)
+	if status then
+		add(state.required, state.emptyRequired, status.textures)
+		add(state.optional, state.emptyOptional, status.optionalTextures)
+		state.strict = state.strict or status.strictTextures == true
+	end
+	return state
 end
 
 -- MEASUREMENT ---------------------------------------------------------------------
@@ -636,17 +689,13 @@ local function auditAssets(run)
 		end
 	end
 	-- Versioned looks: which Config/VfxAssets keys this version draws with, and which are empty.
-	local look = lookOf(run.entry)
-	if look and type(look.textures) == "table" and VfxAssets and VfxAssets.Textures then
-		local empty = {}
-		for _, key in look.textures do
-			local id = VfxAssets.Textures[key]
-			if type(id) ~= "string" or id == "" then
-				table.insert(empty, key)
-			end
-		end
-		if #empty > 0 then
-			warning("ASSET_KEY_EMPTY", string.format("%s uses %d unpublished Config/VfxAssets.Textures key(s): %s. Not an art evaluation until published (python -I -X utf8 tools/vfx/check_assets.py; tools/vfx/ReportVfxAssets.lua)", run.key, #empty, table.concat(empty, ", ")))
+	local textures = textureState(run.entry)
+	if textures and #textures.emptyRequired > 0 then
+		local empty = textures.emptyRequired
+		warning("ASSET_KEY_EMPTY", string.format("%s uses %d unpublished Config/VfxAssets.Textures key(s): %s. Not an art evaluation until published (python -I -X utf8 tools/vfx/check_assets.py; tools/vfx/ReportVfxAssets.lua)", run.key, #empty, table.concat(empty, ", ")))
+		if textures.strict then
+			-- Looks that refuse stand-ins (Fireball V2) skip the stages whose textures are missing.
+			warning("LOOK_NOT_READY", string.format("%s is NOT READY for an art review: %d required texture(s) unpublished (%s); the stages that need them were not drawn (no stand-ins)", run.key, #empty, table.concat(empty, ", ")))
 		end
 	end
 	for _, id in run.entry.def.assets or {} do
@@ -736,7 +785,7 @@ local function beginRun(entry, kind)
 		cleanupSeconds = nil,
 		leftover = nil,
 		conditions = {
-			distance = S.distance, angle = S.angle, targetMode = S.targetMode, scenario = S.scenario, background = S.background,
+			distance = S.distance, angle = S.angle, pitch = S.pitch, targetMode = S.targetMode, scenario = S.scenario, background = S.background,
 			lighting = S.lighting, camera = S.camera, count = S.count, interval = S.interval, timeScale = S.timeScale,
 			only = S.only and table.concat((function()
 				local names = {}
@@ -924,15 +973,25 @@ local function describeEntry(entry)
 		end
 		table.insert(lines, "  look versions (Config/VfxLooks): " .. table.concat(labels, ", "))
 		local look = lookOf(entry)
-		if look and type(look.textures) == "table" and VfxAssets and VfxAssets.Textures then
-			local published = 0
-			for _, key in look.textures do
-				local id = VfxAssets.Textures[key]
-				if type(id) == "string" and id ~= "" then
-					published += 1
-				end
+		local textures = textureState(entry)
+		if textures then
+			table.insert(lines, string.format("  textures of this version: %d key(s), %d published: %s", #textures.required, #textures.required - #textures.emptyRequired, table.concat(textures.required, ", ")))
+			if #textures.optional > 0 then
+				table.insert(lines, string.format("  optional textures (alternative settings only): %d key(s), %d published: %s", #textures.optional, #textures.optional - #textures.emptyOptional, table.concat(textures.optional, ", ")))
 			end
-			table.insert(lines, string.format("  textures of this version: %d key(s), %d published: %s", #look.textures, published, table.concat(look.textures, ", ")))
+			if textures.strict then
+				table.insert(lines, if #textures.emptyRequired == 0
+					then "  readiness: every required texture has an id (confirm they load: tools/vfx/ReportVfxAssets.lua)"
+					else "  readiness: NOT READY for an art review - unpublished: " .. table.concat(textures.emptyRequired, ", "))
+			end
+		end
+		if look and type(look.options) == "table" then
+			local parts = {}
+			for name, value in look.options do
+				table.insert(parts, name .. "=" .. tostring(value))
+			end
+			table.sort(parts)
+			table.insert(lines, "  look options (lookOptions): " .. table.concat(parts, " "))
 		end
 	end
 	if def.phases and #def.phases > 0 then
@@ -963,8 +1022,8 @@ local function report()
 			table.insert(lines, line)
 		end
 	end
-	table.insert(lines, string.format("conditions: distance %d studs | angle %d deg | target %s | scenario %s | background %s | lighting %s | camera %s | count %d | interval %.2f s | time scale %.2f | components %s",
-		S.distance, S.angle, S.targetMode, S.scenario, S.background, S.lighting, S.camera, S.count, S.interval, S.timeScale, (L.history[#L.history] and L.history[#L.history].conditions.only) or "all"))
+	table.insert(lines, string.format("conditions: distance %d studs | angle %d deg | pitch %d deg | target %s | scenario %s | background %s | lighting %s | camera %s | count %d | interval %.2f s | time scale %.2f | components %s",
+		S.distance, S.angle, S.pitch, S.targetMode, S.scenario, S.background, S.lighting, S.camera, S.count, S.interval, S.timeScale, (L.history[#L.history] and L.history[#L.history].conditions.only) or "all"))
 	local live = liveFrameStats()
 	if live then
 		table.insert(lines, string.format("live (last %d frames, measured): %.1f ms avg, p95 %.1f ms, max %.1f ms, %.0f fps avg | memory %s MB | engine instances %s", live.frames, live.avgMs, live.p95Ms, live.maxMs, live.avgFps, fmt(memoryMb(), 0), tostring(engineInstances() or "n/a")))
@@ -1252,8 +1311,30 @@ local function impostorProbe(presetName, sheets, overrides)
 	return PROBE_ID
 end
 
+-- LOOK OPTIONS (settings a look version offers to the lab: Fireball/v2 setOptions) ----
+local function lookOptions(key, changes)
+	local entry = findEntry(key or S.selected)
+	local look = entry and lookOf(entry)
+	if not look or type(look.setOptions) ~= "function" then
+		say("lookOptions: " .. tostring(key or S.selected) .. " offers no options (versioned looks with setOptions, e.g. Fireball/v2)")
+		return nil
+	end
+	local problems = look.setOptions(changes)
+	L.optionLooks[look] = true
+	if #problems > 0 then
+		say("lookOptions refused: " .. table.concat(problems, ", "))
+	end
+	local parts = {}
+	for name, value in look.options do
+		table.insert(parts, name .. "=" .. tostring(value))
+	end
+	table.sort(parts)
+	say(entry.key .. " options: " .. table.concat(parts, " ") .. (if changes == nil then " (defaults)" else ""))
+	return look.options, problems
+end
+
 -- SETTINGS API --------------------------------------------------------------------
-local NUMERIC = { distance = { 1, 120 }, angle = { -180, 180 }, targetSpeed = { 0, 60 }, count = { 1, MAX_COUNT }, spread = { 0, 40 }, interval = { 0.05, 60 }, timeScale = { 0.1, 10 } }
+local NUMERIC = { distance = { 1, 120 }, angle = { -180, 180 }, pitch = { 0, 60 }, targetSpeed = { 0, 60 }, count = { 1, MAX_COUNT }, spread = { 0, 40 }, interval = { 0.05, 60 }, timeScale = { 0.1, 10 } }
 local STAGE_KEYS = { distance = true, angle = true, targetMode = true, targetSpeed = true, scenario = true, background = true, lighting = true, camera = true }
 
 local function set(changes)
@@ -1443,7 +1524,7 @@ local function buildUi()
 	text(right, "stage and playback", UDim2.fromOffset(8, 4), UDim2.new(1, -16, 0, 22), true)
 	local y = 30
 	local rows = {}
-	for _, name in { "distance", "angle", "count", "spread", "interval", "timeScale", "targetSpeed" } do
+	for _, name in { "distance", "angle", "pitch", "count", "spread", "interval", "timeScale", "targetSpeed" } do
 		rows[name] = numberField(right, name, UDim2.fromOffset(8, y))
 		y += 26
 	end
@@ -1705,6 +1786,10 @@ local function stopLab()
 		L.stage:Destroy()
 	end
 	Vfx.unregister(PROBE_ID) -- the probe never outlives the lab
+	for look in L.optionLooks do
+		look.setOptions(nil) -- lab settings never outlive the lab
+	end
+	table.clear(L.optionLooks)
 	for name, value in L.lightingBackup do
 		pcall(function()
 			Lighting[name] = value
@@ -1784,8 +1869,9 @@ _G.MYEVfxLab = {
 	end,
 	stopLab = stopLab,
 	impostorProbe = impostorProbe,
+	lookOptions = lookOptions,
 	help = function()
-		say("list() set{} play(key) loop(key) stop() clear() report() capture(key) compare(a, b, mode) preset(n) ui(bool) impostorProbe(preset, sheets, overrides?) stopLab(); keys: F6 capture, F7 UI, F8 stop+clear")
+		say("list() set{} play(key) loop(key) stop() clear() report() capture(key) compare(a, b, mode) preset(n) ui(bool) lookOptions(key, options?) impostorProbe(preset, sheets, overrides?) stopLab(); keys: F6 capture, F7 UI, F8 stop+clear")
 	end,
 	settings = S,
 	_state = L,

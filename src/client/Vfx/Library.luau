@@ -2,6 +2,7 @@
 -- published or imported yet has a fallback or is simply absent, so an effect
 -- never fails for lack of art.
 --   Library.texture(name)      -> id, isCustom      (Config/VfxAssets.Textures)
+--   Library.missing(names)     -> { name }          the unpublished ones (no fallback)
 --   Library.mesh(look, name)   -> clone or nil      (ReplicatedStorage.Assets.Vfx.<look>.<name>)
 --   Library.animation(name)    -> id or nil         (Config/VfxAssets.Animations)
 --   Library.sound(group, name) -> cue or nil        (Config/VfxAssets.Sounds)
@@ -47,6 +48,19 @@ function Library.texture(name: string): (string, boolean)
 		Log.debug("VFX_TEXTURE_FALLBACK", "VfxLibrary", { texture = name, drawn = if BUILT_IN[name] then "built-in" else "nothing" })
 	end
 	return BUILT_IN[name] or "", false
+end
+
+-- Keys of `names` with no published id in Config/VfxAssets.Textures (no fallback, no
+-- log): for looks that refuse stand-ins (Fireball V2) and must say they are not ready.
+function Library.missing(names: { string }): { string }
+	local list = {}
+	for _, name in names do
+		local id = VfxAssets.Textures[name]
+		if type(id) ~= "string" or id == "" then
+			table.insert(list, name)
+		end
+	end
+	return list
 end
 
 -- A copy of an imported mesh, ready to be used as a visual (never collides, never queried).

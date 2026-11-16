@@ -583,6 +583,17 @@ function Fake.new(scheduler, cloud)
 			record.props.CFrame = CFrame.new(value) * record.props.CFrame.Rotation
 		end,
 	}
+	-- As in Roblox, an attachment's Position and CFrame are one value.
+	setters.Attachment = {
+		CFrame = function(_, record, value)
+			record.props.CFrame = value
+			record.props.Position = value.Position
+		end,
+		Position = function(_, record, value)
+			record.props.Position = value
+			record.props.CFrame = CFrame.new(value) * (record.props.CFrame or CFrame.identity).Rotation
+		end,
+	}
 	-- Emit only counts: no particle is simulated.
 	methods.ParticleEmitter = {
 		Emit = function(inst, count: number?)

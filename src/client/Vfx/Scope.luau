@@ -2,7 +2,9 @@
 -- connections, delayed calls and undo functions.
 --
 --   local scope = Scope.new()
---   scope:add(part)                    Instance, RBXScriptConnection, thread or function; returns it
+--   scope:add(part)                    Instance, RBXScriptConnection, thread, function, or an
+--                                      object with :destroy() (and optionally :fade(), its own
+--                                      graceful end, e.g. an Impostor playing its end clip); returns it
 --   scope:after(seconds, callback)     cancelled if the scope ends first
 --   scope:fade()                       graceful end: emitters stop, particles die out, then destroy
 --   scope:destroy()                    immediate end
@@ -26,6 +28,8 @@ local function dispose(item: any)
 		end
 	elseif kind == "function" then
 		item()
+	elseif kind == "table" and type(item.destroy) == "function" then
+		item:destroy()
 	end
 end
 
@@ -76,6 +80,8 @@ function Scope:fade()
 		local item = items[index]
 		if typeof(item) == "Instance" then
 			Particles.release(item)
+		elseif type(item) == "table" and type(item.fade) == "function" then
+			item:fade()
 		else
 			dispose(item)
 		end

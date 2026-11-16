@@ -40,7 +40,7 @@ return function(T)
 		local player = env.makeLocalPlayer(1)
 		if options and options.v2 then
 			local module = env.world.Instance.new("ModuleScript", player.PlayerScripts.Client.Vfx.Looks.Fireball)
-			module.Name = "v2"
+			module.Name = "v9"
 			module.SourcePath = FIXTURE
 		end
 		return env, player
@@ -99,6 +99,20 @@ return function(T)
 						T.ok(textures[key] ~= nil, `{name}/{version}: texture key {key} exists in Config/VfxAssets`)
 						declared[key] = true
 					end
+					for _, key in look.optionalTextures or {} do
+						T.ok(textures[key] ~= nil, `{name}/{version}: optional texture key {key} exists in Config/VfxAssets`)
+						T.no(table.find(look.textures, key), `{name}/{version}: {key} is required or optional, not both`)
+						declared[key] = true
+					end
+					-- tools/vfx/check_assets.py reads both lists from the source: they must be literal.
+					for field, list in { textures = look.textures, optionalTextures = look.optionalTextures or {} } do
+						local body = string.match(source, "%w+%." .. field .. "%s*=%s*(%b{})")
+						local literal = {}
+						for key in string.gmatch(body or "", '"(%w+)"') do
+							table.insert(literal, key)
+						end
+						T.eq(literal, list, `{name}/{version}: {field} is a literal list in the file`)
+					end
 					for key in string.gmatch(source, 'texture%s*=%s*"(%w+)"') do
 						T.ok(declared[key], `{name}/{version} uses texture "{key}" without declaring it`)
 					end
@@ -111,32 +125,32 @@ return function(T)
 	T.test("resolver: the active version is what the game gets; labels; explicit versions", function()
 		local env, player = client({ v2 = true })
 		local set = env.require(player.PlayerScripts.Client.Vfx.Looks.Fireball)
-		T.eq(set.versions, { "v1", "v2" })
+		T.eq(set.versions, { "v1", "v2", "v9" }, "v1, the real experimental v2 and the test probe v9")
 		local look, version = set.get()
 		T.eq(version, "v1")
 		T.ok(look.charge and look.projectile and look.impact, "v1 is the full Fireball look")
 		T.eq(set.label("v1"), "v1 [active, approved]")
-		T.eq(set.label("v2"), "v2 [experimental]")
-		local probe, probeVersion = set.get("v2")
-		T.eq(probeVersion, "v2", "an experimental version is served when asked for by name")
-		T.eq(probe.charge, look.charge, "v2 derives from v1: what it does not redefine is v1's")
-		T.no(probe.impact == look.impact, "v2 replaces its impact")
+		T.eq(set.label("v9"), "v9 [experimental]")
+		local probe, probeVersion = set.get("v9")
+		T.eq(probeVersion, "v9", "an experimental version is served when asked for by name")
+		T.eq(probe.charge, look.charge, "v9 derives from v1: what it does not redefine is v1's")
+		T.no(probe.impact == look.impact, "v9 replaces its impact")
 		T.eq({ set.get("v7") }, {}, "an unknown version is nothing")
 		T.eq(#env.logs("VFX_LOOK_UNAPPROVED"), 0)
 	end)
 
 	T.test("an experimental active version reaches the game only with DevMode; otherwise the newest approved, with a warning", function()
-		local env, player = client({ v2 = true, active = "v2", devMode = true })
+		local env, player = client({ v2 = true, active = "v9", devMode = true })
 		local set = env.require(player.PlayerScripts.Client.Vfx.Looks.Fireball)
-		T.eq(select(2, set.get()), "v2", "DevMode: the experimental active version is shown")
+		T.eq(select(2, set.get()), "v9", "DevMode: the experimental active version is shown")
 		env.shared("Config.GameConfig").DevMode = false
 		T.eq(select(2, set.get()), "v1", "production: it falls back to the approved v1")
 		set.get()
 		T.eq(#env.logs("VFX_LOOK_UNAPPROVED"), 1, "said once")
-		T.eq(select(2, set.get("v2")), "v2", "the lab still plays it by name")
+		T.eq(select(2, set.get("v9")), "v9", "the lab still plays it by name")
 
-		local env2, player2 = client({ v2 = true, active = "v2", approved = { "v1", "v2" }, devMode = false })
-		T.eq(select(2, env2.require(player2.PlayerScripts.Client.Vfx.Looks.Fireball).get()), "v2", "approved + active: shown in production")
+		local env2, player2 = client({ v2 = true, active = "v9", approved = { "v1", "v9" }, devMode = false })
+		T.eq(select(2, env2.require(player2.PlayerScripts.Client.Vfx.Looks.Fireball).get()), "v9", "approved + active: shown in production")
 		T.eq(#env2.logs("VFX_LOOK_UNAPPROVED"), 0)
 	end)
 
@@ -149,14 +163,14 @@ return function(T)
 	end)
 
 	T.test("SkillEffects: server announcements draw the active version; lookVersion (lab only) draws the one asked for", function()
-		local env, player = client({ v2 = true, active = "v2", devMode = false })
+		local env, player = client({ v2 = true, active = "v9", devMode = false })
 		local SkillEffects = env.client("Vfx.SkillEffects")
 		local folder = env.find("Workspace"):FindFirstChild("Runtime")
 		SkillEffects.SkillImpact(7, "Fireball", V3(0, 0, 0), V3(0, 1, 0), "Surface")
 		local effects = env.find("Workspace.Runtime.Effects")
 		T.ok(effects:FindFirstChild("FireballImpact"), "server path: approved v1 drawn (v2 is experimental and DevMode is off)")
 		T.no(effects:FindFirstChild("ProbeV2Impact"))
-		SkillEffects.SkillImpact(8, "Fireball", V3(0, 0, 0), V3(0, 1, 0), "Surface", "v2")
+		SkillEffects.SkillImpact(8, "Fireball", V3(0, 0, 0), V3(0, 1, 0), "Surface", "v9")
 		T.ok(effects:FindFirstChild("ProbeV2Impact"), "explicit version drawn")
 		T.ok(folder == nil or folder == env.find("Workspace.Runtime"))
 		env.advance(5)

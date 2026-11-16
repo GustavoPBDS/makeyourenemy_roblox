@@ -6,6 +6,16 @@ Reads src/shared/Config/VfxAssets.luau and assets/VfxLibrary/MANIFEST.json. Stan
   python -I -X utf8 tools/vfx/check_assets.py --strict            exit code 1 if anything is unpublished
   python -I -X utf8 tools/vfx/check_assets.py --set FireComet=123456789 Ember=rbxassetid://987
                                                                   writes ids into VfxAssets.luau (Textures and Animations)
+  python -I -X utf8 tools/vfx/check_assets.py --set-file tools/vfx/ids/FireballV2.txt
+                                                                  the same from a file of Key=id lines (empty values are skipped)
+  python -I -X utf8 tools/vfx/check_assets.py --look Fireball/v2 Burn/v2
+                                                                  readiness of those look versions only; exit code 1 if a
+                                                                  required texture is unpublished
+
+Look versions (src/client/Vfx/Looks/<id>/v<n>.luau) declare literal lists: `textures` (required:
+what the default settings draw) and `optionalTextures` (alternative settings only). Looks with
+`strictTextures = true` (Fireball V2) never draw a stand-in: a missing required texture means
+the stage is not drawn and the version is NOT READY for an art review.
 
 What it can and cannot tell:
   it knows   which ids are empty, malformed or duplicated, and which library assets have no config key
@@ -20,6 +30,8 @@ ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "src" / "shared" / "Config" / "VfxAssets.luau"
 MANIFEST = ROOT / "assets" / "VfxLibrary" / "MANIFEST.json"
 LIBRARY = ROOT / "src" / "client" / "Vfx" / "Library.luau"
+LOOKS = ROOT / "src" / "client" / "Vfx" / "Looks"
+VFX_LOOKS = ROOT / "src" / "shared" / "Config" / "VfxLooks.luau"
 ID = re.compile(r"^rbxassetid://\d+$")
 ENTRY = re.compile(r'^(\s*)(\w+)(\s*=\s*)"([^"]*)"(.*)$')
 
@@ -52,6 +64,85 @@ def built_in():
     return set(re.findall(r"(\w+)\s*=", block.group(1))) if block else set()
 
 
+def literal_list(source, field):
+    """Strings of `<Name>.<field> = { "a", "b" }` in a look module, or [] when absent."""
+    match = re.search(r"^\w+\." + field + r"\s*=\s*\{([^}]*)\}", source, re.M)
+    return re.findall(r'"(\w+)"', match.group(1)) if match else []
+
+
+def look_versions():
+    """{"Fireball/v2": {"required": [...], "optional": [...], "strict": bool}} from the look files."""
+    out = {}
+    if not LOOKS.is_dir():
+        return out
+    for folder in sorted(LOOKS.iterdir()):
+        if not folder.is_dir():
+            continue
+        files = [f for f in folder.iterdir() if re.match(r"^v[1-9]\d*\.luau$", f.name)]
+        for file in sorted(files, key=lambda f: int(f.stem[1:])):
+            source = file.read_text(encoding="utf-8")
+            out[f"{folder.name}/{file.stem}"] = {
+                "required": literal_list(source, "textures"),
+                "optional": literal_list(source, "optionalTextures"),
+                "strict": re.search(r"^\w+\.strictTextures\s*=\s*true", source, re.M) is not None,
+            }
+    return out
+
+
+def look_states():
+    """{"Fireball": ("v1", ["v1"])} from Config/VfxLooks (an id missing there = v1, approved)."""
+    states = {}
+    if VFX_LOOKS.is_file():
+        text = VFX_LOOKS.read_text(encoding="utf-8")
+        for name, active, approved in re.findall(r'^\s*(\w+)\s*=\s*\{\s*active\s*=\s*"(\w+)"\s*,\s*approved\s*=\s*\{([^}]*)\}', text, re.M):
+            states[name] = (active, re.findall(r'"(\w+)"', approved))
+    return states
+
+
+def report_looks(textures, only=None):
+    """Prints required / optional textures per look version. Returns the versions not ready."""
+    versions, states, not_ready = look_versions(), look_states(), []
+    keys = only or list(versions)
+    print("\n-- Look versions (required = default settings; optional = alternative settings only)")
+    for key in keys:
+        if key not in versions:
+            raise SystemExit(f"{key}: não existe em src/client/Vfx/Looks (use <id>/v<n>, ex.: Fireball/v2)")
+        info = versions[key]
+        look_id, version = key.split("/")
+        active, approved = states.get(look_id, ("v1", ["v1"]))
+        tags = (["active"] if active == version else []) + (["approved"] if version in approved else ["EXPERIMENTAL"])
+        empty_required = [k for k in info["required"] if not textures.get(k)]
+        empty_optional = [k for k in info["optional"] if not textures.get(k)]
+        unknown = [k for k in info["required"] + info["optional"] if k not in textures]
+        if empty_required:
+            not_ready.append(key)
+            verdict = "NOT READY: no stand-ins, those stages are not drawn" if info["strict"] else "draws stand-ins / skips layers: not an art review"
+        else:
+            verdict = "ready (every required id is set; confirm they load: tools/vfx/ReportVfxAssets.lua)"
+        print(f"  {key} [{', '.join(tags)}]: required {len(info['required']) - len(empty_required)}/{len(info['required'])} published, "
+              f"optional {len(info['optional']) - len(empty_optional)}/{len(info['optional'])} -> {verdict}")
+        if empty_required:
+            print(f"      required unpublished: {', '.join(empty_required)}")
+        if empty_optional:
+            print(f"      optional unpublished: {', '.join(empty_optional)}")
+        for k in unknown:
+            print(f"PROBLEM: {key} declara a textura {k}, que não existe em VfxAssets.Textures")
+    return not_ready
+
+
+def read_pairs(path):
+    """Key=id lines of a file; blank lines, # comments and empty values are skipped."""
+    pairs = []
+    for raw in Path(path).read_text(encoding="utf-8-sig").splitlines():  # -sig: files saved by Notepad / PowerShell
+        line = raw.split("#", 1)[0].strip()
+        if not line or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        if value.strip():
+            pairs.append(f"{key.strip()}={value.strip()}")
+    return pairs
+
+
 def set_ids(pairs):
     text = CONFIG.read_text(encoding="utf-8")
     newline = "\r\n" if "\r\n" in text else "\n"
@@ -75,9 +166,30 @@ def set_ids(pairs):
 
 def main():
     args = sys.argv[1:]
+    if "--set-file" in args:
+        index = args.index("--set-file")
+        if index + 1 >= len(args):
+            raise SystemExit("--set-file precisa do caminho do arquivo (ex.: tools/vfx/ids/FireballV2.txt)")
+        pairs = read_pairs(args[index + 1])
+        if not pairs:
+            print("nenhum id preenchido no arquivo: nada mudou")
+        else:
+            set_ids(pairs)
     if "--set" in args:
         set_ids(args[args.index("--set") + 1:])
     found = sections(CONFIG.read_text(encoding="utf-8"))
+    if "--look" in args:
+        wanted = []
+        for item in args[args.index("--look") + 1:]:
+            if item.startswith("--"):
+                break
+            wanted.append(item)
+        textures = {key: value for key, (_, value) in found["Textures"].items()}
+        not_ready = report_looks(textures, wanted or None)
+        if not_ready:
+            print(f"\nNOT READY for an art review: {', '.join(not_ready)}. Publish the unpublished textures (docs/VFX_LAB.md, Fireball V2).")
+            raise SystemExit(1)
+        return
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))["assets"] if MANIFEST.is_file() else []
     by_key = {entry["config_key"]: entry for entry in manifest if entry.get("config_key")}
     stand_ins = built_in()
@@ -105,6 +217,7 @@ def main():
         key = entry.get("config_key")
         if key and key not in found["Textures"]:
             problems.append(f"asset da biblioteca '{entry['name']}' espera a chave Textures.{key}, que não existe em VfxAssets.luau")
+    report_looks({key: value for key, (_, value) in found["Textures"].items()})
     total = sum(len(found[s]) for s in found)
     print(f"\n{total - len(unpublished)} of {total} published. Unpublished: {len(unpublished)}.")
     for problem in problems:

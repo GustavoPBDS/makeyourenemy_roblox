@@ -19,7 +19,7 @@ return function(T)
 		end
 		if options and options.withV2 then -- an experimental Fireball version (test fixture, not art)
 			local module = env.world.Instance.new("ModuleScript", player.PlayerScripts.Client.Vfx.Looks.Fireball)
-			module.Name = "v2"
+			module.Name = "v9"
 			module.SourcePath = FIXTURE
 		end
 		env.globals._G.MYEVfxLab_Options = { headless = true }
@@ -416,8 +416,8 @@ return function(T)
 	T.test("A/B: an experimental version is listed as such and compares with the active one", function()
 		local env, lab = start({ withV2 = true })
 		local keys = lab.list()
-		T.ok(table.find(keys, "Fireball/v2"))
-		lab.compare("Fireball/v1", "Fireball/v2", "sequential")
+		T.ok(table.find(keys, "Fireball/v9"))
+		lab.compare("Fireball/v1", "Fireball/v9", "sequential")
 		env.tick(3 + 7 + 1 + 7 + 3)
 		local text = table.concat((function()
 			local lines = {}
@@ -427,16 +427,79 @@ return function(T)
 			return lines
 		end)(), "\n")
 		has(text, "#1 Fireball/v1 [compare-sequential]")
-		has(text, "#2 Fireball/v2 [compare-sequential]")
-		has(text, "v2 [experimental]")
+		has(text, "#2 Fireball/v9 [compare-sequential]")
+		has(text, "v9 [experimental]")
 		T.no(lab._state.warnings.EFFECT_LEFTOVER)
 		T.no(lab._state.warnings.EFFECT_LEFTOVER_ATTACHED)
 		T.eq(#effects(env):GetChildren(), 0)
 
-		lab.compare("Fireball/v1", "Fireball/v2", "simultaneous")
+		lab.compare("Fireball/v1", "Fireball/v9", "simultaneous")
 		env.tick(3 + 7 + 3)
 		T.no(lab._state.warnings.EFFECT_LEFTOVER)
 		T.eq(#effects(env):GetChildren(), 0)
+	end)
+
+	T.test("Fireball V2: NOT READY while its textures are unpublished (required vs optional in the report)", function()
+		local env, lab = start()
+		lab.set({ selected = "Fireball/v2", distance = 20 })
+		lab.play()
+		env.tick(8)
+		T.ok(lab._state.warnings.LOOK_NOT_READY, "LOOK_NOT_READY raised")
+		T.ok(string.find(lab._state.warnings.LOOK_NOT_READY.detail, "FireballV2BurnLoop", 1, true), "the burn of the same version counts as required")
+		local text = reportText(env, lab)
+		has(text, "textures of this version: 13 key(s), 0 published")
+		has(text, "optional textures (alternative settings only): 5 key(s), 0 published")
+		has(text, "readiness: NOT READY for an art review")
+		has(text, "look options (lookOptions): alwaysOnTop=false compact=false fragments=true hysteresis=false licks=true lights=true rows=5 trails=true")
+		T.eq(#effects(env):GetChildren(), 0)
+		T.no(lab._state.warnings.EFFECT_LEFTOVER)
+		T.no(lab._state.warnings.EFFECT_LEFTOVER_ATTACHED)
+	end)
+
+	T.test("Fireball V2: lookOptions (rows, compact, hysteresis, layers), pitch down onto the floor, reset by stopLab", function()
+		local env, lab, _, player = start()
+		local textures = env.shared("Config.VfxAssets").Textures
+		for key in textures do
+			if string.sub(key, 1, 10) == "FireballV2" then
+				textures[key] = "rbxassetid://" .. (8000 + #key)
+			end
+		end
+		local look = env.require(player.PlayerScripts.Client.Vfx.Looks.Fireball.v2)
+		T.no(lab.lookOptions("Fireball/v1", { rows = "7" }), "v1 offers no options")
+		local options, problems = lab.lookOptions("Fireball/v2", { rows = "7", hysteresis = 4, colour = 1 })
+		T.eq(options.rows, "7")
+		T.eq(look.flightSpec().hysteresis, 4)
+		T.eq(problems, { "colour = 1" })
+		lab.lookOptions("Fireball/v2", { compact = true })
+		T.eq(look.flightSpec().sheets, { "FireballV2FlightAtlas5" })
+
+		-- pitch: the cast points down and bursts on the floor (normal up)
+		local ground = env.find("Workspace.VfxLab.Floor.Ground")
+		local floorY = ground.Position.Y + ground.Size.Y / 2
+		env.world.config.raycast = function(origin, direction)
+			local to = origin + direction
+			if origin.Y > floorY and to.Y <= floorY then
+				local t = (origin.Y - floorY) / (origin.Y - to.Y)
+				return { Position = origin + direction * t, Normal = V3(0, 1, 0), Instance = ground, Distance = direction.Magnitude * t }
+			end
+			return nil
+		end
+		lab.set({ selected = "Fireball/v2", targetMode = "None", pitch = 20 })
+		lab.play()
+		local impact = nil
+		for _ = 1, 120 do
+			env.tick(1 / 60)
+			impact = impact or effects(env):FindFirstChild("FireballV2Impact")
+		end
+		T.ok(impact, "burst on the floor")
+		T.near(impact.CFrame.LookVector.Y, 1, 1e-3, "the floor's normal")
+		T.near(impact.Position.Y, floorY + 2.13, 1e-3)
+		has(reportText(env, lab), "pitch 20 deg")
+		lab.clear()
+
+		lab.stopLab()
+		T.eq(look.options.rows, "5", "lab settings never outlive the lab")
+		T.eq(look.options.compact, false)
 	end)
 
 	T.test("impostor probe: provisional, validated, flies the Fireball path, measured and cleaned; never outlives the lab", function()

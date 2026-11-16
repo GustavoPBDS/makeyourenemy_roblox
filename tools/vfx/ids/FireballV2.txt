@@ -1,0 +1,32 @@
+# Fireball V2 (experimental, iteration C2): the 18 published images and their Config/VfxAssets.Textures keys.
+# 1. Publish each assets/Fireball/v2/publish/<Key>.png with the game's creator (docs/VFX_LAB.md, "Fireball V2").
+# 2. Paste the number after "=" (123456789 or rbxassetid://123456789). Leave a line empty to skip it.
+# 3. Run:  python -I -X utf8 tools/vfx/check_assets.py --set-file tools/vfx/ids/FireballV2.txt
+#    then: python -I -X utf8 tools/vfx/check_assets.py --look Fireball/v2 Burn/v2
+# Never put an id here that was not published by the owner of the game.
+
+# Flight, 5-row set (required)
+FireballV2FlightA0=
+FireballV2FlightA45=
+FireballV2FlightA90=
+FireballV2FlightA135=
+FireballV2FlightA180=
+
+# Hand, impact, trail, fragment (required)
+FireballV2Hand=
+FireballV2ImpactA0=
+FireballV2ImpactA45=
+FireballV2ImpactA90=
+FireballV2Trail=
+FireballV2Fragment=
+
+# Burn (required, Looks/Burn/v2)
+FireballV2BurnLoop=
+FireballV2BurnLick=
+
+# Optional: 7-row set (lab option rows = "7") and compact atlas (Low quality, lab option compact = true)
+FireballV2FlightA15=
+FireballV2FlightA32=
+FireballV2FlightA55=
+FireballV2FlightA165=
+FireballV2FlightAtlas5=

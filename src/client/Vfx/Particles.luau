@@ -16,7 +16,8 @@
 -- they are) plus three kit fields:
 --   texture   name in Config/VfxAssets.Textures (resolved by Library, with fallback)
 --   flipbook  { layout = "Grid4x4", mode = "Loop", fps = {min, max} }: only used
---             when the published texture is there (the fallback is a single image)
+--             when the published texture is there (the fallback is a single image).
+--             Loop starts on a random cell; OneShot always from the first
 --   optional  true: skip this layer when the texture was not published and has
 --             no built-in stand-in
 -- `Rate` is multiplied by the quality tier. Emitters never use scene lighting
@@ -143,7 +144,8 @@ function Particles.emitter(parent: Instance, spec: { [string]: any }): ParticleE
 	if custom and spec.flipbook then
 		emitter.FlipbookLayout = Enum.ParticleFlipbookLayout[spec.flipbook.layout]
 		emitter.FlipbookMode = Enum.ParticleFlipbookMode[spec.flipbook.mode or "Loop"]
-		emitter.FlipbookStartRandom = true
+		-- A OneShot plays its cells from the first over the lifetime (the holds are drawn in).
+		emitter.FlipbookStartRandom = spec.flipbook.mode ~= "OneShot"
 		if spec.flipbook.fps then
 			emitter.FlipbookFramerate = NumberRange.new(spec.flipbook.fps[1], spec.flipbook.fps[2])
 		end
