@@ -256,6 +256,33 @@ def write_png(path, rgba):
         handle.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6 if channels == 4 else 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
 
 
+def write_apng(path, frames, seconds_per_frame, pause_frames=0):
+    """Animated PNG (plays in any web browser: drag the file into one). frames: float RGB(A)
+    images of equal size. This is how a flipbook is watched at its real speed before publishing."""
+    images = [(np.clip(f[..., :3], 0, 1) * 255 + 0.5).astype(np.uint8) for f in frames]
+    images += [images[-1]] * pause_frames
+    height, width = images[0].shape[:2]
+
+    def chunk(tag, payload):
+        return struct.pack(">I", len(payload)) + tag + payload + struct.pack(">I", zlib.crc32(tag + payload) & 0xFFFFFFFF)
+
+    out = [b"\x89PNG\r\n\x1a\n", chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)), chunk(b"acTL", struct.pack(">II", len(images), 0))]
+    sequence = 0
+    for index, image in enumerate(images):
+        out.append(chunk(b"fcTL", struct.pack(">IIIIIHHBB", sequence, width, height, 0, 0, max(1, round(seconds_per_frame * 1000)), 1000, 0, 0)))
+        sequence += 1
+        data = zlib.compress(b"".join(b"\x00" + image[y].tobytes() for y in range(height)), 6)
+        if index == 0:
+            out.append(chunk(b"IDAT", data))
+        else:
+            out.append(chunk(b"fdAT", struct.pack(">I", sequence) + data))
+            sequence += 1
+    out.append(chunk(b"IEND", b""))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as handle:
+        handle.write(b"".join(out))
+
+
 LIGHT_GROUND = np.array((203, 206, 214)) / 255.0  # the pale arena floor of the real map
 DARK_GROUND = np.array((20, 22, 30)) / 255.0
 
@@ -287,6 +314,19 @@ def resize(rgba, width, height=None, rotation=0.0):
     fx, fy = (px - x0)[..., None], (py - y0)[..., None]
     out = (rgba[y0, x0] * (1 - fx) + rgba[y0, x0 + 1] * fx) * (1 - fy) + (rgba[y0 + 1, x0] * (1 - fx) + rgba[y0 + 1, x0 + 1] * fx) * fy
     out[..., 3] *= (np.abs(sx) <= 1) & (np.abs(sy) <= 1)
+    return out
+
+
+def playback(frames, cell=256, tint=None):
+    """Each drawing on the light floor (left) and on dark (right), for write_apng."""
+    out = []
+    for frame in frames:
+        image = np.ones((cell, cell * 2, 3))
+        image[:, :cell], image[:, cell:] = LIGHT_GROUND, DARK_GROUND
+        sprite = resize(frame, cell)
+        over(image, sprite, 0, 0, tint=tint)
+        over(image, sprite, cell, 0, tint=tint)
+        out.append(image)
     return out
 
 

@@ -10,7 +10,8 @@
       "frames": 16,
       "frame_px": 256,
       "mode": "OneShot",
-      "fps": 30,
+      "fps": null,
+      "seconds": 0.5,
       "kind": "baked",
       "status": "demo",
       "config_key": "FireBlast"
@@ -26,6 +27,7 @@
       "frame_px": 256,
       "mode": "Loop",
       "fps": 12,
+      "seconds": null,
       "kind": "baked",
       "status": "demo",
       "config_key": "FireComet"
@@ -40,7 +42,8 @@
       "frames": 16,
       "frame_px": 256,
       "mode": "OneShot",
-      "fps": 18,
+      "fps": null,
+      "seconds": 0.45,
       "kind": "baked",
       "status": "demo",
       "config_key": "FireKindle"
@@ -56,6 +59,7 @@
       "frame_px": 256,
       "mode": "Loop",
       "fps": 12,
+      "seconds": null,
       "kind": "baked",
       "status": "demo",
       "config_key": "FlameLick"
@@ -71,6 +75,7 @@
       "frame_px": 128,
       "mode": "Random",
       "fps": null,
+      "seconds": null,
       "kind": "mask",
       "status": "demo",
       "config_key": "SparkStreak"

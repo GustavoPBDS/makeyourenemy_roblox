@@ -7,6 +7,7 @@ Run (Blender only lends its numpy; any Python with numpy works):
 Writes next to this file:
   textures/<name>.png    what gets published to Roblox
   preview/<name>.png     every drawing in play order, on the light arena floor and on dark
+  preview/<name>_anim.png  the flipbook playing at its real speed (animated PNG: open it in a web browser)
   MANIFEST.json          one entry per asset: file, grid, mode, fps, kind, purpose, status
 Assets are declared in styles/*.py (see lib/library.py and README.md).
 """
@@ -51,10 +52,14 @@ def main():
         d.write_png(os.path.join(HERE, "textures", name + ".png"), d.sheet(frames, meta["grid"]))
         columns = 8 if expected > 4 else expected
         d.write_png(os.path.join(HERE, "preview", name + ".png"), d.preview(frames, columns, 160 if expected > 4 else 320, meta.get("tint")))
+        if expected > 1 and meta["mode"] in ("Loop", "OneShot"):  # the flipbook at its real speed
+            one_shot = meta["mode"] == "OneShot"
+            pace = meta["seconds"] / expected if one_shot else 1.0 / meta["fps"]
+            d.write_apng(os.path.join(HERE, "preview", name + "_anim.png"), d.playback(frames, 256, meta.get("tint")), pace, pause_frames=round(0.6 / pace) if one_shot else 0)
         manifest[name] = {
             "name": name, "file": f"textures/{name}.png", "style": meta["style"], "purpose": meta["purpose"],
             "size": meta["size"], "layout": GRID_NAMES[meta["grid"]], "frames": expected, "frame_px": cell,
-            "mode": meta["mode"], "fps": meta.get("fps"), "kind": meta["kind"], "status": meta["status"],
+            "mode": meta["mode"], "fps": meta.get("fps"), "seconds": meta.get("seconds"), "kind": meta["kind"], "status": meta["status"],
             "config_key": meta.get("config_key", ""),
         }
         print(f"wrote {name}: {expected} frame(s) of {cell}px, {meta['mode']}, {meta['kind']}")

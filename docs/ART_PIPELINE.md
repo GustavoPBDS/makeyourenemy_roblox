@@ -152,5 +152,28 @@ Este documento continua sendo a fonte das regras do projeto. A skill `.claude/sk
 - Modos: `audit` (inventário, só leitura), `plan <skill> | <estilo> | <escopo>` (brief e storyboard, sem código), `build`, `review`, `refine`, `record`. `audit`, `plan` e `review` não alteram arquivo de jogo; `build` e `refine` exigem plano aprovado pelo dono. É de invocação explícita.
 - Referências, fora do Git e só para leitura: ArtLibrary V7 na pasta `MakeYourEnemy-ArtLibrary` ao lado dos worktrees (ou `MYE_ART_LIBRARY`) e o livro de Toru Yoshida em `Books/` dentro dela (ou `MYE_YOSHIDA_PDF`). Carregamento seletivo: guia do estilo, até 6 candidatos do seletor, 2 a 4 folhas ou páginas por rodada. Nada disso vira asset.
 - Vertentes Lightning, Ice e Lava são linguagem visual de Fire, Water e Earth; os elementos do jogo continuam seis.
-- Arquivos de trabalho: `docs/art-production/<skill-slug>/` (só texto; capturas e gravações ficam fora do Git). Exemplo: `docs/art-production/fireball/2026-11-15-plan-demo.md`.
+- Arquivos de trabalho: `docs/art-production/<skill-slug>/` (só texto; capturas e gravações ficam fora do Git). Exemplo: `docs/art-production/fireball/PLAN-V2.md`.
+- Conhecimento por estilo (o que as referências ensinam, já decidido para o jogo): `docs/art-production/knowledge/`. Ler só o arquivo do estilo da tarefa.
 - A Fireball V1 é baseline não aprovado: a revisão do dono está na V7 (`examples/fireball_v1/REVIEW.md`).
+
+## 12. Biblioteca de assets, publicação e conferência
+
+**Biblioteca** (`assets/VfxLibrary/`): assets originais reutilizáveis, desenhados por código com o kit `lib/mye_draw.py`. Como usar e como criar um asset novo: `assets/VfxLibrary/README.md`. Lista e estado de cada um: `MANIFEST.json`.
+
+**Regra**: nenhum efeito é avaliado como arte enquanto algo que ele usa estiver sem id ou sem carregar. Com id vazio o jogo desenha uma partícula padrão do Roblox no lugar, ou pula a camada, e a gravação mostra outra coisa. Toda revisão (`review`, `record`) começa pelo relatório do passo 5 colado no registro.
+
+Fluxo, do arquivo ao jogo:
+
+| Passo | Onde | O que fazer |
+|---|---|---|
+| 1. Gerar | terminal | `D:\Apps\blender.exe --background --python assets/VfxLibrary/generate.py` (ou `-- <nome>` para um só). Falha se um desenho encostar na borda do quadro |
+| 2. Ver antes de publicar | navegador / visualizador | `preview/<nome>.png`: todos os desenhos sobre o piso claro da arena e sobre fundo escuro. `preview/<nome>_anim.png`: o flipbook tocando na velocidade real (PNG animado: arrastar para um navegador). Storyboard de uma skill: `assets/<Skill>/v2/storyboard.png` |
+| 3. Publicar | Studio | View → Asset Manager → Import (em lote) → escolher os PNG de `assets/VfxLibrary/textures/` (e os da skill). Publicar pelo mesmo criador do jogo (usuário ou grupo), senão não carrega no jogo publicado. Depois: botão direito em cada imagem → Copy Id |
+| 4. Configurar os ids | terminal | `python -I -X utf8 tools/vfx/check_assets.py --set FireComet=<id> FlameLick=<id> ...` (aceita o número puro ou `rbxassetid://número`). Grava em `Config/VfxAssets.luau`, único arquivo com ids. Sem argumentos, o mesmo comando lista o que está vazio e o que o jogo desenha no lugar |
+| 5. Confirmar o carregamento | Studio | com o `rojo serve` conectado, colar `tools/vfx/ReportVfxAssets.lua` na Command Bar. Cada asset sai como `LOADED`, `FAILED` (id errado, de outro criador ou moderado) ou `EMPTY`; a última linha é o veredito |
+| 6. Durante o Play | Output | com `DevMode` ligado, cada textura que cai no substituto escreve uma vez `[DEBUG][VFX_TEXTURE_FALLBACK] ... texture=<nome>`. Se essa linha aparece, o que está na tela não é a arte |
+
+- O que o repositório consegue conferir sozinho: formato dos ids (spec `Config`), ids vazios ou repetidos, asset da biblioteca sem chave (`check_assets.py`, com `--strict` para falhar se houver algo não publicado). Se o id carrega de verdade só o Studio diz (passo 5).
+- Meshes e a prévia de animação não têm id: ficam em `ReplicatedStorage.Assets` (seções 5 e 6) e o relatório do passo 5 diz se estão lá.
+- Publicar é sempre do dono: as sessões não têm conta nem credencial, e nunca escrevem um id que não veio dele.
+- Estado em 2026-11-16: 0 de 17 ids publicados. A gravação da Fireball V1 foi feita assim; vale para escala, enquadramento e tempo, não para julgar as texturas.

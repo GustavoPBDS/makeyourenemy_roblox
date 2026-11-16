@@ -7,7 +7,8 @@
 
   grid     frames per side of the sheet: 1 (single image), 2, 4 or 8 (Roblox flipbook layouts)
   mode     how the game plays it: "Loop", "OneShot" (whole sheet once in the particle's life), "Single"
-  fps      drawings per second it was designed for (FlipbookFramerate when mode is Loop)
+  fps      Loop: drawings per second it was designed for (= FlipbookFramerate)
+  seconds  OneShot: how long the whole sheet should take (= the particle's Lifetime)
   kind     "baked": colors are in the file, tint white in the game
            "mask" : white on transparent, the effect tints it (pass `tint` for the preview)
   status   "demo" until the owner approves it in Studio; nothing here is final art by itself

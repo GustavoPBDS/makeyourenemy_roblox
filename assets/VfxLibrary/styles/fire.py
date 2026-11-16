@@ -103,7 +103,7 @@ def fire_comet():
     return frames
 
 
-@asset("fire_kindle", style="Fire", grid=4, mode="OneShot", fps=18, kind="baked", config_key="FireKindle",
+@asset("fire_kindle", style="Fire", grid=4, mode="OneShot", seconds=0.45, kind="baked", config_key="FireKindle",
        purpose="fire being born in the palm: a lick that swells into a ball (play once over the cast time)")
 def fire_kindle():
     X, Y = d.grid(frame_size(ASSETS["fire_kindle"]), zoom=0.9, shift=(0.0, -0.04))
@@ -117,7 +117,7 @@ def fire_kindle():
     return d.hold(drawings, 2)
 
 
-@asset("fire_burst", style="Fire", grid=4, mode="OneShot", fps=30, kind="baked", config_key="FireBlast",
+@asset("fire_burst", style="Fire", grid=4, mode="OneShot", seconds=0.5, kind="baked", config_key="FireBlast",
        purpose="small explosion: uneven lobes thrown out, which then let go one after the other and curl away")
 def fire_burst():
     X, Y = d.grid(frame_size(ASSETS["fire_burst"]))
