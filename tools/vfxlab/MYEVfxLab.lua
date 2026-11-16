@@ -129,6 +129,7 @@ local L = {
 	cameraBackup = nil,
 	characterBackup = nil,
 	hiddenGuis = {},
+	capturing = false, -- true while a capture / comparison runs (the screen stays clean)
 	active = {}, -- { handle, entry, startedAt, castSeconds }
 	loopThread = nil,
 	loopKey = nil,
@@ -923,6 +924,9 @@ local function waitOrStop(seconds)
 	while L.running and os.clock() < deadline do
 		task.wait()
 	end
+	if not L.running then
+		L.capturing = false
+	end
 	return L.running
 end
 
@@ -970,7 +974,8 @@ local function capture(keys, mode)
 	captureThread = task.spawn(function()
 		stop()
 		clear()
-		local uiWasOn = L.ui and L.ui.gui.Enabled
+		local uiWasOn = L.ui and L.ui.isVisible()
+		L.capturing = true
 		if L.ui then
 			L.ui.setVisible(false)
 		end
@@ -1016,8 +1021,9 @@ local function capture(keys, mode)
 		overlayText("done")
 		waitOrStop(1.5)
 		overlayText("")
-		if L.ui and uiWasOn then
-			L.ui.setVisible(true)
+		L.capturing = false
+		if L.ui then
+			L.ui.setVisible(uiWasOn)
 		end
 		applyCamera(S.camera)
 		captureThread = nil
@@ -1298,6 +1304,25 @@ local function buildUi()
 	overlayGui.ResetOnSpawn = false
 	overlayGui.DisplayOrder = 1001
 	overlayGui.Enabled = false
+	-- tiny "show again" button: the only thing on screen while the UI is hidden
+	-- (never during a capture, which must stay clean)
+	local showGui = Instance.new("ScreenGui")
+	showGui.Name = "MYEVfxLabShow"
+	showGui.ResetOnSpawn = false
+	showGui.DisplayOrder = 1002
+	showGui.Enabled = false
+	local showButton = Instance.new("TextButton")
+	showButton.Position = UDim2.new(1, -118, 1, -34)
+	showButton.Size = UDim2.fromOffset(110, 26)
+	showButton.BackgroundColor3 = Color3.fromRGB(62, 66, 78)
+	showButton.BackgroundTransparency = 0.3
+	showButton.BorderSizePixel = 0
+	showButton.Font = Enum.Font.GothamBold
+	showButton.TextSize = 12
+	showButton.TextColor3 = TEXT
+	showButton.Text = "Show UI (F7)"
+	showButton.Parent = showGui
+	showGui.Parent = playerGui
 	local overlayLabel = Instance.new("TextLabel")
 	overlayLabel.BackgroundTransparency = 1
 	overlayLabel.Position = UDim2.new(0.5, -300, 0, 20)
@@ -1388,12 +1413,24 @@ local function buildUi()
 		status.Text = value
 	end
 
+	-- Shows / hides the lab UI together with the game's own interface (clean
+	-- recordings). Hiding keeps every control and its state: showing again is the
+	-- same gui, re-enabled. A focused text box is released so the keys reach the lab.
 	function ui.setVisible(visible)
+		if visible == gui.Enabled then
+			ui.refreshShowButton()
+			return
+		end
+		pcall(function()
+			local focused = UserInputService:GetFocusedTextBox()
+			if focused then
+				focused:ReleaseFocus()
+			end
+		end)
 		gui.Enabled = visible
-		-- the game's own interface is hidden with the lab UI, for clean recordings
 		if not visible then
 			for _, child in playerGui:GetChildren() do
-				if child:IsA("ScreenGui") and child ~= gui and child ~= overlayGui and child.Enabled then
+				if child:IsA("ScreenGui") and child ~= gui and child ~= overlayGui and child ~= showGui and child.Enabled then
 					child.Enabled = false
 					table.insert(L.hiddenGuis, child)
 				end
@@ -1406,7 +1443,27 @@ local function buildUi()
 			end
 			table.clear(L.hiddenGuis)
 		end
+		ui.refreshShowButton()
 	end
+
+	function ui.isVisible()
+		return gui.Enabled
+	end
+
+	-- The small "Show UI" button exists only while the UI is hidden outside a capture.
+	function ui.refreshShowButton()
+		showGui.Enabled = not gui.Enabled and not L.capturing
+	end
+
+	function ui.destroy()
+		gui:Destroy()
+		overlayGui:Destroy()
+		showGui:Destroy()
+	end
+
+	table.insert(L.connections, showButton.MouseButton1Click:Connect(function()
+		ui.setVisible(true)
+	end))
 
 	table.insert(L.connections, search.FocusLost:Connect(function()
 		set({ search = search.Text })
@@ -1423,16 +1480,14 @@ local function stopLab()
 		task.cancel(captureThread)
 		captureThread = nil
 	end
+	L.capturing = false
 	for _, connection in L.connections do
 		connection:Disconnect()
 	end
 	table.clear(L.connections)
 	if L.ui then
-		L.ui.setVisible(true)
-		L.ui.gui:Destroy()
-	end
-	if L.overlay then
-		L.overlay.gui:Destroy()
+		L.ui.setVisible(true) -- gives the game its interface back
+		L.ui.destroy()
 	end
 	if L.stage then
 		L.stage:Destroy()
@@ -1477,15 +1532,17 @@ if L.ui then
 			task.wait(0.5)
 		end
 	end)
-	connect(UserInputService.InputBegan, function(input, processed)
-		if processed then
-			return
-		end
-		if input.KeyCode == Enum.KeyCode.F6 then
+	-- The lab keys are function keys: they never type text, so they are honoured
+	-- even when the engine marks the input as processed (a focused text box, a
+	-- hidden interface). The listener lives on UserInputService, not on the gui,
+	-- so it keeps working while the interface is disabled.
+	connect(UserInputService.InputBegan, function(input)
+		local key = input.KeyCode
+		if key == Enum.KeyCode.F6 then
 			capture(S.selected)
-		elseif input.KeyCode == Enum.KeyCode.F7 then
-			L.ui.setVisible(not L.ui.gui.Enabled)
-		elseif input.KeyCode == Enum.KeyCode.F8 then
+		elseif key == Enum.KeyCode.F7 then
+			L.ui.setVisible(not L.ui.isVisible())
+		elseif key == Enum.KeyCode.F8 then
 			clear()
 		end
 	end)
@@ -1510,6 +1567,7 @@ _G.MYEVfxLab = {
 		if L.ui then
 			L.ui.setVisible(visible ~= false)
 		end
+		return L.ui ~= nil and L.ui.isVisible()
 	end,
 	stopLab = stopLab,
 	help = function()

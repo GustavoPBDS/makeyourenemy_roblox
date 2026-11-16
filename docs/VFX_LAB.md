@@ -31,7 +31,12 @@ Colar o arquivo de novo substitui o laboratório anterior. Para contar instânci
 `MYEDiagnostics`, colá-lo antes na mesma visão: o relatório do laboratório inclui as anomalias dele.
 
 Teclas: **F6** captura o efeito selecionado · **F7** esconde/mostra a interface (esconde também a HUD do jogo,
-para gravação) · **F8** para e limpa.
+para gravação; com a interface oculta sobra só um botão **Show UI (F7)** no canto, que some durante a captura) ·
+**F8** para e limpa. As teclas são lidas pelo `UserInputService` e valem mesmo com uma caixa de texto focada
+ou com a interface desligada. Ao esconder e mostrar, a interface volta exatamente como estava (seleção,
+configurações, relatório).
+
+Integração com o ArtPipeline e conflitos de merge: `docs/VFX_LAB_INTEGRATION.md`.
 
 ### Comandos (`_G.MYEVfxLab`)
 

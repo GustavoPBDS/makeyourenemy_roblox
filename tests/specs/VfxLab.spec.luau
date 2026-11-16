@@ -244,6 +244,98 @@ return function(T)
 		T.eq(#effects(env):GetChildren(), 0)
 	end)
 
+	-- The lab with its interface (the fake accepts any Gui class; buttons and keys fire as signals).
+	local function startWithUi()
+		local env = T.env()
+		env.world.config.isStudio = true
+		env.boot({ ai = false })
+		local player = env.makeLocalPlayer(1)
+		local hud = env.world.Instance.new("ScreenGui", player.PlayerGui) -- the game's own interface
+		hud.Name = "Interface"
+		env.globals._G.MYEVfxLab_Options = nil
+		env.advance(1)
+		local before = { connections = env.world.connections, tasks = env.scheduler:pending() }
+		env.runFile(PATH)
+		local lab = env.globals._G.MYEVfxLab
+		local guis = {
+			lab = player.PlayerGui:FindFirstChild("MYEVfxLab"),
+			overlay = player.PlayerGui:FindFirstChild("MYEVfxLabOverlay"),
+			show = player.PlayerGui:FindFirstChild("MYEVfxLabShow"),
+			hud = hud,
+		}
+		local function press(keyName: string, processed: boolean?)
+			env.find("UserInputService").InputBegan:Fire({ KeyCode = env.globals.Enum.KeyCode[keyName], UserInputType = env.globals.Enum.UserInputType.Keyboard }, processed == true)
+			env.advance(0.05)
+		end
+		return env, lab, before, guis, press
+	end
+
+	T.test("regression: F7 hides and shows the interface again, even with a text box focused; the game HUD follows", function()
+		local env, lab, _, guis, press = startWithUi()
+		T.ok(guis.lab and guis.overlay and guis.show, "lab guis created")
+		T.eq(guis.lab.Enabled, true)
+		T.eq(guis.show.Enabled, false, "no 'show' button while the UI is visible")
+		lab.set({ selected = "BossHit", distance = 33 })
+
+		press("F7")
+		T.eq(guis.lab.Enabled, false, "hidden")
+		T.eq(guis.hud.Enabled, false, "the game's interface is hidden for recordings")
+		T.eq(guis.show.Enabled, true, "a small 'Show UI' button remains")
+
+		press("F7", true) -- processed = true: a focused text box, as happens after copying the report
+		T.eq(guis.lab.Enabled, true, "shown again")
+		T.eq(guis.hud.Enabled, true, "the game's interface is back")
+		T.eq(guis.show.Enabled, false)
+		T.eq(lab.settings.selected, "BossHit", "state kept")
+		T.eq(lab.settings.distance, 33)
+
+		-- the button works as a mouse fallback, and ui(false) / ui(true) match the key
+		lab.ui(false)
+		T.eq(guis.lab.Enabled, false)
+		guis.show:FindFirstChildWhichIsA("TextButton").MouseButton1Click:Fire()
+		env.advance(0.05)
+		T.eq(guis.lab.Enabled, true, "the 'Show UI' button shows the interface")
+		T.eq(lab.ui(false), false)
+		T.eq(lab.ui(true), true)
+	end)
+
+	T.test("regression: a capture keeps the screen clean (no lab gui, no 'show' button) and restores the interface after", function()
+		local env, lab, _, guis, press = startWithUi()
+		lab.set({ selected = "Projectile" })
+		press("F6")
+		env.tick(1)
+		T.eq(guis.lab.Enabled, false, "UI hidden during the capture")
+		T.eq(guis.show.Enabled, false, "no 'show' button during the capture")
+		T.eq(guis.hud.Enabled, false)
+		T.eq(guis.overlay.Enabled, true, "only the countdown overlay")
+		env.tick(6)
+		T.eq(guis.lab.Enabled, true, "interface back after the capture")
+		T.eq(guis.hud.Enabled, true)
+		T.eq(guis.overlay.Enabled, false)
+
+		press("F7") -- hidden by hand, then a capture: it stays hidden afterwards, as it was
+		press("F6")
+		env.tick(7)
+		T.eq(guis.lab.Enabled, false)
+		T.eq(guis.show.Enabled, true)
+	end)
+
+	T.test("regression: stopLab with the interface restores the game HUD and leaves no input listener", function()
+		local env, lab, before, guis, press = startWithUi()
+		press("F7")
+		T.eq(guis.hud.Enabled, false)
+		lab.stopLab()
+		env.advance(5)
+		T.eq(guis.hud.Enabled, true, "game HUD restored")
+		T.no(guis.hud.Parent == nil, "game HUD untouched")
+		T.no(env.find("Players").LocalPlayer.PlayerGui:FindFirstChild("MYEVfxLab"))
+		T.no(env.find("Players").LocalPlayer.PlayerGui:FindFirstChild("MYEVfxLabShow"))
+		T.eq(env.world.connections, before.connections, "input, button and heartbeat listeners removed")
+		T.eq(env.scheduler:pending(), before.tasks, "status loop ended")
+		press("F7") -- nothing listens any more
+		T.no(env.globals._G.MYEVfxLab)
+	end)
+
 	T.test("stopLab removes the stage, restores lighting, camera and character, and every listener", function()
 		local env, lab, before, player = start()
 		lab.set({ selected = "Projectile", lighting = "Night", camera = "Top" })
