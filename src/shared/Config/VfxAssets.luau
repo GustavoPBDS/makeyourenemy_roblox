@@ -30,6 +30,16 @@ return {
 		FireBlast = "", -- fire_burst.png (library): 4x4 one-shot, small explosion in uneven lobes
 		FlameLick = "", -- flame_lick.png: 4x4 loop, one loose tongue of flame
 		SparkStreak = "", -- spark_streak.png: 2x2 variants, white: embers, sparks, grit
+		-- One signature asset per visual style (docs/art-production/knowledge/<Style>.md). Not used yet.
+		BoltStrike = "", -- bolt_strike.png: 2x2 one-shot, a short discharge (Lightning)
+		SplashCrown = "", -- splash_crown.png: 4x4 one-shot, a splash from the side (Water)
+		IceSpikes = "", -- ice_spikes.png: 4x4 one-shot, needles growing and shattering (Ice)
+		DustPuff = "", -- dust_puff.png: 4x4 one-shot, white: dust, smoke or cold mist in lumps
+		ShockBurst = "", -- shock_burst.png: 4x4 one-shot, white: a shock wave that breaks into arcs
+		LavaSplat = "", -- lava_splat.png: 4x4 one-shot, magma sticking to a surface (Lava)
+		WindCrescent = "", -- wind_crescent.png: 4x4 one-shot, white: a cut of wind, any energy slash
+		LightFlash = "", -- light_flash.png: 4x4 one-shot, cross and ring of light (Light)
+		DarkBlot = "", -- dark_blot.png: 4x4 loop, a living black mass (Darkness)
 	},
 
 	-- Animations (sources in assets/Fireball/animation, built in Studio by tools/animations/*.lua).

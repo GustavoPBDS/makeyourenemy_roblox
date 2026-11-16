@@ -13,6 +13,8 @@ Assets are declared in styles/*.py (see lib/library.py and README.md).
 """
 import importlib, json, os, sys
 
+import numpy as np
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "lib"))
 sys.path.insert(0, HERE)
@@ -63,6 +65,19 @@ def main():
             "config_key": meta.get("config_key", ""),
         }
         print(f"wrote {name}: {expected} frame(s) of {cell}px, {meta['mode']}, {meta['kind']}")
+
+    if not wanted:  # the whole library at a glance: four drawings of each asset, light floor and dark
+        cell, names = 150, sorted(ASSETS)
+        board = np.ones((len(names) * cell, 8 * cell, 3))
+        for row, name in enumerate(names):
+            frames = ASSETS[name]["build"]()
+            picks = [frames[round(i * (len(frames) - 1) / 3)] for i in range(4)]
+            for band, ground in enumerate((d.LIGHT_GROUND, d.DARK_GROUND)):
+                board[row * cell:(row + 1) * cell, band * 4 * cell:(band + 1) * 4 * cell] = ground
+                for column, frame in enumerate(picks):
+                    d.over(board, d.resize(frame, cell), (band * 4 + column) * cell, row * cell, tint=ASSETS[name].get("tint"))
+        d.write_png(os.path.join(HERE, "preview", "_overview.png"), np.dstack([board, np.ones(board.shape[:2])]))
+        print("wrote preview/_overview.png, rows:", ", ".join(names))
 
     for name in list(manifest):
         if name not in ASSETS:

@@ -1,4 +1,6 @@
 # Gate artístico (proposta de avaliação operacional)
+**Neste projeto, antes de qualquer nota**: colar o veredito de `tools/vfx/ReportVfxAssets.lua` (Studio). Com algum asset do efeito `EMPTY` ou `FAILED`, os critérios de silhueta, composição e autenticidade ficam `NT`: o que está na tela é um substituto (`references/PROJECT.md`, `docs/ART_PIPELINE.md` seção 12).
+
 Avalie cada item como 0 = defeito impeditivo; 1 = necessita revisão; 2 = adequado; 3 = forte; NT = não testado; NA = fora do escopo. Não atribua nota sem evidência observável. Notas orientam revisão, não substituem aprovação.
 
 | Critério | Evidência esperada |

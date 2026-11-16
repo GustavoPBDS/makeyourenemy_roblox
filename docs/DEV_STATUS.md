@@ -55,6 +55,7 @@ Não rodar nenhum deles sem pedido: o mapa atual está aprovado.
 - A interface atual é provisória e será substituída. Ícones são emojis; "Voltar ao HUB" em português, resto em inglês.
 - Poder do jogador na escala do boss = dano esperado relativo ao jogador base. Como nenhuma habilidade real tem bônus ainda, todos valem 1 e o boss segue escalando só pela quantidade.
 - Uma skill oficial: Fireball (Fire, inicial; números provisórios). As outras cinco iniciais estão só planejadas (`docs/GAME_DESIGN.md`). Energy Blast segue como teste (`DevMode`). A concessão (`unlockAbility`) é testada com skills de teste, e nenhum sistema de obtenção a chama ainda.
+- ArtPipeline (2026-11-16): skill `/mye-art-production`, base de conhecimento dos nove estilos visuais (`docs/art-production/knowledge/`), biblioteca de 14 assets originais de demonstração (`assets/VfxLibrary/`) e proposta da Fireball V2 (`docs/art-production/fireball/PLAN-V2.md`). Tudo conferido só em render: nenhum asset publicado, nada visto no Studio, e a V2 não foi implementada (a V1 segue no jogo).
 - Fireball sem assets publicados: `Config/VfxAssets` está com todos os ids vazios (texturas, animação, sons). Até o dono importar e publicar, o jogo usa partículas padrão do Roblox, sem animação (fora do Studio) e sem som.
 - Cooldowns ficam na memória do servidor: sair e entrar zera o cooldown de uma skill.
 - Não existe missão oficial nem objeto de missão no mapa: o catálogo só tem `TestTrial` (`DevMode`), e os objetos de teste são criados por `tools/diagnostics/QuestTestObjects.lua` durante o Play.

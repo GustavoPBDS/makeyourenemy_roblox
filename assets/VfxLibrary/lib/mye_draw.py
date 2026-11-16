@@ -110,6 +110,20 @@ def polyline(X, Y, points, start_radius, end_radius=None):
     return stroke(X, Y, np.asarray(points, dtype=float), start_radius, start_radius if end_radius is None else end_radius)
 
 
+def ring(X, Y, cx, cy, radius, thickness):
+    """A circle line: `thickness` is half its width (shock waves, halos, magic circles)."""
+    return np.abs(np.hypot(X - cx, Y - cy) - radius) - thickness
+
+
+def side(X, Y, a, b):
+    """Signed distance to the straight line a -> b: negative on its left. Clip a shape with it
+    to split it along an edge: the two faces of a crystal, the lit and the shaded side."""
+    ax, ay = a
+    dx, dy = b[0] - ax, b[1] - ay
+    length = math.hypot(dx, dy) or 1.0
+    return -((X - ax) * -dy + (Y - ay) * dx) / length
+
+
 def union(*shapes):
     return np.minimum.reduce(shapes)
 
@@ -189,7 +203,7 @@ def wobble(X, Y, shape, amount, cells=5, seed=0):
 
 def paint(X, layers, edge=None, background=None):
     """Paints tones back to front. layers: [(shape, (r, g, b) in 0..255 or 0..1, opacity=1), ...].
-    The first layer defines the silhouette (alpha). Edges are anti-aliased over `edge`
+    The silhouette (alpha) is everything any layer covers. Edges are anti-aliased over `edge`
     (default: about 1.5 px). Returns float RGBA, row 0 at the top."""
     edge = edge or 1.5 * abs(float(X[0, 1] - X[0, 0]))
     first = layers[0][1]
@@ -203,7 +217,7 @@ def paint(X, layers, edge=None, background=None):
         color = color / (255.0 if color.max() > 1 else 1.0)
         cover = smoothstep(edge / 2, -edge / 2, shape) * opacity
         rgba[..., :3] = rgba[..., :3] * (1 - cover[..., None]) + color * cover[..., None]
-        alpha = cover if index == 0 else np.maximum(alpha, cover * (alpha > 0))
+        alpha = np.maximum(alpha, cover)
     rgba[..., 3] = alpha
     return rgba
 

@@ -1,6 +1,6 @@
 # Make Your Enemy! — Handoff
 
-Atualizado em 2026-11-15. Jogo Roblox em Luau, sincronizado por Rojo.
+Atualizado em 2026-11-16. Jogo Roblox em Luau, sincronizado por Rojo.
 Regras de trabalho: `CLAUDE.md`. Como o código funciona: `docs/ARCHITECTURE.md`. Estado por parte: `docs/DEV_STATUS.md`. Ferramentas: `docs/TOOLKIT.md`.
 
 **Aviso principal:** quem escreve este código não tem acesso ao Roblox Studio. O que existe daqui é: testes automáticos da lógica do servidor num Roblox falso (`tests/`), scanner estático e `rojo build`. O que foi visto funcionando no Studio é só o que o usuário relatou (`docs/DEV_STATUS.md`). O estado do place (Workspace, ServerStorage) não é visível daqui.
@@ -134,7 +134,7 @@ Servidores VIP usam o recurso nativo do Roblox (nenhuma lógica própria).
 
 ## 10. Próximas prioridades recomendadas
 
-1. Rodar no Studio os testes da Fireball (seção 8, F1 a F5) e publicar seus assets; depois os do Owner Panel (A1 a A5), do Notification System V1 (N1 a N3), os que faltam do Quest System V1 (Q4, Q5), do Skill System V1 (S1 a S5) e da Progression V1 (P1 a P5). O painel ajuda nos demais: nível, moedas, missões e arena podem ser ajustados por ele.
+1. Avaliar a proposta da Fireball V2 (`docs/art-production/fireball/PLAN-V2.md`, `assets/Fireball/v2/storyboard.png`, `assets/VfxLibrary/preview/`) e publicar os assets (`docs/ART_PIPELINE.md` seção 12): 0 de 26 ids publicados hoje. Rodar no Studio os testes da Fireball (seção 8, F1 a F5); depois os do Owner Panel (A1 a A5), do Notification System V1 (N1 a N3), os que faltam do Quest System V1 (Q4, Q5), do Skill System V1 (S1 a S5) e da Progression V1 (P1 a P5). O painel ajuda nos demais: nível, moedas, missões e arena podem ser ajustados por ele.
 2. Validar a persistência nova com DataStore real e dois servidores (`docs/PERSISTENCE.md` seção 6) antes de construir a progressão sobre ela.
 3. Produzir as outras cinco skills iniciais no padrão da Fireball (`docs/ART_PIPELINE.md`; definições em `docs/GAME_DESIGN.md`) e as referências Frozen Tide e Abyssal Gaze. Definir o resto do conteúdo: o catálogo oficial de skills (elemento, raridade, dano, cooldown, bônus), as missões oficiais e os objetos do mapa que elas usam. Os sistemas (coleção, slots, loadout, missões, objetos interativos) estão prontos para recebê-lo; como cadastrar em `docs/ARCHITECTURE.md` seções 9 e 12.
 4. Demais achados abertos (MYE-003, MYE-006 e os baixos), conforme autorização.

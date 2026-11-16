@@ -176,4 +176,4 @@ Fluxo, do arquivo ao jogo:
 - O que o repositório consegue conferir sozinho: formato dos ids (spec `Config`), ids vazios ou repetidos, asset da biblioteca sem chave (`check_assets.py`, com `--strict` para falhar se houver algo não publicado). Se o id carrega de verdade só o Studio diz (passo 5).
 - Meshes e a prévia de animação não têm id: ficam em `ReplicatedStorage.Assets` (seções 5 e 6) e o relatório do passo 5 diz se estão lá.
 - Publicar é sempre do dono: as sessões não têm conta nem credencial, e nunca escrevem um id que não veio dele.
-- Estado em 2026-11-16: 0 de 17 ids publicados. A gravação da Fireball V1 foi feita assim; vale para escala, enquadramento e tempo, não para julgar as texturas.
+- Estado em 2026-11-16: 0 de 26 ids publicados. A gravação da Fireball V1 foi feita assim; vale para escala, enquadramento e tempo, não para julgar as texturas.

@@ -4,15 +4,17 @@ O que as referências ensinam, já traduzido em decisões para o jogo. Uma sess�
 
 | Estilo | Elemento do jogo | Arquivo | Estudo visual feito |
 |---|---|---|---|
-| Fire | Fire | `Fire.md` | ver o cabeçalho de cada arquivo |
-| Lightning | Fire (vertente) | `Lightning.md` | |
-| Water | Water | `Water.md` | |
-| Ice | Water (vertente) | `Ice.md` | |
-| Earth | Earth | `Earth.md` | |
-| Lava | Earth (vertente) | `Lava.md` | |
-| Wind | Wind | `Wind.md` | |
-| Light | Light | `Light.md` | |
-| Darkness | Darkness | `Darkness.md` | |
+| Fire | Fire | `Fire.md` | livro p. 4, 21, 22; folhas FS-12, FS-13; clipe FS-12; gravação da V1 |
+| Lightning | Fire (vertente) | `Lightning.md` | livro p. 188; folha LT-04 |
+| Water | Water | `Water.md` | livro p. 126; folha KA-10 |
+| Ice | Water (vertente) | `Ice.md` | folha KA-05 (o livro não trata de gelo) |
+| Earth | Earth | `Earth.md` | livro p. 266; folha EL-02 |
+| Lava | Earth (vertente) | `Lava.md` | folha EL-15 |
+| Wind | Wind | `Wind.md` | livro p. 175; folha W-RAM-05 |
+| Light | Light | `Light.md` | livro p. 212; folha LD-01 |
+| Darkness | Darkness | `Darkness.md` | folha LD-08 (o livro não trata de escuridão) |
+
+Fire foi estudado a fundo (é a prova de conceito). Os outros oito têm um primeiro estudo: uma folha e, quando existe, uma página do livro, mais os textos dos guias. O cabeçalho de cada arquivo lista o que foi aberto e o que **não** foi; quem for produzir uma skill do estilo deve abrir primeiro o que está em "Não aberto" e completar o arquivo.
 
 Os elementos do jogo são seis. Lightning, Ice e Lava são linguagem visual de Fire, Water e Earth: nunca um sétimo elemento em config, dados ou interface.
 
