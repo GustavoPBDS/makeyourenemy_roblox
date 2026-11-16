@@ -195,7 +195,7 @@ def main():
     stand_ins = built_in()
     problems, unpublished, seen = [], [], {}
 
-    print(f"{'':2}{'key':<18}{'state':<12}{'what the game draws now':<34}source")
+    print(f"{'':2}{'key':<24}{'state':<12}{'what the game draws now':<34}source")
     for section in ("Textures", "Animations", "Sounds"):
         print(f"-- {section}")
         for key, (_, value) in found[section].items():
@@ -212,7 +212,7 @@ def main():
                 state, drawn = "BAD ID", "nothing"
                 problems.append(f"{section}.{key}: '{value}' não é rbxassetid://número")
             source = by_key[key]["file"] if key in by_key else ""
-            print(f"  {key:<18}{state:<12}{drawn:<34}{source}")
+            print(f"  {key:<24}{state:<12}{drawn:<34}{source}")
     for entry in manifest:
         key = entry.get("config_key")
         if key and key not in found["Textures"]:

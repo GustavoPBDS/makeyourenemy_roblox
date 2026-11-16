@@ -36,12 +36,11 @@ return function(T)
 		local env = T.env()
 		env.boot({ ai = false })
 		local textures = env.shared("Config.VfxAssets").Textures
+		-- Test ids (or none), whatever the real Config/VfxAssets holds: the published ones must not decide a test.
 		local ids = {}
-		if published then
-			for index, key in KEYS do
-				ids[key] = "rbxassetid://" .. (7000 + index)
-				textures[key] = ids[key]
-			end
+		for index, key in KEYS do
+			ids[key] = if published then "rbxassetid://" .. (7000 + index) else ""
+			textures[key] = ids[key]
 		end
 		local player = env.makeLocalPlayer(1)
 		local Vfx = env.client("Vfx")

@@ -45,24 +45,24 @@ return {
 		-- its manifest.json and docs/art-production/fireball/V2_ASSET_CONTRACT.md. Colors in the file.
 		-- Drawn by Looks/Fireball/v2 and Looks/Burn/v2 only, which never use a stand-in: while one of
 		-- the keys a stage needs is "", that stage is not drawn and VFX_LOOK_NOT_READY is logged.
-		FireballV2FlightA0 = "", -- 4x4 of 256: flight seen from behind (0 deg); launch 0-2, loop 3-14
-		FireballV2FlightA15 = "", -- 4x4 of 256: flight at 15 deg (7-row set only)
-		FireballV2FlightA32 = "", -- 4x4 of 256: flight at 32 deg (7-row set only)
-		FireballV2FlightA45 = "", -- 4x4 of 256: flight at 45 deg (5-row set only)
-		FireballV2FlightA55 = "", -- 4x4 of 256: flight at 55 deg (7-row set only)
-		FireballV2FlightA90 = "", -- 4x4 of 256: flight from the side (90 deg)
-		FireballV2FlightA135 = "", -- 4x4 of 256: flight at 135 deg
-		FireballV2FlightA165 = "", -- 4x4 of 256: flight at 165 deg (7-row set only)
-		FireballV2FlightA180 = "", -- 4x4 of 256: flight from the front (180 deg; 5-row set only)
-		FireballV2FlightAtlas5 = "", -- 8x8 of 128: compact 5-row flight (Low quality)
-		FireballV2Hand = "", -- 4x4 of 256: charge in the palm (0-7) and residue (8-13)
-		FireballV2ImpactA0 = "", -- 4x4 of 256: impact seen from the front of the surface (0-11, one shot)
-		FireballV2ImpactA45 = "", -- 4x4 of 256: impact at 45 deg to the surface
-		FireballV2ImpactA90 = "", -- 4x4 of 256: impact from the side of the surface
-		FireballV2BurnLoop = "", -- 4x4 of 256: fire clinging to the target, loop 0-11 and end 12-15
-		FireballV2BurnLick = "", -- 4x4 of 256: loose tongue near the clinging fire (OneShot particle)
-		FireballV2Trail = "", -- 512x128: ribbon of the two helix Trails (TextureMode Stretch)
-		FireballV2Fragment = "", -- 2x2 of 128: torn fragment (particle)
+		FireballV2FlightA0 = "rbxassetid://91932482599995", -- 4x4 of 256: flight seen from behind (0 deg); launch 0-2, loop 3-14
+		FireballV2FlightA15 = "rbxassetid://87917588732851", -- 4x4 of 256: flight at 15 deg (7-row set only)
+		FireballV2FlightA32 = "rbxassetid://128856967488064", -- 4x4 of 256: flight at 32 deg (7-row set only)
+		FireballV2FlightA45 = "rbxassetid://114772693704776", -- 4x4 of 256: flight at 45 deg (5-row set only)
+		FireballV2FlightA55 = "rbxassetid://114649376440990", -- 4x4 of 256: flight at 55 deg (7-row set only)
+		FireballV2FlightA90 = "rbxassetid://133733449198283", -- 4x4 of 256: flight from the side (90 deg)
+		FireballV2FlightA135 = "rbxassetid://81608160982740", -- 4x4 of 256: flight at 135 deg
+		FireballV2FlightA165 = "rbxassetid://99555382867859", -- 4x4 of 256: flight at 165 deg (7-row set only)
+		FireballV2FlightA180 = "rbxassetid://131877790728027", -- 4x4 of 256: flight from the front (180 deg; 5-row set only)
+		FireballV2FlightAtlas5 = "rbxassetid://79812708457777", -- 8x8 of 128: compact 5-row flight (Low quality)
+		FireballV2Hand = "rbxassetid://99163936328357", -- 4x4 of 256: charge in the palm (0-7) and residue (8-13)
+		FireballV2ImpactA0 = "rbxassetid://130316153220142", -- 4x4 of 256: impact seen from the front of the surface (0-11, one shot)
+		FireballV2ImpactA45 = "rbxassetid://112593607532766", -- 4x4 of 256: impact at 45 deg to the surface
+		FireballV2ImpactA90 = "rbxassetid://137854804678599", -- 4x4 of 256: impact from the side of the surface
+		FireballV2BurnLoop = "rbxassetid://78055451696214", -- 4x4 of 256: fire clinging to the target, loop 0-11 and end 12-15
+		FireballV2BurnLick = "rbxassetid://119406175081952", -- 4x4 of 256: loose tongue near the clinging fire (OneShot particle)
+		FireballV2Trail = "rbxassetid://78042040786192", -- 512x128: ribbon of the two helix Trails (TextureMode Stretch)
+		FireballV2Fragment = "rbxassetid://129423824376446", -- 2x2 of 128: torn fragment (particle)
 	},
 
 	-- Animations (sources in assets/Fireball/animation, built in Studio by tools/animations/*.lua).

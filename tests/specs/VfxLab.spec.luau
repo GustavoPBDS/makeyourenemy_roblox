@@ -441,6 +441,13 @@ return function(T)
 
 	T.test("Fireball V2: NOT READY while its textures are unpublished (required vs optional in the report)", function()
 		local env, lab = start()
+		-- Empty the keys here: the real Config/VfxAssets now holds the published ids.
+		local textures = env.shared("Config.VfxAssets").Textures
+		for key in textures do
+			if string.sub(key, 1, 10) == "FireballV2" then
+				textures[key] = ""
+			end
+		end
 		lab.set({ selected = "Fireball/v2", distance = 20 })
 		lab.play()
 		env.tick(8)
