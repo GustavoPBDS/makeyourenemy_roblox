@@ -54,9 +54,10 @@ Detalhes, pastas e comandos em `docs/WORKFLOW.md`. Regras permanentes:
 - `.tools\lune\lune.exe run tools/dev/check` — testes + scanner + `rojo build`.
 - `.tools\lune\lune.exe run tests/run [filtro]` — testes (`tests/specs`, módulos reais de `src/` num Roblox falso com relógio virtual).
 - `.tools\lune\lune.exe run tools/dev/scan [map|remotes|patterns]` — índice e varredura estática.
-- Rotinas em `.claude/skills/`: `/audit`, `/find-bugs`, `/optimize`, `/security`, `/regression`, `/release-check`, `/update-docs`.
+- Rotinas em `.claude/skills/`: `/audit`, `/find-bugs`, `/optimize`, `/security`, `/regression`, `/release-check`, `/update-docs`, `/mye-vfx-lab`.
 - Produção artística: `/mye-art-production [audit|plan|build|review|refine|record]` (`docs/ART_PIPELINE.md` seções 11 e 12). Só altera o jogo em `build`/`refine`, com plano aprovado pelo dono. A ArtLibrary e o livro Yoshida ficam fora do Git, só para leitura; nada deles vira asset.
 - Arte: antes de estudar referências, ler `docs/art-production/knowledge/<Estilo>.md` (decisões já tomadas, com marca de evidência em cada frase). Assets originais em `assets/VfxLibrary/` (procedimento no README de lá). Nenhum efeito é avaliado como arte com id vazio em `Config/VfxAssets`: `python -I -X utf8 tools/vfx/check_assets.py`.
+- VFX: único runtime em `src/client/Vfx`, em duas camadas: registro (`init`, `Effects/`, contrato em `docs/VFX_LAB.md`) e kit (`SkillEffects`, `Looks/`, guia em `docs/ART_PIPELINE.md`). `Combat.client` só faz a ponte `CombatFx` → `Vfx.play` / `SkillEffects`. Avaliação de efeitos pelo `tools/vfxlab/MYEVfxLab.lua` (Command Bar, visão Client).
 - Auditorias só relatam (`docs/audits/`, formato em `docs/TOOLKIT.md`). Corrigir código de produção exige autorização explícita do usuário.
 
 ## Studio e assets

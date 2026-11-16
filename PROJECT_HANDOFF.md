@@ -77,6 +77,9 @@ Fireball V1 (servidor passa no harness; nada do cliente rodou; assets vistos só
 - F4. Assets: importar as 7 texturas e as 3 meshes e preencher `Config/VfxAssets` (`docs/ART_PIPELINE.md` seção 6). Comparar com `assets/Fireball/reference/stage_*.png`: chamas com a ponta para trás no projétil e para fora na explosão, anel deitado na superfície atingida, nada virando mancha branca.
 - F5. Dois jogadores lançando ao mesmo tempo: cada um vê as duas esferas e as duas explosões. Morrer durante a carga cancela o arremesso. Depois da luta, `Workspace.Runtime.Effects` (cliente) fica vazio e não sobra partícula na mão nem no boss. Com gráficos em nível 1 a 3, menos partículas e sem luzes.
 
+MYE VFX Lab V1: aprovado no Studio em 2026-11-16 (`docs/VFX_LAB.md`). Falta confirmar só a correção do F7:
+- L7. Com uma caixa de texto focada (clicar no relatório) e depois com a interface oculta: F7 alterna esconder/mostrar; oculta, só o botão "Show UI (F7)" fica no canto (clicável) e ele some durante a captura (F6); ao reexibir, seleção, configurações e relatório estão como antes; Return & exit devolve a HUD do jogo.
+
 Owner Administration V1 (servidor passa no harness; o painel nunca rodou). `OwnerUserId` já preenchido em `src/server/Admin/AdminConfig.luau`. Reiniciar o `rojo serve` antes (remote novo `AdminRequest`).
 - A1. Com o seu UserId configurado, F4 abre o Owner Panel; com `OwnerUserId = 0` (ou num segundo jogador de teste) F4 não faz nada. Conferir que o F4 não é capturado pelo Studio durante o Play.
 - A2. Aba Progression: "Set level" 60 muda o painel de nível e libera os slots C e V na janela Skills; "Set level" 1 volta a bloqueá-los.

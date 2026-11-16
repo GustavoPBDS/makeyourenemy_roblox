@@ -59,7 +59,7 @@ Daqui não há acesso ao Studio: o estado real de `Workspace`/`ServerStorage` s�
 | `Data/SessionStore` | Protocolo do DataStore: session lock, aquisição, escrita, liberação (um `UpdateAsync` por operação) | Data/ProfileSchema |
 | `Data/ProfileSchema` | Documento V2, migração, validação. Funções puras | — |
 
-Cliente: `Interface.client` (controlador: HUD, janela, barra do boss, eventos da arena), `Combat.client` (input e VFX simples), `Vfx/*` (kit de efeitos de skill: `SkillEffects` recebe os anúncios do servidor e chama `Vfx/Looks/<id>`; guia em `docs/ART_PIPELINE.md`), `UI/Hud`, `UI/InventoryWindow`, `UI/BossBar`, `UI/Theme`. O cliente não guarda estado de jogo: lê atributos e eventos do servidor.
+Cliente: `Interface.client` (controlador: HUD, janela, barra do boss, eventos da arena), `Combat.client` (input; ponte `CombatFx` → `Vfx.play` e `Vfx/SkillEffects`), `Vfx` (único runtime de efeitos visuais, em duas camadas: o registro — um módulo por efeito em `Vfx/Effects`, contrato em `docs/VFX_LAB.md` — e o kit de efeitos de skill — `SkillEffects` recebe os anúncios do servidor e chama `Vfx/Looks/<id>`; guia em `docs/ART_PIPELINE.md`), `UI/Hud`, `UI/InventoryWindow`, `UI/BossBar`, `UI/Theme`. O cliente não guarda estado de jogo: lê atributos e eventos do servidor.
 
 Estado guardado em módulo (some ao reiniciar o servidor): arena inteira em `ArenaService`; perfis carregados em `PlayerDataService`; cooldowns em `CombatService` e `AbilityService`.
 
@@ -161,10 +161,11 @@ Fila e reserva não fazem yield: cada checar-e-mudar é atômico. Os únicos yie
 | Evento que merece save imediato | `PlayerDataService.requestSave(player)` (ou `important = true` em `update`); `flush(player)` quando é preciso esperar a confirmação |
 | Compra com Robux | `PlayerDataService.applyReceipt(player, purchaseId, concessão)` dentro do futuro `ProcessReceipt`; `PurchaseGranted` só se devolver `true` |
 | Habilidade de jogador de tipo existente | só dados em `Config/Abilities` |
-| Novo tipo de habilidade | handler em `AbilityService.handlers` + VFX em `Combat.client` |
+| Novo tipo de habilidade | handler em `AbilityService.handlers` + efeito em `client/Vfx/Effects` e uma linha de ponte em `Combat.client` |
+| VFX de uma habilidade (ou uma versão nova para comparar) | módulo em `src/client/Vfx/Effects/<Nome>.luau` seguindo o contrato de `client/Vfx` (`docs/VFX_LAB.md` seção 7) + teste de ciclo de vida em `Vfx.spec`; avaliar com `tools/vfxlab/MYEVfxLab.lua` |
 | Conceder uma skill (quests, drops de boss e de guardião, recompensa diária, contratos, eventos) | `ProgressionService.unlockAbility(player, id, source)`, com `source` de `GameConfig.Skills.Sources`. Devolve `(true)` só na primeira vez; recusa duplicata, id desconhecido, conteúdo de teste e requisito não cumprido; aplica o bônus e salva com prioridade. Nenhum outro caminho deve existir |
 | Cadastrar uma skill | entrada em `Config/Abilities` (campos no cabeçalho do arquivo): `element`, `rarity`, `description`, `obtain`, `kind`, `damage`, `cooldown`, opcionais `bonuses`, `requirements`, `icon`. O spec `Config` exige os campos das skills oficiais |
-| Novo comportamento de combate | módulo `server/Skills/<Kind>.luau` devolvendo `function(player, boss, def, origin, direction, abilityId)`; anunciar as etapas com os tipos `Skill*` de `CombatFx` |
+| Novo comportamento de combate | módulo `server/Skills/<Kind>.luau` devolvendo `function(player, boss, def, origin, direction, abilityId)`; anunciar as etapas com os tipos `Skill*` de `CombatFx`; VFX em `client/Vfx/Looks` (skills oficiais) ou `client/Vfx/Effects` (efeitos do registro, ponte em `Combat.client`) |
 | Aparência de uma skill ou de um efeito no inimigo (VFX, animação, som) | `client/Vfx/Looks/<abilityId ou statusId>.luau` com o kit `client/Vfx`; ids de asset só em `Config/VfxAssets`. Passo a passo em `docs/ART_PIPELINE.md` |
 | Skill inicial (todos têm) | `starter = true` na definição; nada a salvar nem a migrar |
 | Efeito com duração num boss (dano ao longo do tempo) | campo `status` da definição + `StatusEffects.apply(boss, player, def.status, def)` no comportamento |

@@ -12,6 +12,7 @@ Comandos a partir da raiz do projeto. `lune` = `.tools\lune\lune.exe` (Lune 0.11
 | `lune run tools/dev/scan [map\|remotes\|patterns] [--quiet]` | Índice de módulos, remotes declarados × usados, loops/conexões/tarefas/logs | Antes de ler código; em auditorias |
 | `tools/diagnostics/MYEDiagnostics.lua` | Diagnóstico em execução, colado na Command Bar do Studio | Investigação no Studio (seção 4) |
 | `tools/diagnostics/QuestTestObjects.lua` | Cria (e remove, se rodado de novo) um objeto e uma região de teste durante o Play, na visão do servidor | Testes manuais do Quest System V1 |
+| `tools/vfxlab/MYEVfxLab.lua` | MYE VFX Lab: palco isolado para reproduzir, comparar, medir e diagnosticar efeitos visuais, colado na Command Bar na visão do **cliente** durante o Play (`docs/VFX_LAB.md`) | Build, review e refine de VFX |
 
 Se o Lune não estiver em `.tools/lune`: baixar `lune-<versão>-windows-x86_64.zip` de github.com/lune-org/lune/releases e extrair lá (pedir permissão ao usuário antes de baixar).
 
@@ -29,6 +30,7 @@ Cada rotina é um procedimento em `.claude/skills/<nome>/SKILL.md` (Markdown pur
 | `/release-check` | Checklist técnico antes de publicar |
 | `/update-docs` | Atualiza a documentação depois de uma mudança |
 | `/mye-art-production <modo>` | Produção artística de skills (VFX, animação, áudio): `audit`, `plan`, `build`, `review`, `refine`, `record`. Invocação explícita; usa a ArtLibrary V7 e o índice Yoshida fora do Git. Regras em `docs/ART_PIPELINE.md` seção 11 |
+| `/mye-vfx-lab` | Registrar efeitos e versões no runtime `client/Vfx`, testar o ciclo de vida e orientar captura, comparação e leitura do relatório do VFX Lab |
 
 Regras comuns a todas:
 - Nenhuma rotina corrige código sozinha. Ela relata; a correção só acontece com autorização explícita do usuário.
@@ -77,7 +79,9 @@ Como escrever um teste que vale alguma coisa:
 
 O que os testes **não** provam (o Roblox falso não simula): física e movimento, replicação e streaming, animação, renderização, UI, throttling, latência e consistência reais do DataStore, MessagingService, ordem de eventos do motor no respawn, propriedades com nome errado (ler propriedade inexistente devolve `nil` em vez de erro). O cliente (`src/client`) não é testado. Tudo isso continua TESTE MANUAL no Studio.
 
-Cobertura atual: `Config` (referências cruzadas e campos obrigatórios), `Formulas` (Geometry, BossBuilder, EncounterScaling), `Boss` (stats, dano, escala, limpeza, IA, habilidades em área), `Combat` (ataque básico, habilidades, cooldowns), `Arena` (portão, reserva, fila, participantes, escala, contribuição de 5%, morte, derrota, limpeza), `Reward` (moedas, drops, pity, concessão única), `PlayerData` (documento V2, migração, falhas de carga, API central, salvamento híbrido, recibos, shutdown), `SessionLock` (dois e três servidores sobre o mesmo DataStore), `Progression` (atributos, fórmulas de dano, nível e XP, coleção, poder na escala), `Skills` (concessão, slots por nível, loadout, execução por slot), `Quests` (progresso por eventos, etapas, segredos, objetos e regiões do mundo, resgate, persistência, catálogo), `Admin` (autorização do dono, validação dos pedidos, cada ação administrativa, registro), `Remotes` (classificação, fuzz de argumentos, sessão aleatória com invariantes), `Diagnostics` (o script de diagnóstico contra o jogo falso).
+Cliente falso: `env.makeLocalPlayer(id)` cria `Players.LocalPlayer`, `PlayerGui` e `PlayerScripts.Client` (cópia de `StarterPlayerScripts`), e faz `RunService` responder como cliente; `env.client("Vfx")` requer um módulo do cliente; `env.tick(segundos)` avança o relógio disparando `Heartbeat` a cada frame. O fake tem `TweenService` (pula ao valor final no fim do tempo), `Debris`, `Stats`, `ContentProvider` (`world.config.failAssets`), `Lighting`, `Workspace.CurrentCamera` e eventos de GUI.
+
+Cobertura atual: `Config` (referências cruzadas e campos obrigatórios), `Formulas` (Geometry, BossBuilder, EncounterScaling), `Boss` (stats, dano, escala, limpeza, IA, habilidades em área), `Combat` (ataque básico, habilidades, cooldowns), `Arena` (portão, reserva, fila, participantes, escala, contribuição de 5%, morte, derrota, limpeza), `Reward` (moedas, drops, pity, concessão única), `PlayerData` (documento V2, migração, falhas de carga, API central, salvamento híbrido, recibos, shutdown), `SessionLock` (dois e três servidores sobre o mesmo DataStore), `Progression` (atributos, fórmulas de dano, nível e XP, coleção, poder na escala), `Skills` (concessão, slots por nível, loadout, execução por slot), `Quests` (progresso por eventos, etapas, segredos, objetos e regiões do mundo, resgate, persistência, catálogo), `Admin` (autorização do dono, validação dos pedidos, cada ação administrativa, registro), `Remotes` (classificação, fuzz de argumentos, sessão aleatória com invariantes), `Diagnostics` (o script de diagnóstico contra o jogo falso), `Vfx` (contrato do registro e ciclo de vida de cada efeito num cliente falso), `VfxLab` (o laboratório sem interface: palco isolado, reprodução, loop, stress, avisos, captura, `stopLab`).
 
 ## 4. Diagnóstico no Studio
 
