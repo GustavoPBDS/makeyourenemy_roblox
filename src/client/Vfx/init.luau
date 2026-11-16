@@ -16,7 +16,9 @@
 --   components         { "Ball", "Trail", ... } parts that ctx.only can switch off
 --   assets             { "rbxassetid://...", ... } textures / meshes it needs (tools preload and check them)
 --   variants           { [variantId] = { ...ctx fields } } one definition, several data sets
---                      (boss abilities). `label` and `element` inside a variant are shown by tools.
+--                      (boss abilities) or several versions of a look (FireballSkill: one variant
+--                      per Looks/<id>/v<n>). `label`, `element` and `version` inside a variant are
+--                      shown by tools.
 --   supportsTimeScale  true: play honours ctx.timeScale (1 = normal, 2 = twice as fast)
 --   play(ctx)          builds the effect. Returns (stop, duration): stop() removes everything
 --                      the effect created and may be called more than once or never; duration
@@ -49,6 +51,7 @@ export type Handle = {
 
 local Vfx = {}
 local effects: { [string]: any } = {}
+local shipped: { [string]: boolean } = {} -- ids loaded from Vfx/Effects (never unregistered)
 local problems: { string } = {} -- definitions refused at load, for tools
 
 local function isList(value: any): boolean
@@ -135,6 +138,15 @@ function Vfx.register(def: any): (boolean, string?)
 	return true, nil
 end
 
+-- Removes a definition registered at run time (a VFX Lab probe). Shipped effects stay.
+function Vfx.unregister(id: string): boolean
+	if effects[id] == nil or shipped[id] then
+		return false
+	end
+	effects[id] = nil
+	return true
+end
+
 function Vfx.get(id: string): any
 	return effects[id]
 end
@@ -171,7 +183,7 @@ function Vfx.entries(): { any }
 					label = `{def.name} / {variant.label or key}`,
 					element = variant.element or def.element,
 					ability = variant.ability or def.ability or key,
-					version = def.version,
+					version = variant.version or def.version,
 					def = def,
 				})
 			end
@@ -297,7 +309,9 @@ if folder then
 		if module:IsA("ModuleScript") then
 			local ok, def = pcall(require, module)
 			if ok then
-				Vfx.register(def)
+				if Vfx.register(def) then
+					shipped[def.id] = true
+				end
 			else
 				Log.warn("VFX_MODULE_FAILED", MODULE, { module = module.Name, error = tostring(def) })
 				table.insert(problems, `{module.Name}: {tostring(def)}`)
