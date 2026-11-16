@@ -99,11 +99,8 @@ Solução mínima, sem mexer no kit da `gameplay` além de dois pontos de extens
    `[VFX_TEXTURE_FALLBACK]` (como o `MYEDiagnostics` faz) para dizer *qual chave* de `Config/VfxAssets` está vazia.
    Complementos já prontos na `gameplay`: `python -I -X utf8 tools/vfx/check_assets.py` (repositório) e
    `tools/vfx/ReportVfxAssets.lua` (Studio) — o relatório do lab deve apontar para eles em vez de recalcular.
-5. **Versões**: uma Fireball V2 (`docs/art-production/fireball/PLAN-V2.md`) deve entrar como
-   `Looks/Fireball@v2.luau`? O `getLook` do kit resolve o look **pelo id da habilidade** (`Looks/Fireball`): não há
-   lugar para duas versões convivendo. Proposta: o adaptador aceita `ctx.look` (nome do módulo em `Looks/`) e
-   `SkillEffects.getLook` passa a aceitar um override opcional (ou os looks ganham `Looks/Fireball/v1.luau`,
-   `v2.luau` com `Looks/Fireball/init.luau` escolhendo). Decidir com o dono antes de produzir a V2.
+5. **Versões**: o `getLook` do kit resolve o look **pelo id da habilidade** (`Looks/Fireball`): hoje não há lugar
+   para duas versões convivendo. Arquitetura proposta na seção 10; implementar antes de produzir a Fireball V2.
 
 ## 4. Assets e `Config/VfxAssets`
 
@@ -170,9 +167,89 @@ Na pasta original `C:\Users\ovats\Desktop\MakeYourEnemy` (branch `main`), pelo d
 
 - Manter as duas camadas (registro + kit) como em §1, ou migrar os efeitos antigos para o kit (`Scope`,
   `Particles`) mantendo o registro como fachada. Recomendação: manter; migrar os antigos só quando ganharem arte.
-- Como versionar looks (3.5).
+- Aprovar a arquitetura de versionamento de looks (seção 10) antes da Fireball V2.
 - Se o lab deve medir `Runtime.Effects` do jogo (fluxo real) além do seu palco — útil para F5 ("depois da luta,
   `Runtime.Effects` vazio"), hoje coberto só pelo `MYEDiagnostics` (`VFX_LEFTOVER`).
+
+## 10. Proposta: versionamento dos looks de VFX (para todas as habilidades)
+
+Objetivo: várias versões por habilidade, A/B no lab, versão ativa escolhida por dado, reversão em uma linha,
+experimental ≠ aprovada, sem duplicar código nem assets, sem tocar em gameplay nem nos ids de `Config/Abilities`.
+Vale para looks de skill (`Fireball`), de status (`Burn`) e, mais tarde, para os efeitos antigos do registro.
+
+### 10.1 Estrutura
+```
+src/client/Vfx/Looks/
+  Fireball/            -- um módulo-pasta por id de habilidade (id da Config/Abilities, nunca muda)
+    init.luau          -- resolvedor: devolve a versão pedida ou a ativa (genérico, igual em todas as pastas)
+    v1.luau            -- o look atual (hoje Looks/Fireball.luau, movido sem alteração)
+    v2.luau            -- próxima versão; pode derivar da v1 (abaixo)
+  Burn/ init.luau, v1.luau
+src/shared/Config/VfxLooks.luau   -- ÚNICO lugar que diz qual versão está no jogo
+```
+`SkillEffects.getLook(id)` continua fazendo `Looks:FindFirstChild(id)`: a pasta com `init.luau` é um ModuleScript
+com o mesmo nome, então o kit não muda para resolver a versão ativa. Só ganha um parâmetro opcional
+`getLook(id, version?)`, usado exclusivamente pelo lab. Servidor, anúncios, remotes e `Config/Abilities` ficam
+intocados: a versão é um detalhe do desenho.
+
+### 10.2 Dado, não código: `Config/VfxLooks.luau`
+```lua
+return {
+	Fireball = { active = "v1", approved = { "v1" } },          -- v2 ausente de approved = experimental
+	Burn = { active = "v1", approved = { "v1" } },
+}
+```
+- **Ativa**: `active`. Trocar/reverter = editar uma string e sincronizar pelo Rojo; nenhum arquivo apagado.
+- **Aprovada × experimental**: uma versão é experimental até entrar em `approved`. O resolvedor só entrega uma
+  versão experimental quando `GameConfig.DevMode` está ligado ou quando o lab a pede explicitamente; fora disso,
+  `active` que não esteja em `approved` cai na última aprovada e registra `Log.warn("VFX_LOOK_UNAPPROVED")`.
+  Jogador em produção nunca vê uma experimental por engano.
+- **Sem entrada** em `VfxLooks` = `v1` ativa e aprovada (compatibilidade com o que existe).
+- Testes (`Config.spec`): cada id de `VfxLooks` existe em `Abilities` ou é um `status.id`; cada versão citada
+  existe como módulo; `active` ∈ `approved` fora do DevMode; nomes `v<n>`.
+
+### 10.3 O resolvedor (`Looks/<Id>/init.luau`, um só modelo copiado — ou um `Vfx/LookVersions.luau` que as
+pastas chamam em uma linha: `return require(script.Parent.Parent.LookVersions).resolve(script)`)
+```lua
+-- resolve(folder): lê VfxLooks[folder.Name]; devolve uma tabela { versions = {v1 = look, ...}, active = "v1",
+--   get(version?) -> look } carregando os módulos v* sob demanda (require só quando pedido).
+```
+O look devolvido pelo `get()` é a mesma forma de hoje (`animation`, `charge`, `projectile`, `impact`, `status`).
+
+### 10.4 Sem duplicar código: derivação entre versões
+Uma versão nova reutiliza o que não mudou: `local v1 = require(script.Parent.v1)` e
+`return setmetatable({ impact = function(...) ... end }, { __index = v1 })` — só as etapas reescritas são código
+novo; paletas (`Palettes`), kit e `Scope` são compartilhados por natureza. Regra: uma versão nunca edita a
+anterior; se a anterior deixou de ser aprovada e ativa, o dono a remove (manter sempre a ativa e a última aprovada).
+
+### 10.5 Assets sem duplicação
+`Config/VfxAssets` continua com uma chave por textura/animação/som, compartilhada entre versões (`FlameSheet`
+serve à v1 e à v2). Versão nova acrescenta chaves novas (`FireComet`, `FireKindle`, … já previstas pela `gameplay`),
+nunca copia. `tools/vfx/check_assets.py` já lista chaves vazias; acrescentar a ele a leitura de `VfxLooks` para
+dizer quais chaves cada versão usa (`look.assets = { "FireComet", ... }` declarado no módulo da versão) e,
+portanto, se a **versão ativa** depende de algo não publicado — a regra "não avaliar arte com id vazio" passa a
+ser por versão.
+
+### 10.6 No VFX Lab (A/B)
+O adaptador da seção 3.1 passa a expor `variants` = versões da pasta (`Fireball/v1`, `Fireball/v2`), com rótulo
+`[active]`, `[approved]` ou `[experimental]` vindo de `VfxLooks`; `play` chama `getLook("Fireball", ctx.variant)`.
+`compare("Fireball/v1", "Fireball/v2", "sequential" | "simultaneous")` funciona sem nada novo no lab; o relatório
+já imprime chave e versão. Para o lab listar as versões sem conhecer a estrutura, o resolvedor expõe
+`versions` (10.3) e `Vfx.entries()` lê isso pelo adaptador.
+
+### 10.7 No ArtPipeline
+`build` cria `v<n>.luau` (experimental, derivando da anterior) e, se precisar, chaves novas em `VfxAssets`;
+`review` = `compare` no lab + relatório + vídeo; `record` da aprovação = `approved += v<n>`, `active = v<n>`;
+reversão = `active` de volta. Nada disso toca `Config/Abilities`, servidor, testes de combate ou o laboratório.
+
+### 10.8 Migração (ordem, tudo em `src/client`)
+1. `Looks/Fireball.luau` → `Looks/Fireball/v1.luau`; idem `Burn`. Criar os `init.luau` e `Config/VfxLooks.luau`.
+2. `SkillEffects.getLook(id, version?)`; `LookVersions.resolve`; log `VFX_LOOK_UNAPPROVED`.
+3. `Config.spec` (10.2) e um teste no cliente falso (`env.client("Vfx.SkillEffects")`) provando: ativa resolve;
+   experimental só com DevMode ou pedido explícito; ativa não aprovada cai na aprovada.
+4. Adaptador do lab com `variants` por versão; `Vfx.spec` atualizado.
+5. `docs/ART_PIPELINE.md` §3 passo 4 e §12 passam a falar em versões; `docs/VFX_LAB.md` §7 aponta para cá.
+Nomes de arquivo `v1`, `v2` não colidem com módulos do servidor (scanner).
 
 ## 9. Limitações desta análise
 
