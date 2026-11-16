@@ -6,7 +6,7 @@
 | Data | 2026-11-16 |
 | Branch / worktree | `integration`, `C:\Users\ovats\Desktop\MakeYourEnemy-Integration` (código em `6aa9ad4`) |
 | Fonte artística | `V2_ASSET_CONTRACT.md`, `ITERATION_C2.md`, `assets/Fireball/v2/publish/manifest.json` |
-| **Estado** | **Direção artística aprovada pelo dono** (Studio, 2026-11-16). **Ainda não ativa**: `Config/VfxLooks` mantém a V1 ativa até a autorização. Validações técnicas no Studio: **pendentes** (seção 4) |
+| **Estado** | **Direção artística aprovada pelo dono** (Studio, 2026-11-16). **Validação técnica: aprovada para ativação na configuração padrão** (seção 4.2); qualidade Low ainda não vista no Studio. **Ainda não ativa**: `Config/VfxLooks` mantém a V1 até a autorização |
 
 ## 1. Aprovação artística
 
@@ -83,15 +83,15 @@ Preparação no lab: colar `tools/vfxlab/MYEVfxLab.lua` e rodar
 
 | # | Passo | Colar aqui | Resultado |
 |---|---|---|---|
-| R0 | Carregamento: colar `tools/vfx/ReportVfxAssets.lua` | linhas das 18 `FireballV2*` | PENDENTE |
-| R1 | V1 ×20: `set({ selected = "Fireball/v1" })`, `preset(20)`, `loop()` por 30 s, `stop()`, esperar 3 s, `report()` | relatório inteiro | PENDENTE |
-| R2 | V2 ×20: igual a R1 com `selected = "Fireball/v2"` | relatório inteiro | PENDENTE |
-| R3 | V1 ×50: R1 com `preset(50)` | relatório inteiro | PENDENTE |
-| R4 | V2 ×50: R2 com `preset(50)` (opcional: View → Stats → Render, anotar draw calls e triângulos no pico) | relatório inteiro | PENDENTE |
-| R5 | V2, 7 linhas: `lookOptions("Fireball/v2", { rows = "7" })`, `preset(20)`, como R2 (opcional) | relatório | PENDENTE |
-| R6 | V2 compacta (= qualidade Low): `lookOptions("Fireball/v2", { compact = true })`, `preset(20)`, como R2 (opcional); depois `lookOptions("Fireball/v2", nil)` | relatório | PENDENTE |
-| R7 | Limpeza: `stop()` (F8) no meio da queimadura; `stopLab()`; no Explorer (Client), nada em `Workspace.Runtime.Effects`, nenhum `FireballV2*` no personagem nem no alvo | sim / não | PENDENTE |
-| R8 | Regressão da V1 no jogo (sem lab): F1 e F2 do handoff, Output sem `VFX_LOOK_*` | sim / não | PENDENTE |
+| R0 | Carregamento: colar `tools/vfx/ReportVfxAssets.lua` | linhas das 18 `FireballV2*` | 18/18 LOADED |
+| R1 | V1 ×20: `set({ selected = "Fireball/v1" })`, `preset(20)`, `loop()` por 30 s, `stop()`, esperar 3 s, `report()` | relatório inteiro | run #11: 420 conjurações, ≈ 22 s |
+| R2 | V2 ×20: igual a R1 com `selected = "Fireball/v2"` | relatório inteiro | run #7: 600 conjurações, ≈ 31 s |
+| R3 | V1 ×50: R1 com `preset(50)` | relatório inteiro | run #12: 1500 conjurações |
+| R4 | V2 ×50: R2 com `preset(50)` (opcional: View → Stats → Render, anotar draw calls e triângulos no pico) | relatório inteiro | run #13: 1500 conjurações (sem Stats → Render) |
+| R5 | V2, 7 linhas: `lookOptions("Fireball/v2", { rows = "7" })`, `preset(20)`, como R2 (opcional) | relatório | não realizado |
+| R6 | V2 compacta (= qualidade Low): `lookOptions("Fireball/v2", { compact = true })`, `preset(20)`, como R2 (opcional); depois `lookOptions("Fireball/v2", nil)` | relatório | não realizado |
+| R7 | Limpeza: `stop()` (F8) no meio da queimadura; `stopLab()`; no Explorer (Client), nada em `Workspace.Runtime.Effects`, nenhum `FireballV2*` no personagem nem no alvo | sim / não | limpo (dono) |
+| R8 | Regressão da V1 no jogo (sem lab): F1 e F2 do handoff, Output sem `VFX_LOOK_*` | sim / não | ok (dono) |
 
 **Critérios** (regras que o projeto já usa; nenhum limite novo):
 - Limpeza: nenhum `EFFECT_LEFTOVER`, `EFFECT_LEFTOVER_ATTACHED` ou `EFFECT_NOT_FINISHED`; `impostor (measured)` com
@@ -103,7 +103,109 @@ Preparação no lab: colar `tools/vfxlab/MYEVfxLab.lua` e rodar
 - V1: R8 igual ao comportamento de antes.
 - Decisão de ativar: do dono, com essas medidas na mão.
 
-**Resultados medidos:** nenhum ainda. Esta seção recebe os números quando o dono colar os relatórios.
+### 4.1 Resultados medidos (Studio, 2026-11-16, PC do dono, Play na visão Client)
+
+Fonte: relatórios originais enviados pelo dono (`r0.txt` a `r4.txt`, fora do repositório). R1 a R4 saíram de **uma
+única sessão do lab com 13 runs**, nesta ordem: #1–#8 V2 (disparos avulsos e loops com 20 e 50 cópias), #9–#12 V1
+e #13 V2. Cada arquivo é o relatório acumulado num momento: `r2` depois do run #7 (16:05), `r1` depois do #11
+(16:08), `r3` depois do #12 e `r4` depois do #13. Condições iguais em todos: 20 studs, ângulo 0, alvo estático,
+cenário aberto, dia, câmera Gameplay, intervalo 1 s, opções padrão da V2 (`rows=5`, sem `compact`).
+
+**R0: carregamento.** As 18 `FireballV2*` com `LOADED` (15:56:40), nenhuma falha.
+
+| Medida | R1 V1 ×20 (run #11) | R2 V2 ×20 (run #7) | R3 V1 ×50 (run #12) | R4 V2 ×50 (run #13) |
+|---|---|---|---|---|
+| Conjurações | **420** | **600** | 1500 | 1500 |
+| Frames medidos (≈ duração) | **1334 (≈ 22 s)** | **1863 (≈ 31 s)** | 1863 (≈ 31 s) | 1862 (≈ 31 s) |
+| Frame time médio / p50 | 16,7 / 16,9 ms | 16,7 / 16,9 ms | 16,7 / 16,9 ms | 16,7 / 16,9 ms |
+| p95 / p99 / máximo | 18,1 / 19,0 / 38,2 ms | 18,1 / 19,1 / 23,2 ms | 18,8 / 26,1 / 29,2 ms | 18,8 / 24,9 / 30,1 ms |
+| FPS mínimo (um frame) | 26 | 43 | 34 | 33 |
+| Criação por conjuração | 0,03 ms | 0,03 ms | 0,02 ms | 0,02 ms |
+| Limpeza depois do fim declarado | 28 ms | 1 ms | 320 ms | 3 ms |
+| Pico de instâncias na pasta de efeitos | 942 | 402 | **2352** | **1002** (−57,4 %) |
+| `ParticleEmitter`: instâncias / ativos no pico | 441 / 100 | 21 / 1 | **1101** / 250 | **51** / 1 |
+| `Attachment` / `Part` / `PointLight` / `Trail` | 260 / 101 / 100 / 40 | 140 / 61 / 60 / 40 | 650 / 251 / 250 / 100 | 350 / 151 / 150 / 100 |
+| `BillboardGui` + `ImageLabel` (impostores) | 0 | 40 + 40 | 0 | 100 + 100 |
+| Sobras: pasta / personagem e alvo | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Impostores criados = destruídos / ainda ativos | — | 1241 = 1241 / 0 | — | **3011 = 3011 / 0** |
+| Atualização dos impostores (Lua, medida) | — | 0,237 ms/frame | — | 0,530 ms/frame |
+| Memória do processo (início → fim) | −10,5 MB | −13,3 MB | +27,5 MB | +2,0 MB |
+
+- **R1 e R2 não têm a mesma duração**: 420 × 600 conjurações, ≈ 22 × 31 s (21 e 30 disparos do loop). Só as medidas
+  por frame (p50, p95) e os picos se comparam. Totais e memória, não. A comparação decisiva é R3 × R4: mesmas 1500
+  conjurações e a mesma duração.
+- Repetição dentro da sessão: o run #5 (V2 ×50, 700 conjurações) deu p95 18,9 ms, pico de 1002 instâncias e
+  atualização de 0,523 ms/frame, coerente com o R4.
+- Sessão inteira (13 runs): memória 3081 → 3139 MB; instâncias do motor 56966 → 56966; descendentes do Workspace
+  1246 → 1246; sobras 0 → 0. Avisos: só os esperados da V1 (`ASSET_KEY_EMPTY` e `DEFAULT_PARTICLE_TEXTURE`, porque os
+  ids da V1 estão vazios). Nenhum `EFFECT_*`, `PERF_DEGRADATION`, `LOOK_NOT_READY`, `ASSET_LOAD_FAILED` ou
+  `IMPOSTOR_TEXTURE_MISSING`.
+- **R7 (dono):** depois de interromper a queimadura e sair do lab, não sobrou nenhum efeito.
+- **R8 (dono):** a Fireball V1 continua funcionando normalmente no combate.
+- **R5 (7 linhas) e R6 (compacta / Low): não realizados.**
+
+### 4.2 Veredito técnico
+
+**Aprovada para ativação na configuração padrão** (tiers High e Medium: PC e celular com gráficos automáticos).
+
+| Critério (seção 4) | Resultado |
+|---|---|
+| Assets | 18/18 carregadas; nenhuma falha de carga ou folha ausente |
+| Limpeza | 0 sobras em 13 runs; 3011 impostores destruídos no R4, nenhum ativo; R7 limpo |
+| Desempenho | R4 × R3: p95 18,8 × 18,8 ms (variação 0, limite +30 % e +2 ms). R2 × R1: 18,1 × 18,1 ms, com a ressalva de duração |
+| Regressão da V1 | R8 ok |
+
+Fora do veredito: **qualidade Low** (gráficos manuais de 1 a 3: `Atlas5` de 128 px em layout empacotado, sem
+fragmentos e sem luzes). Esse caminho vai para o jogo junto com a ativação e só foi coberto pelo harness. 7 linhas é
+opção só do lab e não vai para o jogo.
+
+**Antes da ativação:**
+- **Repetir o R1: não é necessário.** O critério usa medidas por frame, que não dependem da duração, e a comparação
+  decisiva (R3 × R4) tem a mesma carga e a mesma duração. Repetir só deixaria o registro de 20 cópias mais limpo.
+- **Testar o Low (R6): recomendado.** É um caminho que vai para o jogo com a ativação e nunca foi visto. Ele usa outra
+  folha (`Atlas5` empacotada, 128 px, sem lançamento) e tira fragmentos e luzes. Gráficos no automático nunca caem
+  nele (PC = High, celular = Medium); só quem escolhe gráficos manuais de 1 a 3 (`GameConfig.Vfx.LowUpTo = 3`).
+  Procedimento:
+  1. Play, depois Esc → Configurações → modo de gráficos manual, nível 1 a 3.
+  2. No lab, V2 com `preset(20)`, `loop()` por 30 s, `stop()` e `report()`.
+  3. Esperar no relatório: `PointLight 0` (prova que o tier é Low), `ParticleEmitter` só das línguas (sem
+     fragmentos), impostores criados = destruídos, 0 sobras e nenhum `IMPOSTOR_TEXTURE_MISSING`.
+  4. Olhar o voo: sem célula errada nem quadro em branco.
+
+  `lookOptions("Fireball/v2", { compact = true })` troca só a folha; o tier Low de verdade é o que vale aqui.
+
+### 4.3 Limitações das medições
+
+1. **O frame time está preso no teto de 60 FPS.** Média de 16,7 ms e p50 de 16,9 ms em todos os 13 runs, de 1 a 1500
+   conjurações. O lab mede o intervalo entre frames (`Heartbeat`), não o trabalho de CPU e GPU dentro do frame. Com o
+   teto, qualquer custo abaixo de ≈ 16,7 ms fica invisível. "p95 igual" quer dizer "as duas cabem no orçamento do frame
+   nesta máquina", **não** "custam o mesmo". p99, máximo e FPS mínimo são picos de poucos frames e não se atribuem a um
+   efeito.
+2. **Menos instâncias não é menos custo.** A queda de 2352 → 1002 instâncias e de 1101 → 51 emissores é uma medida de
+   contagem. Ela reduz criação, destruição e simulação de partículas, mas a V2 troca partículas por:
+   - `BillboardGui` + `ImageLabel` com folhas de 256 px, trocando de célula a cada desenho (caminho de renderização de
+     GUI);
+   - impostores grandes e translúcidos (o impacto tem 21,33 studs), cujo custo de GPU depende da área de tela coberta
+     (overdraw), não do número de instâncias;
+   - **0,53 ms/frame de Lua** para atualizar 100 impostores, um custo de CPU que a V1 não tem. O custo de script
+     equivalente da V1 não é medido.
+
+   O efeito líquido em CPU e GPU **não foi medido**: faltam draw calls, triângulos (View → Stats → Render) e
+   MicroProfiler, que eram opcionais e não foram usados.
+3. **A V1 medida é a V1 sem texturas publicadas.** Os 7 ids da V1 estão vazios: ela desenha a partícula padrão do
+   Roblox e pula 3 camadas (`ShockRing`, `FlameTrail`, `FireBurst`). É a V1 que o jogo mostra hoje, mas não a V1 como
+   foi desenhada. Uma V1 publicada criaria mais instâncias, então a redução medida é um limite inferior. O custo por
+   partícula com textura real também é outro.
+4. **Memória** é a do processo do Studio inteiro (≈ 3,1 GB), com variações de ±27 MB nos dois sentidos. A deriva de
+   +58 MB na sessão aconteceu com 0 sobras e instâncias estáveis, então não pode ser atribuída aos efeitos e não indica
+   vazamento. A memória de textura das 18 folhas não foi medida.
+5. **Instâncias do motor** (56966) e descendentes do Workspace são lidos no início e no fim de cada run, já sem efeitos.
+   Eles confirmam que a limpeza voltou ao ponto de partida, mas não medem o pico.
+6. **Um PC, no Studio, sem rede.** Nada em celular nem em servidor publicado. O nível de gráficos não aparece no
+   relatório: pelo comportamento (luzes e fragmentos presentes), o tier era High ou Medium.
+7. **Estresse acima do real.** 50 Fireballs simultâneas por segundo excedem uma luta (um lançamento por jogador a cada
+   6 s). Serve de teto, não de previsão.
+8. Uma única sessão, sem repetir a ordem (V1 rodou depois de 8 runs da V2). R1 e R2 com durações diferentes (acima).
 
 ## 5. Defeitos restantes e pontos abertos
 

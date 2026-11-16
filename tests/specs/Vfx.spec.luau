@@ -11,6 +11,11 @@ return function(T)
 	local function client(withV2: boolean?)
 		local env = T.env()
 		env.boot({ ai = false })
+		-- Mechanism tests run on a known catalog (V1 active); the shipped catalog is checked by
+		-- VfxLooks.spec ("catalog") and FireballV2.spec (first test), the only ones an activation changes.
+		local catalog = env.shared("Config.VfxLooks")
+		catalog.Fireball = { active = "v1", approved = { "v1" } }
+		catalog.Burn = { active = "v1", approved = { "v1" } }
 		local player = env.makeLocalPlayer(1)
 		if withV2 then -- an experimental Fireball version (test fixture, not art)
 			local module = env.world.Instance.new("ModuleScript", player.PlayerScripts.Client.Vfx.Looks.Fireball)

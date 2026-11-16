@@ -28,6 +28,9 @@ return function(T)
 		local env = T.env()
 		env.boot({ ai = false })
 		local looks = env.shared("Config.VfxLooks")
+		-- Mechanism tests run on a known catalog (V1 active); the shipped one is checked by the "catalog" test.
+		looks.Fireball = { active = "v1", approved = { "v1" } }
+		looks.Burn = { active = "v1", approved = { "v1" } }
 		if options and options.active then
 			looks.Fireball.active = options.active
 		end

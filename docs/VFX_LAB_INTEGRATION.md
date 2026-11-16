@@ -411,7 +411,8 @@ presets. Uso e roteiro no README da pasta e em
 
 - ~~Publicação das 18 imagens da C2~~ (feito: ids em `Config/VfxAssets`) e ~~avaliação artística~~ (aprovada pelo
   dono no Studio em 2026-11-16).
-- Validação técnica no Studio (R0–R8 em `docs/art-production/fireball/V2_STUDIO_RECORD.md` seção 4) com as medidas do dono.
+- ~~Validação técnica no Studio~~: aprovada para a configuração padrão (`docs/art-production/fireball/V2_STUDIO_RECORD.md` seção 4.2). Qualidade Low
+  (R6) ainda não vista.
 - Ativação e integração na `main`: só com autorização do dono (11.10).
 
 ### 11.9 Fireball V2 experimental (contrato `docs/art-production/fireball/V2_ASSET_CONTRACT.md`)
@@ -439,7 +440,9 @@ ramo já fazia), porque `Looks/Fireball/v2` requer `Looks/Burn/v2` e o scanner i
 Pré-requisitos: R0–R8 de `docs/art-production/fireball/V2_STUDIO_RECORD.md` com resultado aceito pelo dono e autorização explícita para (a) ativar a V2 e
 (b) fazer o merge. Push só com outra autorização.
 
-**Passo A — ativação, na `integration`** (sessão Claude, depois da autorização). Um commit, um arquivo,
+**Passo A — ativação, na `integration`** (depois da autorização). **Já preparada e testada** como o commit da
+branch local `fireball-v2-activation`, que sai da `integration` e não é servida pelo Rojo. Ativar é
+`git merge --ff-only fireball-v2-activation` na worktree `integration`. O commit muda
 `src/shared/Config/VfxLooks.luau`:
 
 ```diff
@@ -450,8 +453,10 @@ Pré-requisitos: R0–R8 de `docs/art-production/fireball/V2_STUDIO_RECORD.md` c
 ```
 
 Os dois juntos: a queimadura v2 depende do ponto marcado pela Fireball v2 e a v1 da queimadura não conversa com a
-Fireball v2. Depois: `tools/dev/check`. O teste de `VfxLooks.spec`/`FireballV2.spec` que afirma "V1 continua a do
-jogo" passa a afirmar a V2 no mesmo commit. Em seguida, no Studio com `GameConfig.DevMode` **desligado**: F1/F2 do
+Fireball v2. No mesmo commit, os **dois únicos** testes que afirmam o estado de produção passam a afirmar a V2
+(`VfxLooks.spec` "catalogue" e o 1º de `FireballV2.spec`, este com `DevMode` desligado). Os testes de mecanismo
+fixam um catálogo conhecido e não mudam. Ensaio feito: com a troca, só esses dois falham; com eles atualizados, o
+`check` passa. Em seguida, no Studio com `GameConfig.DevMode` **desligado**: F1/F2 do
 handoff mostram a V2 sem nenhum `VFX_LOOK_*` no Output; o lab lista `Fireball/v2 [active, approved]` e
 `Fireball/v1 [approved]`, e `compare("Fireball/v1", "Fireball/v2")` continua funcionando (a V1 é preservada para
 comparações).
