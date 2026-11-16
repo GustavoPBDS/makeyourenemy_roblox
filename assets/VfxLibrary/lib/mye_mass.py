@@ -5,7 +5,8 @@ docs/art-production/methods/IMPOSTOR.md).
 What the effect IS lives in 3D, so every view of one drawing shows the same thing at the same instant:
     body       Lobe spheroids, fused (smooth union) into one silhouette
     core       lobes of the dark interior; drawn where little of the body lies in front of them
-               (seen from the side or into an open tail, hidden behind a thick front)
+               (seen from the side or into an open tail, hidden behind a thick front); "core_behind"
+               (a +y value) also hides it wherever the visible surface is in front of that (the hot face)
     bands      3D curves riding the surface (mode "surface"): drawn only where that surface faces the
                viewer, thinning as it turns away (the flat drawing's main cue of volume), never on the
                silhouette (they would become an outline). Mode "free": a strip in the air (ribbon roots).
@@ -390,7 +391,11 @@ def render(drawing, angle=90.0, size=256, palette=None, window=WINDOW, oversampl
         cover = ramp(-1.5 * pixel, 1.5 * pixel, core_field) * ramp(0.0, 0.05, field)
         thickness = H - core_height  # how much body lies in front of the core here
         limit = drawing.get("core_depth", 0.45)
-        paint(cover * ramp(limit + 0.012, limit - 0.012, thickness), "core")  # a crisp region, never a soft spot
+        cover = cover * ramp(limit + 0.012, limit - 0.012, thickness)  # a crisp region, never a soft spot
+        behind = drawing.get("core_behind")
+        if behind is not None:  # only where the visible surface is the back of the mass (not through a hot front)
+            cover = cover * ramp(behind - 0.02, behind + 0.02, P @ Y_AXIS)
+        paint(cover, "core")
 
     draw_bands("band")
 
