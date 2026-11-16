@@ -1,0 +1,64 @@
+{
+  "assets": [
+    {
+      "name": "fire_burst",
+      "file": "textures/fire_burst.png",
+      "style": "Fire",
+      "purpose": "small explosion: uneven lobes thrown out, which then let go one after the other and curl away",
+      "size": 1024,
+      "layout": "Grid4x4",
+      "frames": 16,
+      "frame_px": 256,
+      "mode": "OneShot",
+      "fps": 30,
+      "kind": "baked",
+      "status": "demo",
+      "config_key": "FireBurst"
+    },
+    {
+      "name": "fire_comet",
+      "file": "textures/fire_comet.png",
+      "style": "Fire",
+      "purpose": "body of a flying fireball: head first, tongues trailing (align the particle to its motion)",
+      "size": 1024,
+      "layout": "Grid4x4",
+      "frames": 16,
+      "frame_px": 256,
+      "mode": "Loop",
+      "fps": 12,
+      "kind": "baked",
+      "status": "demo",
+      "config_key": "FireComet"
+    },
+    {
+      "name": "fire_kindle",
+      "file": "textures/fire_kindle.png",
+      "style": "Fire",
+      "purpose": "fire being born in the palm: a lick that swells into a ball (play once over the cast time)",
+      "size": 1024,
+      "layout": "Grid4x4",
+      "frames": 16,
+      "frame_px": 256,
+      "mode": "OneShot",
+      "fps": 18,
+      "kind": "baked",
+      "status": "demo",
+      "config_key": "FireKindle"
+    },
+    {
+      "name": "flame_lick",
+      "file": "textures/flame_lick.png",
+      "style": "Fire",
+      "purpose": "one loose tongue of flame, for fire that clings to something (burn) and secondary flames",
+      "size": 1024,
+      "layout": "Grid4x4",
+      "frames": 16,
+      "frame_px": 256,
+      "mode": "Loop",
+      "fps": 12,
+      "kind": "baked",
+      "status": "demo",
+      "config_key": "FlameLick"
+    }
+  ]
+}

@@ -7,6 +7,14 @@ Fonte: 吉田流！アニメエフェクト作画, Toru Yoshida (prefácio datad
 - Consultar [adaptações](YOSHIDA_APPLICATION.md) primeiro; selecionar apenas páginas para resolver dúvidas concretas. Use ferramentas visuais existentes, não dependa de extração de texto. Sem acesso à página, registrar `índice/guia apenas`, nunca afirmar leitura da fonte.
 - Na consulta inicial, selecione 2–4 páginas físicas (idealmente cabeçalho/timing + formas sucessivas). Se precisar verificar outra fase, abra mais 2–4 com justificativa. Não carregue toda a obra por habilidade. Para tabelas, confirmar escala e unidade na p. 4 antes de converter; não interpretar colunas como minutos de gameplay.
 
+## Como ler as folhas de timing (Y-TIME, p. 4 — aberta e conferida em 2026-11-15)
+Legenda da própria página, em resumo: a tabela mostra quando cada desenho-chave e cada intermediário entra.
+- **Unidade**: 1 segundo = 24 quadros (`コマ`). A linha `秒` conta segundos; os rótulos impressos "1min" e "2min" significam **1º e 2º segundo** (a legenda diz "1秒目、2秒目"), não minutos. Cada bloco tem 24 colunas.
+- Linhas `原画 A`, `B`…: camadas de desenho-chave. O número numa célula é o desenho-chave que entra naquele quadro (o mesmo número aparece no canto inferior esquerdo do desenho, ex.: "A-2").
+- `—` o desenho anterior continua (hold). `●` intermediário (`中割`) entre dois desenhos-chave. `×` fim do desenho / nada desenhado. Área cinza: fora do exercício.
+- "No 1 / no 2 / no 3" (`1コマ / 2コマ / 3コマ`): cada desenho fica 1, 2 ou 3 quadros = **24, 12 ou 8 desenhos por segundo**. O autor trata "no 2" (12 por segundo) como o básico e escolhe 1 ou 3 pela intenção da cena (texto de Y-F04, p. 21).
+- Conversão para o jogo (adaptação nossa, não está no livro): `FlipbookFramerate` 12 = "no 2", 8 = "no 3", 24 = "no 1"; um ciclo de 3 desenhos dura 0,375 s / 0,25 s / 0,125 s. Isso é ritmo de **desenho**, nunca tempo de gameplay: `castTime`, voo e dano continuam vindo do servidor.
+
 ## Mapa de capítulos (páginas físicas do PDF)
 | Capítulo | Páginas | Temas |
 |---|---:|---|

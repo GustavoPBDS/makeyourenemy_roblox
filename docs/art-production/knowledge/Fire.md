@@ -1,0 +1,60 @@
+# Fire
+
+Elemento do jogo: Fire (maior dano; combustão e queimadura). Vertente: Lightning (`Lightning.md`).
+**Aberto de fato em 2026-11-15**: Yoshida p. 4, 21, 22 (Y-TIME, Y-F04); folhas FS-12, FS-13; clipe FS-12 @5,7 s (24 quadros); gravação real `fireball_v1/cast_b`. **Só texto**: guia Fire, notas de FS-09, FS-11, FS-03, FS-08. **Não aberto**: Y-F01, Y-F06, Y-F09–11, Y-S03, folhas ES-*.
+
+## O que só o fogo faz
+Uma massa única que **ferve**: o contorno e as regiões internas mudam muito de um desenho para o outro, mas o corpo continua reconhecível. Sobe ou é varrida para trás, solta pedaços pelas pontas e morre encolhendo. Não tem arestas (isso é gelo e raio), não escorre (água, lava), não é feita de linhas (vento).
+
+## Observado nas referências
+
+**Forma**
+- Corpo arredondado e cheio, com poucas pontas longas e curvas saindo de um lado; pedaços pequenos soltos além das pontas. `[LIVRO p.22]` `[FOLHA FS-12]`
+- Dois a três tons chapados, borda nítida, sem degradê. No livro: massa + regiões internas. Em Sabo: corpo amarelo, regiões internas vermelhas arredondadas e, na intensidade máxima, miolo quase preto. `[LIVRO p.22]` `[FOLHA FS-12, FS-13]`
+- As regiões internas são poucas (2 a 5), grandes, arredondadas, e **mudam de lugar** a cada desenho; algumas encostam e cruzam a borda. A nota do livro: desenhá-las acompanhando a curvatura dá volume, e mais ainda quando cruzam a borda que vira para trás. `[LIVRO p.22]` `[FOLHA FS-12]`
+- A silhueta do topo muda (pontas nascem, afinam, soltam um pedaço), a base redonda quase não. `[LIVRO p.22]`
+
+**Movimento e ritmo**
+- Bola de fogo parada: ciclo de 3 a 4 desenhos-chave repetidos; básico "no 2" (12 por segundo, ciclo de 0,25 s com 3 desenhos); "no 3" para lento, "no 1" para rápido. `[LIVRO p.21]`
+- Fogo violento em close: ciclo de cerca de 6 desenhos em 0,25 s (no 1), cada desenho bem diferente do anterior, sem intermediário suave. `[CLIPE FS-12 @5.7]`
+- No lançamento a massa **alonga na direção do golpe** e deixa fitas curvas compridas, não um rastro reto. `[FOLHA FS-13]`
+- Impacto: um ou dois quadros de cor chapada cobrindo tudo com formas escuras recortadas, depois fragmentos voando. `[FOLHA FS-13]`
+- Carga na palma: massa pequena junto à mão, alongada e assimétrica, fragmentos que mudam de forma. `[NOTA FS-09, FS-11]`
+- Apaga das bordas para o núcleo. `[NOTA guia Fire]`
+
+## Decisões para o jogo (todas `[INF]` até serem vistas no Studio)
+
+| Aspecto | Decisão | Por quê |
+|---|---|---|
+| Massa principal | um flipbook colorido do **corpo inteiro** (cabeça redonda + línguas + pedaços soltos), não núcleo de glow com partículas em volta | é o que as três referências mostram; a V1 fazia o oposto |
+| Tons | 4, de fora para dentro: contorno vermelho escuro, corpo laranja, regiões internas amarelas, miolo branco quente | hierarquia do livro, com o tom escuro por fora porque a arena é clara |
+| Regiões internas | 3 a 4 crescentes amarelos que circulam dentro da cabeça e cruzam a borda | `[LIVRO p.22]`; é o que dá volume sem degradê |
+| Pontas | 4 a 5 línguas curvas de comprimentos diferentes, cada uma no seu próprio ponto do ciclo; ao fim do ciclo a ponta se solta e some | assimetria + "partes desprendidas continuam a trajetória" |
+| Ritmo | 12 desenhos por segundo em voo e na queimadura; 24 na explosão; a carga acelera | `[LIVRO p.21]` `[CLIPE FS-12]` |
+| Ciclo | 8 desenhos por ciclo, 2 ciclos diferentes numa folha 4×4 (16 quadros = 1,33 s a 12 por segundo, mais que o voo de 1 s) | não repete à vista durante um lançamento |
+| Orientação | desenhado com a cabeça embaixo e as línguas para cima; uma partícula presa ao projétil com `Orientation = VelocityParallel` e velocidade mínima para trás | a cabeça vai na frente em qualquer ângulo de câmera. **Risco**: nunca testado |
+| Explosão | 2 a 3 lobos desiguais que abrem de dentro para fora e se desfazem em fiapos curvos; nada de simetria radial | `[FOLHA FS-13]`, `[NOTA guia Fire]` |
+| Brilho | `LightEmission` ≤ 0,3 nas massas desenhadas (cor chapada); aditivo só em brasas e num clarão de 2 quadros | cor chapada é a identidade; aditivo sobre arena clara vira mancha |
+| Partículas | só brasas (poucas, seguindo o fluxo, caindo) e um fio de fumaça escura | o resto é desenho |
+
+## Implementação no Roblox
+- Corpo em voo e chama da queimadura: `ParticleEmitter` com flipbook `Grid4x4`, `FlipbookMode.Loop`, `FlipbookFramerate` 12, `FlipbookStartRandom` ligado para chamas múltiplas e desligado para o corpo único.
+- Corpo único do projétil: emitir **uma** partícula de vida ≥ voo máximo (`castTime` não entra: o corpo nasce no `SkillProjectile`), `LockedToPart`, tamanho constante; `emitter:Clear()` no `SkillImpact`.
+- Carga e explosão: flipbook `OneShot` (a folha inteira toca uma vez na vida da partícula): vida = duração do evento.
+- Limites: uma textura de flipbook tem no máximo 1024×1024 (256 px por quadro em 4×4; 512 em 2×2). Um emissor = um matiz: por isso os tons são assados. Flipbook pode ser desligado pelo motor em aparelhos fracos: manter uma camada simples por baixo.
+
+## Erros comuns (rejeitar)
+- Esfera neon ou glow redondo com faíscas em volta.
+- "Gotas" idênticas repetidas como línguas (defeito da V1 apontado pelo dono).
+- Explosão em estrela radial simétrica (defeito da V1).
+- Chama lisa a 60 quadros por segundo (parece simulação, não desenho).
+- Camadas aditivas empilhadas até virar branco.
+- Laranja uniforme: sem região interna que se mexe não há volume.
+
+## Combinações
+- Projétil: corpo-cometa (flipbook) + 6 a 10 brasas por segundo para trás + fio de fumaça + luz local.
+- Carga: brasas convergindo (partículas) + flipbook de nascimento na palma.
+- Impacto: clarão de 2 quadros (único uso aditivo) + lobos (flipbook `OneShot`) + brasas em arco caindo + anel só se a superfície for plana.
+- Queimadura: línguas soltas (flipbook em `Loop`) nascendo da superfície do corpo, fase e escala variadas, 12 por segundo.
+
+Assets que aplicam isto: `assets/VfxLibrary/` (`fire_comet`, `fire_kindle`, `fire_burst`, `flame_lick`). Plano da Fireball V2: `docs/art-production/fireball/`.
