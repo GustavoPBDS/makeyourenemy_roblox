@@ -89,6 +89,13 @@ class LookC:
         self.residue_frames = [8 + i for i, n in enumerate(ph.TIMING["residue"]) for _ in range(n)]
         self.impact_frames = [i for i, n in enumerate(ph.TIMING["impact"]) for _ in range(n)]
         self.picker = Picker(rows, True, 8.0)
+        # knobs a refined look changes (scene_c2.py); these are iteration C's
+        self.trails = [dict(phase=0.0, radius=0.75, life=0.2, width=1.1), dict(phase=math.pi * 0.9, radius=0.55, life=0.2, width=1.1)]
+        self.trail_mode = "wrap"
+        self.fragment_keep = 1.0
+        self.impact_offset = 0.4
+        self.burn_mode = "licks"
+        self.hysteresis = 8.0
 
     def flight_sprite(self, frame_since_launch, angle):
         """(sprite, row) for a frame of the projectile: launch cells first, then the loop on 2s."""
@@ -183,7 +190,7 @@ class Skill:
         return out
 
 
-def trail_points(skill, frame, phase, radius, texture, life=0.2):
+def trail_points(skill, frame, phase, radius, texture, life=0.2, width=1.1, mode="wrap", hot=False, turns=1.0, breathe=0.0):
     """A Trail on an attachment turning around the flight axis behind the head (the spin of the
     ball): world points, widths and colours, with the broken texture in Wrap mode (anchored in the
     world, 6 studs per repeat) and colour/transparency over its lifetime."""
@@ -199,18 +206,35 @@ def trail_points(skill, frame, phase, radius, texture, life=0.2):
     alpha_col = texture[..., 3].max(axis=0)
     width_col = (texture[..., 3] > 0.5).mean(axis=0)
     hot_col = texture[texture.shape[0] // 2, :, :3]
+    yellowish = (texture[..., 1] > 0.6) & (texture[..., 3] > 0.5)
+    hot_width = yellowish.mean(axis=0)
+    solid = texture[..., 3] > 0.5
+    rim_col = np.array([texture[solid[:, k], k, :3].mean(axis=0) if solid[:, k].any() else np.zeros(3) for k in range(texture.shape[1])])
     points, widths, colours = [], [], []
     for tau in taus:
         age = (frame / FPS - tau) / life
-        angle = phase + 2 * math.pi * tau  # one turn per second (30 degrees per drawing)
-        offset = (math.cos(angle) * e1 + math.sin(angle) * e2) * radius - skill.direction * 0.8
+        angle = phase + 2 * math.pi * turns * tau  # C: one turn per second (the ball's spin)
+        orbit = radius * (1 + breathe * math.sin(2 * math.pi * 1.7 * tau + phase))  # C2: the orbit breathes
+        offset = (math.cos(angle) * e1 + math.sin(angle) * e2) * orbit - skill.direction * 0.8
         p = skill.start + skill.direction * SPEED * (tau - skill.launch / FPS) + offset
         travelled = SPEED * (tau - skill.launch / FPS)
+        if mode == "stretch":
+            # the refined trail (manifest of make_fire_c2): texture stretched over the ribbon, U = age;
+            # WidthScale, Color and Transparency over the lifetime; width = distance between the attachments
+            u = int(min(age, 0.999) * (texture.shape[1] - 1))
+            scale = np.interp(age, (0, 0.15, 1), (0.8, 1.0, 0.3))
+            tint = np.array([np.interp(age, (0, 0.6, 1), c) for c in ((1, 1, 0.62), (1, 0.8, 0.34), (1, 0.68, 0.3))])
+            transparency = np.interp(age, (0, 0.55, 1), (0, 0.12, 1))
+            base = (hot_col[u] if hot else rim_col[u]) * tint
+            points.append(p)
+            widths.append(width * scale * (hot_width[u] if hot else width_col[u]) * 1.05)
+            colours.append((*base, alpha_col[u] * (1 - transparency) * (1.0 if not hot or hot_width[u] > 0 else 0.0)))
+            continue
         u = int((travelled / 6.0) % 1.0 * (texture.shape[1] - 1))
         seq = np.array((1.0, 0.85, 0.3)) * (1 - age) + np.array((0.55, 0.1, 0.07)) * age
         colour = 0.5 * seq + 0.5 * hot_col[u] * (1 - 0.6 * age)
         points.append(p)
-        widths.append((1.0 - 0.85 * age) * 1.1 * width_col[u] * 1.7)
+        widths.append((1.0 - 0.85 * age) * width * width_col[u] * 1.7)
         colours.append((*colour, alpha_col[u] * (1 - age ** 1.5) * 0.95))
     return np.array(points), np.array(widths), np.array(colours)
 
@@ -236,16 +260,18 @@ def draw_frame(base, camera, skill, look, frame, state, full=True):
     if frame < skill.launch:
         k = min(frame, len(look.charge_frames) - 1)
         f.light(skill.hand, (1.0, 0.6, 0.2), 8, 0.12 + 0.4 * frame / skill.launch)
-        f.billboard(skill.hand, look.hand[look.charge_frames[k]], look.cell_studs, anchor=look.anchor)
+        f.billboard(skill.hand, look.hand[look.charge_frames[k]], getattr(look, "hand_studs", look.cell_studs), anchor=getattr(look, "hand_anchor", look.anchor))
     elif full and frame - skill.launch < len(look.residue_frames):
-        f.billboard(skill.hand, look.hand[look.residue_frames[frame - skill.launch]], look.cell_studs, anchor=look.anchor)
+        f.billboard(skill.hand, look.hand[look.residue_frames[frame - skill.launch]], getattr(look, "hand_studs", look.cell_studs), anchor=getattr(look, "hand_anchor", look.anchor))
     # Trails (sorted against the ball: behind it when they are farther from the camera)
     trails = []
     if full and skill.launch + 2 <= frame:
-        for phase, radius in ((0.0, 0.75), (math.pi * 0.9, 0.55)):
-            trail = trail_points(skill, frame, phase, radius, look.trail)
-            if trail is not None:
-                trails.append(trail)
+        for spec in look.trails:
+            layers = (False, True) if look.trail_mode == "stretch" else (False,)
+            for hot in layers:  # the refined ribbon: red body, then its hot yellow core over it
+                trail = trail_points(skill, frame, spec["phase"], spec["radius"], look.trail, spec["life"], spec["width"], look.trail_mode, hot, spec.get("turns", 1.0), spec.get("breathe", 0.0))
+                if trail is not None:
+                    trails.append(trail)
     ball_depth = camera.project(skill.ball(min(frame, skill.hit - 1)))[2]
     behind = [t for t in trails if np.mean([camera.project(q)[2] for q in t[0]]) > ball_depth]
     for trail in behind:
@@ -260,7 +286,9 @@ def draw_frame(base, camera, skill, look, frame, state, full=True):
         flicker = 1 + 0.15 * math.sin(2 * math.pi * 7.3 * frame / FPS) + 0.08 * math.sin(2 * math.pi * 13.1 * frame / FPS)
         f.light(p, (1.0, 0.5, 0.15), 12, 0.55 * flicker)
         if full:
-            for fragment in skill.fragments:
+            for number, fragment in enumerate(skill.fragments):
+                if (number * 0.618) % 1.0 >= look.fragment_keep:
+                    continue
                 age = frame - fragment["born"]
                 if 0 <= age < fragment["life"]:
                     t = age / fragment["life"]
@@ -288,15 +316,18 @@ def draw_frame(base, camera, skill, look, frame, state, full=True):
             sprite = look.impact[row][look.impact_frames[k]]
             if side < 0:
                 sprite = sprite[:, ::-1]
-            f.billboard(skill.hit_point + n * 0.4, sprite, look.impact_studs, anchor=look.impact_anchor)
+            f.billboard(skill.hit_point + n * look.impact_offset, sprite, look.impact_studs, anchor=look.impact_anchor)
         if k > 3:
             f.light(skill.hit_point + n * 1.0 + np.array((0, 0, 1.0)), (1.0, 0.5, 0.15), 9, 0.25 * (1 + 0.2 * math.sin(frame * 1.7)) * max(0.0, 1 - k / (BURN_TIME * FPS + 6)))
-        for burn in skill.burns:
-            age = frame - burn["born"]
-            if 0 <= age < burn["life"]:
-                cell = int(age / burn["life"] * 16)
-                where = burn["where"] + np.array((0, 0, burn["rise"] * age / FPS))
-                f.billboard(where, look.burn[burn["variant"]][cell], burn["size"] * 1.0, rotation=burn["tilt"], anchor=look.burn_anchor)
+        if look.burn_mode == "clinging":
+            look.draw_burn(f, skill, frame)
+        else:
+            for burn in skill.burns:
+                age = frame - burn["born"]
+                if 0 <= age < burn["life"]:
+                    cell = int(age / burn["life"] * 16)
+                    where = burn["where"] + np.array((0, 0, burn["rise"] * age / FPS))
+                    f.billboard(where, look.burn[burn["variant"]][cell], burn["size"] * 1.0, rotation=burn["tilt"], anchor=look.burn_anchor)
     return f.rgb
 
 
@@ -345,18 +376,18 @@ CAMERAS = {
 }
 
 
-def skill_video(name, look_c):
+def skill_video(name, look_c, prefix="fire4"):
     skill = Skill()
     strips = []
     for palette_name, palette in (("day", ms.ARENA_DAY), ("night", ms.ARENA_NIGHT)):
         stage = skill.stage(palette)
         camera = CAMERAS[name](skill)
         base = stage.render(camera)
-        look_c.picker = Picker(look_c.rows, True, 8.0)
+        look_c.picker = Picker(look_c.rows, True, look_c.hysteresis)
         state, frames = {}, []
         for frame in range(skill.end):
             frames.append(draw_frame(base, camera, skill, look_c, frame, state))
-        v.write_mp4(os.path.join(OUT, f"fire4_scene_{name}_{palette_name}.mp4"), frames, fps=FPS)
+        v.write_mp4(os.path.join(OUT, f"{prefix}_scene_{name}_{palette_name}.mp4"), frames, fps=FPS)
         keys = [4, skill.launch - 1, skill.launch + 1, (skill.launch + skill.hit) // 2, skill.hit, skill.hit + 6, skill.hit + 14, skill.hit + 40]
         strips.append(np.concatenate([frames[k] for k in keys], axis=1))
         if palette_name == "day":
@@ -368,17 +399,17 @@ def skill_video(name, look_c):
             columns = 6
             rows_ = [np.concatenate(crop[i:i + columns] + [np.ones_like(crop[0])] * (columns - len(crop[i:i + columns])), axis=1) for i in range(0, len(crop), columns)]
             sheet = np.concatenate(rows_, axis=0)
-            d.write_png(os.path.join(OUT, f"fire4_scene_frames_{name}.png"), np.dstack([sheet, np.ones(sheet.shape[:2])]))
+            d.write_png(os.path.join(OUT, f"{prefix}_scene_frames_{name}.png"), np.dstack([sheet, np.ones(sheet.shape[:2])]))
     strip = np.concatenate(strips, axis=0)
-    d.write_png(os.path.join(OUT, f"fire4_scene_strip_{name}.png"), np.dstack([strip, np.ones(strip.shape[:2])]))
+    d.write_png(os.path.join(OUT, f"{prefix}_scene_strip_{name}.png"), np.dstack([strip, np.ones(strip.shape[:2])]))
 
 
-def zoom_video(look_c):
+def zoom_video(look_c, prefix="fire4"):
     """The caster's eye with a narrow lens that follows the action (the detail at the real angle)."""
     skill = Skill()
     for palette_name, palette in (("day", ms.ARENA_DAY), ("night", ms.ARENA_NIGHT)):
         stage = skill.stage(palette)
-        look_c.picker = Picker(look_c.rows, True, 8.0)
+        look_c.picker = Picker(look_c.rows, True, look_c.hysteresis)
         state, frames = {}, []
         eye = np.array((3.2, -8.5, 7.2))
         for frame in range(skill.end):
@@ -391,7 +422,7 @@ def zoom_video(look_c):
             camera = ms.Camera(eye, focus, fov_y=24, size=SIZE)
             base = stage.render(camera, supersample=2)
             frames.append(draw_frame(base, camera, skill, look_c, frame, state))
-        v.write_mp4(os.path.join(OUT, f"fire4_scene_caster_zoom_{palette_name}.mp4"), frames, fps=FPS)
+        v.write_mp4(os.path.join(OUT, f"{prefix}_scene_caster_zoom_{palette_name}.mp4"), frames, fps=FPS)
 
 
 def compare_flight(name, looks):

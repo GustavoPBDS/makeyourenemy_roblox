@@ -66,6 +66,16 @@ CHARGE = {"body": (255, 204, 36), "halo": (238, 118, 24), "hot": (255, 244, 186)
 HEAT = {"above": 0.12, "wobble": 0.16, "tear": 0.06, "grain": (1.0, 0.4, 1.0)}
 GAPS = 4  # red gaps in the hot skin along the flow lines: petals seen from the front, streaks from the side
 SHADE = {"wobble": 0.08, "tear": 0.1, "grain": (1.0, 0.5, 1.0)}
+# Values a profile may change (fire_c2.py, the refined iteration). These defaults ARE iteration C.
+LOBE_RADIUS = 0.3  # base radius of a stream lobe
+GAP_WIDTH = (0.09, 0.18)  # red gaps in the hot skin
+GAP_START = (14, 55)  # degrees from the front pole where a gap starts
+CONNECT_TOUCH = 0.8  # how much lobes overlap when chained (higher = more fused)
+JAG_AMOUNT = 0.045  # depth of the torn notches at the back
+CORE_DEPTH = 0.4  # how much body may lie in front of the core for it to show
+CORE_SCALE = 1.0
+REACH_FRONT = 0.95  # how far from the axis a stream starts, in head radii (lower = buds stay inside the head)
+CORE_BEHIND = None  # C2: the core only shows where the visible surface is this far back (no dark "pupil" from the front)
 
 
 def streams(seed=0):
@@ -98,7 +108,7 @@ def path(stream, s, role, index, extra=1.0):
     length = ROLE[role]["length"] * stream["length"] * extra
     across = ROLE[role]["head"][0]
     phi = stream["azimuth"] + SPIN * index + stream["twist"] * s
-    reach = across * (0.95 - 0.36 * s) + stream["flare"] * m.ramp(0.35, 1.0, s) * 0.9
+    reach = across * (REACH_FRONT - (REACH_FRONT - 0.59) * s) + stream["flare"] * m.ramp(0.35, 1.0, s) * 0.9
     centre = _radial(phi) * reach + Y * (-0.08 + s * length * 1.15) + _bend(index, role) * s * s
     return centre, phi
 
@@ -111,7 +121,7 @@ def tangent(stream, s, role, index, extra=1.0):
 
 def radius(stream, s, role):
     budding = 0.45 + 0.55 * m.ramp(0.0, 0.18, s)  # a lobe swells out of the front side
-    return 0.3 * stream["size"] * (1 - 0.68 * min(s, 1.0)) * budding
+    return LOBE_RADIUS * stream["size"] * (1 - 0.68 * min(s, 1.0)) * budding
 
 
 def stretch(s, role):
@@ -205,7 +215,7 @@ def _drawing(index, seed, cycle, role, geo):
                 where, _ = path(stream, 1.22 + 0.16 * piece, geo, index, extra)
                 side = _radial(stream["azimuth"] + spin + 1.5) * (0.07 if piece else -0.05)
                 fragments.append(Fragment(where + side, tangent(stream, 1.0, geo, index, extra), 0.075 - 0.02 * piece, 6, (seed, "torn", cycle, piece), "ember" if piece else "fragment"))
-    body = m.connect(body, touch=0.8, fixed=1 + FRONT_LOBES) + loose
+    body = m.connect(body, touch=CONNECT_TOUCH, fixed=1 + FRONT_LOBES) + loose
 
     # The core: in the cavity behind the head, between the roots of the tongues; leans towards the
     # tongue that tears, squashes, stretches and splits with the body.
@@ -213,7 +223,7 @@ def _drawing(index, seed, cycle, role, geo):
     # branching dark region and from the side an elongated one, never a round spot.
     toward = _radial(torn["azimuth"] + spin + torn["twist"] * 0.4)
     other = _radial(torn["azimuth"] + spin + 2.4)
-    ca, cl = spec["core"]
+    ca, cl = (v * CORE_SCALE for v in spec["core"])
     c0 = rotate(np.array((0.06, 0.4, 0.03)), Y, spin + 0.6)
     core = [
         Lobe(c0, ca, cl, unit(Y + toward * 0.25)),
@@ -226,9 +236,9 @@ def _drawing(index, seed, cycle, role, geo):
         "fragments": [f for f in fragments if _in_cell(f.centre, f.size)],
         "heat": dict(HEAT, directions=[_heat_of(l, spin) for l in body]),
         "shade": dict(SHADE, axis=Y, at=0.25 + 0.22 * spec["length"]),
-        "jag": {"axis": Y, "start": 0.3, "end": 1.0, "amount": 0.045},
+        "jag": {"axis": Y, "start": 0.3, "end": 1.0, "amount": JAG_AMOUNT},
         "frame": {"turn": spin, "shift": (0.0, FLOW * index * 1.2, 0.0)},
-        "core_depth": 0.4, "halo": 0.022, "role": role,
+        "core_depth": CORE_DEPTH, "core_behind": CORE_BEHIND, "halo": 0.022, "role": role, "geo": geo, "streams": all_streams, "spin": spin, "torn": torn,
     }
 
 
@@ -262,9 +272,9 @@ def _gaps(body, head, role, index, seed, all_streams):
     out = []
     for k in range(GAPS):
         phi0 = cluster + k * identities.uniform(1.1, 1.8) + SPIN * index
-        start = math.radians(identities.uniform(14, 55))
+        start = math.radians(identities.uniform(*GAP_START))
         end = math.radians(identities.uniform(95, 150)) * min(1.0, 0.75 + 0.25 * stretch_k)
-        width = identities.uniform(0.09, 0.18) * boil.uniform(0.85, 1.15)
+        width = identities.uniform(*GAP_WIDTH) * boil.uniform(0.85, 1.15)
         u = np.linspace(0, 1, 14)
         theta = start + (end - start) * u
         bow = identities.choice([-1, 1]) * identities.uniform(0.2, 0.4)
