@@ -10,7 +10,9 @@ Este documento registra:
 
 **Nada aqui foi visto no Roblox Studio.** A Fireball V1 e o gameplay não mudaram, e nada foi registrado em `Config/VfxAssets`.
 
-**Candidata atual (2026-11-16)**: a **iteração C**, refinamento da B pedido pelo dono. A B foi aprovada só como fundação experimental, não artisticamente. C está descrita em `fireball/ITERATION_C.md`, e aqui há um resumo na seção 14. Aguarda a avaliação do dono; nada foi implementado no jogo.
+**Candidata atual (2026-11-16, mais recente)**: a **iteração C refinada (C2)**, a preparação artística da Fireball V2 experimental. Assets de publicação em `assets/Fireball/v2/publish/`, contrato em `fireball/V2_ASSET_CONTRACT.md`, relatório em `fireball/ITERATION_C2.md`. A próxima avaliação é no Roblox Studio.
+
+**Candidata anterior**: a **iteração C**, refinamento da B pedido pelo dono. A B foi aprovada só como fundação experimental, não artisticamente. C está descrita em `fireball/ITERATION_C.md`, e aqui há um resumo na seção 14. Aguarda a avaliação do dono; nada foi implementado no jogo.
 
 Arquivos: `assets/VfxLibrary/prototypes/fire/`. A lista completa está na seção 13.
 
@@ -283,3 +285,18 @@ Os PNG animados abrem num navegador. Os MP4 da iteração C abrem com dois cliqu
   - histerese de 6–8°;
   - troca só na mudança de desenho.
 - **Prévias na escala do jogo** (`lib/mye_scene.py`), dia e noite, câmeras do lançador, lateral e do alvo, em MP4 (`lib/mye_video.py`).
+
+## 15. Iteração C refinada (C2)
+Resumo; detalhes em `fireball/ITERATION_C2.md`.
+- **Poucas massas grandes**: um perfil do `fire_c` (`fire_c2.py`), não um gerador novo.
+- **Carga** sem chifres: massas que circulam e se fundem.
+- **Fitas** contínuas em hélice: textura em Stretch e S visível.
+- **Impacto** ancorado no centro da explosão, na frente da parede.
+- **Fumaça** de valor médio.
+- **Queimadura** como um fogo preso só.
+- **18 arquivos de publicação** com manifesto (`assets/Fireball/v2/publish/`).
+
+Métodos novos:
+- `methods/MASSES_AND_SILHOUETTES.md`;
+- `methods/TRAILS.md`;
+- `methods/COMPOSITION.md`.

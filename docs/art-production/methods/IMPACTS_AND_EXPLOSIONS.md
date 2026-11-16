@@ -84,6 +84,20 @@ Os quadros e páginas ficam fora do Git (pasta de estudo temporária e `MakeYour
     - amarelo cobrindo tudo depois do terceiro desenho;
     - fragmentos em volta toda.
 
+## 3b. Quando o alvo encobre o impacto (C2, 2026-11-16)
+O problema na C: parte do impacto ficava atrás do boss. O billboard era plano e estava ancorado no ponto de contato, e de lado o canto do alvo o cortava.
+
+A correção não é ver através da parede. É compor e colocar a explosão onde ela está fisicamente. `[RENDER]`
+1. **Massa para fora da superfície**: os lobos saem sobretudo ao longo da normal (componente 0,55–1,0) e por cima das bordas. O que corre rente à face é pouco; é a parte que o alvo esconde de lado, e escondê-la está certo.
+2. **Âncora no centro da explosão**, não no contato. A célula é desenhada com a origem 0,32 unidade à frente da parede. O jogo põe essa origem em contato + normal × 2,13 studs, a profundidade que o fogo tem.
+   - Visto de frente, nada muda.
+   - Visto de lado, o sprite está onde a massa está, e o que fica atrás do alvo é o que está atrás dele.
+3. **Fumaça que sobe acima do alvo**: o que lê por cima do boss quando o fogo some.
+4. **Fragmentos num setor voltado para fora**, para quem lançou e para os lados.
+5. **Fumaça de valor médio** (corpo (124, 110, 114), lado de baixo aceso (198, 128, 84)): lê no piso claro e no escuro. A fumaça escura de C sumia à noite.
+
+O raio e a intensidade não mudaram: o fogo no maior desenho = `blastRadius`.
+
 ## 4. Como cada elemento herda o método (`[INF]`, a validar por estilo)
 | Elemento | Primária | Secundária | Fragmentos |
 |---|---|---|---|
