@@ -4,7 +4,7 @@ only by eye. Same measures for a reference (consecutive frames of a clip) and fo
   blender --background --python form_metrics.py -- \
       --set ref    "<folder of frames from clip_frames.py --save-frames>" --key notblue --exclude 0.6,0.6,1,1 \
       --set gen1   assets/VfxLibrary/textures/fire_comet.png --grid 4 \
-      --set proto  assets/VfxLibrary/prototypes/fire/out/fire3_view90.png --grid 4 --count 12 \
+      --set proto  assets/VfxLibrary/prototypes/fire/out/fire3_view90.png --grid 4 --count 12       --set protoC assets/VfxLibrary/prototypes/fire/out/fire4_flight_a90.png --grid 4 --first 3 --count 12 \
       --out <temp folder>
 
 Per set (one silhouette per drawing; the biggest connected mass, holes filled):
@@ -19,6 +19,7 @@ Per set (one silhouette per drawing; the biggest connected mass, holes filled):
   touches      drawings whose silhouette touches the frame border: their solidity is not reliable.
 Keys: "alpha" (our sheets), "notblue" (a reference on a blue sky: fire = not blue), "notwhite".
 --exclude x0,y0,x1,y1 (0..1, several allowed) blanks a region first: the character, a logo.
+--first N skips the first N cells of a sheet (iteration C sheets start with 3 launch cells).
 Writes <out>/form_metrics.json and <out>/form_masks.png (every silhouette, one row per set).
 Reference frames are study material: keep --out outside Git.
 """
@@ -39,10 +40,10 @@ def arguments():
     while index < len(argv):
         token = argv[index]
         if token == '--set':
-            current = {'label': argv[index + 1], 'path': argv[index + 2], 'key': None, 'grid': 1, 'count': None, 'exclude': []}
+            current = {'label': argv[index + 1], 'path': argv[index + 2], 'key': None, 'grid': 1, 'count': None, 'first': 0, 'exclude': []}
             sets.append(current)
             index += 3
-        elif token in ('--key', '--grid', '--count', '--exclude') and current is not None:
+        elif token in ('--key', '--grid', '--count', '--first', '--exclude') and current is not None:
             value = argv[index + 1]
             if token == '--exclude':
                 current['exclude'].append([float(v) for v in value.split(',')])
@@ -76,6 +77,7 @@ def frames_of(spec):
     grid = spec['grid']
     cell = sheet.shape[0] // grid
     frames = [sheet[r * cell:(r + 1) * cell, c * cell:(c + 1) * cell] for r in range(grid) for c in range(grid)]
+    frames = frames[spec['first']:]
     return frames[:spec['count'] or len(frames)]
 
 
