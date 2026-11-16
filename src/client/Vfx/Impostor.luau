@@ -14,7 +14,10 @@
 --   impostor:setScale(scale)   resizes (1 = spec.size), e.g. a burn shrinking over time
 --   impostor:own(instance)     removed together with the impostor (a holder that must
 --                              outlive a fading scope until the outro ends)
---   Impostor.stats() / Impostor.resetStats()     counters for the VFX Lab report
+--   Impostor.stats() / Impostor.resetStats()     counters for the VFX Lab report; stats().sheets =
+--                                                drawings per sheet key, stats().formats = how each
+--                                                sheet was read (which atlas was really drawn)
+--   Impostor.resetPeak()                         peak = what is active now (the lab calls it per run)
 --   Impostor.check(spec) -> reason?              validation (nil = usable)
 --   Impostor.missing(spec) -> { key }            sheets without a published id
 --
@@ -84,6 +87,8 @@ local loop: RBXScriptConnection? = nil
 local preloaded: { [string]: boolean } = {}
 local reported: { [string]: boolean } = {}
 local stats = { created = 0, destroyed = 0, missing = 0, switches = 0, drawings = 0, frames = 0, updateSeconds = 0, peak = 0 }
+local sheetDrawings: { [string]: number } = {} -- drawings per sheet key (counters only: nothing reads them to draw)
+local sheetFormats: { [string]: string } = {} -- "Packed 8x8 @128 px" per sheet key
 
 ---------------------------------------------------------------- pure parts (tested one by one)
 
@@ -445,6 +450,11 @@ function Controller:update(dt: number)
 		self.image.ImageRectSize = Vector2.new(if mirrored then -spec.cellPixels else spec.cellPixels, spec.cellPixels)
 		self.mirrored = mirrored
 		stats.drawings += 1
+		local sheetKey = tostring(spec.sheets[sheet]) -- the Config/VfxAssets key (or literal id) of that sheet
+		sheetDrawings[sheetKey] = (sheetDrawings[sheetKey] or 0) + 1
+		if not sheetFormats[sheetKey] then
+			sheetFormats[sheetKey] = string.format("%s %dx%d @%d px", packingOf(spec), spec.grid.columns, spec.grid.rows, spec.cellPixels)
+		end
 	end
 	if spec.rotate ~= false then
 		self.rotation = Impostor.screenRotation(camera.CFrame, position, direction, self.rotation, spec.minTrail or DEFAULT_MIN_TRAIL)
@@ -616,6 +626,8 @@ end
 function Impostor.stats()
 	local copy = table.clone(stats)
 	copy.active = activeCount
+	copy.sheets = table.clone(sheetDrawings)
+	copy.formats = table.clone(sheetFormats)
 	return copy
 end
 
@@ -623,6 +635,12 @@ function Impostor.resetStats()
 	for key in stats do
 		stats[key] = 0
 	end
+	stats.peak = activeCount
+	table.clear(sheetDrawings)
+end
+
+-- The peak restarts from what is active now: a per-run peak instead of one since the Play started.
+function Impostor.resetPeak()
 	stats.peak = activeCount
 end
 

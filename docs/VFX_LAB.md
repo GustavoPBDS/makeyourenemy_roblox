@@ -96,6 +96,9 @@ Todo número do relatório vem do motor. Nada é estimado; o que não dá para l
 | Tempo de limpeza | frames até a pasta de efeitos esvaziar depois do fim declarado | fim da run |
 | Sobras | instâncias ainda na pasta 1 s depois do fim declarado | fim da run |
 | Crescimento entre runs | memória, instâncias do motor, Workspace e sobras da 1ª e da última run | relatório |
+| Qualidade usada | `Vfx/Quality`: tier (Low/Medium/High) e nível de gráficos (0 = automático) no início e no fim; avisa se mudou durante a run | cada run |
+| Impostores | criados, destruídos, ativos, **pico da run** (`Impostor.resetPeak` no início), não desenhados, trocas de linha, custo de atualização | cada run |
+| Folhas desenhadas | desenhos por folha de impostor (chave de `Config/VfxAssets`) com o formato lido (`PerAngle 4x4 @256 px`, `Packed 8x8 @128 px`): diz qual atlas foi usado de fato | cada run |
 
 **Não medido aqui:** triângulos e draw calls (View → Stats → Render), tempo por função (MicroProfiler), conexões e
 tarefas dentro dos módulos (os testes do harness as contam), qualidade artística (uma pessoa). O laboratório nunca

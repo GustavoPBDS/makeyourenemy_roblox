@@ -232,7 +232,10 @@ Sessão nova do lab com 6 runs da V2. Condições do run #6 diferentes das de R1
 - **Veredito: aprovado no Low.** Limpeza perfeita, nenhum aviso, frame dentro do teto, impostores destruídos.
 - **Limite da ferramenta, achado aqui:** o "peak" da linha `impostor (measured)` não é por run. Ele guarda o máximo
   desde o início da sessão de Play: o run #1 do R6, com 5 impostores, mostra 102, e os runs ×20 do R2 depois do ×50
-  também. Para o pico de um run, usar `BillboardGui` em "peak by class". Correção no lab só com pedido.
+  também. Nesses relatórios, o pico de um run se lê em `BillboardGui` ("peak by class"). **Corrigido depois, a pedido
+  do dono:** o lab zera o pico no início de cada run (`peak N (this run)`) e passa a imprimir o tier e o nível de
+  gráficos usados (`quality (measured)`) e os desenhos por folha com o formato (`impostor sheets drawn`), que diz se
+  o voo usou o `Atlas5` ou as folhas de 256 px. Testes: `Impostor.spec` e `VfxLab.spec`.
 
 ### 4.5 Validação no combate normal com `DevMode` desligado (dono)
 

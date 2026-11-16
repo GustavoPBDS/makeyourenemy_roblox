@@ -3,6 +3,7 @@
 --   Quality.scale()            share of particles to emit (GameConfig.Vfx.Quality)
 --   Quality.atLeast("Medium")  whether an optional layer (lights, smoke, meshes) is drawn
 --   Quality.visible(position)  false for something too far from the camera to matter
+--   Quality.level()            the player's graphics setting read by tier() (0 = Automatic)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
@@ -19,6 +20,8 @@ local function savedLevel(): number
 	end)
 	return if ok and type(level) == "number" then level else 0
 end
+
+Quality.level = savedLevel
 
 function Quality.tier(): string
 	local level = savedLevel()

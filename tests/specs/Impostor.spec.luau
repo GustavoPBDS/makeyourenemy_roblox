@@ -253,6 +253,41 @@ return function(T)
 		T.eq(env.scheduler:pending(), base.tasks)
 	end)
 
+	T.test("lab counters: drawings per sheet key with how it was read; peak per run (resetPeak); resetStats clears", function()
+		local env, Impostor, Scope, holder = kit()
+		cameraAt(env, 0)
+		Impostor.resetStats()
+		local scope = Scope.new()
+		T.ok(Impostor.attach(holder, seven(), scope))
+		T.ok(Impostor.attach(holder, five(), scope))
+		env.tick(1 / 60)
+		local stats = Impostor.stats()
+		T.eq(stats.peak, 2)
+		T.ok((stats.sheets["rbxassetid://101"] or 0) >= 1, "row 1 of the 7-row set: its own sheet")
+		T.ok((stats.sheets["rbxassetid://200"] or 0) >= 1, "the packed atlas")
+		T.eq(stats.formats["rbxassetid://101"], "PerAngle 4x4 @256 px")
+		T.eq(stats.formats["rbxassetid://200"], "Packed 8x8 @128 px")
+		T.no(stats.sheets["rbxassetid://105"], "a row never shown is not counted")
+		local drawn = 0
+		for _, amount in stats.sheets do
+			drawn += amount
+		end
+		T.eq(drawn, stats.drawings, "every drawing is counted on exactly one sheet")
+		stats.sheets["rbxassetid://101"] = 999
+		T.ok(Impostor.stats().sheets["rbxassetid://101"] ~= 999, "stats() hands out a copy")
+
+		scope:destroy()
+		T.eq(Impostor.stats().peak, 2, "the peak stays until it is reset")
+		Impostor.resetPeak()
+		T.eq(Impostor.stats().peak, 0, "resetPeak: restarts from what is active now")
+		T.ok(Impostor.attach(holder, five()))
+		T.eq(Impostor.stats().peak, 1, "the next run's own peak")
+		Impostor.resetStats()
+		T.eq(next(Impostor.stats().sheets), nil, "resetStats clears the drawings per sheet")
+		T.eq(Impostor.stats().peak, 1, "resetStats keeps what is still active as the peak")
+		holder:Destroy()
+	end)
+
 	T.test("runtime: hysteresis keeps a wavering camera on one row; without it the row flickers", function()
 		local function run(margin: number): number
 			local env, Impostor, _, holder = kit()

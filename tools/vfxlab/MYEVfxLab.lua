@@ -98,6 +98,7 @@ local function optionalModule(parent, name)
 	return nil
 end
 local Impostor = optionalModule(vfxFolder, "Impostor")
+local Quality = optionalModule(vfxFolder, "Quality")
 local Particles = optionalModule(vfxFolder, "Particles")
 local ProjectileVisual = optionalModule(vfxFolder, "ProjectileVisual")
 local VfxAssets = optionalModule(Config, "VfxAssets")
@@ -646,11 +647,36 @@ local function impostorDelta(before)
 		return nil
 	end
 	local now = Impostor.stats()
-	local delta = { active = now.active, peak = now.peak }
+	local delta = { active = now.active, peak = now.peak, sheets = {}, formats = now.formats or {} }
 	for _, key in { "created", "destroyed", "missing", "switches", "drawings", "frames", "updateSeconds" } do
 		delta[key] = (now[key] or 0) - (before[key] or 0)
 	end
+	for sheet, amount in now.sheets or {} do
+		local drawn = amount - ((before.sheets or {})[sheet] or 0)
+		if drawn > 0 then
+			delta.sheets[sheet] = drawn
+		end
+	end
 	return delta
+end
+
+-- The quality tier the looks read (Vfx/Quality) and the graphics level behind it; nil without the module.
+local function qualityNow()
+	if not Quality then
+		return nil
+	end
+	local ok, tier = pcall(Quality.tier)
+	local level = if Quality.level then Quality.level() else nil
+	return { tier = if ok then tier else "unreadable", level = level }
+end
+
+local function qualityText(state)
+	if not state then
+		return "n/a"
+	end
+	local level = state.level
+	local levelText = if level == nil then "level n/a" elseif level == 0 then "graphics level 0 (automatic)" else "graphics level " .. level .. " (manual)"
+	return "tier " .. tostring(state.tier) .. ", " .. levelText
 end
 
 local function isAssetId(id)
@@ -779,7 +805,13 @@ local function beginRun(entry, kind)
 		peak = { total = 0 },
 		attachedBefore = countAttached(),
 		attachedPeak = 0,
-		impostorBefore = Impostor and Impostor.stats() or nil,
+		impostorBefore = Impostor and (function()
+			if Impostor.resetPeak then
+				Impostor.resetPeak() -- the peak of this run, not of the whole Play session
+			end
+			return Impostor.stats()
+		end)() or nil,
+		qualityBefore = qualityNow(),
 		notes = {},
 		audited = false,
 		cleanupSeconds = nil,
@@ -813,6 +845,7 @@ local function finishRun(run)
 	run.leftover = after
 	run.attachedLeft = math.max(0, countAttached() - run.attachedBefore)
 	run.impostor = impostorDelta(run.impostorBefore)
+	run.qualityAfter = qualityNow()
 	if run.attachedLeft > 0 then
 		warning("EFFECT_LEFTOVER_ATTACHED", run.key .. ": " .. run.attachedLeft .. " effect instance(s) still on the character or the target " .. SETTLE_GRACE .. " s after the expected end")
 	end
@@ -1041,10 +1074,28 @@ local function report()
 			fmt(run.memoryBefore, 0), fmt(run.memoryAfter, 0), if run.memoryBefore and run.memoryAfter then string.format("%+.1f", run.memoryAfter - run.memoryBefore) else "n/a",
 			tostring(run.instancesBefore or "n/a"), tostring(run.instancesAfter or "n/a"), run.workspaceBefore, run.workspaceAfter))
 		table.insert(lines, string.format("     on character/target (outside the folder): peak %d, left %d | billboards peak %d", run.attachedPeak or 0, run.attachedLeft or 0, run.peak.billboards or 0))
+		if run.qualityBefore then
+			local before, after = qualityText(run.qualityBefore), qualityText(run.qualityAfter)
+			table.insert(lines, "     quality (measured): " .. (if before == after then before else before .. " at the start -> " .. after .. " at the end (changed during the run)"))
+		end
 		local imp = run.impostor
 		if imp and imp.created > 0 then
-			table.insert(lines, string.format("     impostor (measured): created %d, destroyed %d, still active %d, peak %d, not drawn (missing sheet) %d | drawings %d, row switches %d | update %.3f ms/frame over %d frames",
+			table.insert(lines, string.format("     impostor (measured): created %d, destroyed %d, still active %d, peak %d (this run), not drawn (missing sheet) %d | drawings %d, row switches %d | update %.3f ms/frame over %d frames",
 				imp.created, imp.destroyed, imp.active, imp.peak, imp.missing, imp.drawings, imp.switches, if imp.frames > 0 then imp.updateSeconds / imp.frames * 1000 else 0, imp.frames))
+			local drawn = {}
+			for sheet, amount in imp.sheets or {} do
+				table.insert(drawn, { sheet = sheet, amount = amount })
+			end
+			table.sort(drawn, function(a, b)
+				return if a.amount == b.amount then a.sheet < b.sheet else a.amount > b.amount
+			end)
+			local parts = {}
+			for _, item in drawn do
+				table.insert(parts, string.format("%s %d (%s)", item.sheet, item.amount, imp.formats[item.sheet] or "?"))
+			end
+			if #parts > 0 then
+				table.insert(lines, "     impostor sheets drawn (measured, drawings per sheet): " .. table.concat(parts, ", "))
+			end
 		end
 		if run.peak.byClass and next(run.peak.byClass) then
 			local classes = {}

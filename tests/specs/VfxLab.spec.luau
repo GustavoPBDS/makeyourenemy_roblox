@@ -519,6 +519,85 @@ return function(T)
 		T.eq(look.options.compact, false)
 	end)
 
+	T.test("report: impostor peak per run, the sheets really drawn and the quality tier (Fireball V2, High then Low)", function()
+		local env, lab = start()
+		local textures = env.shared("Config.VfxAssets").Textures
+		for key in textures do
+			if string.sub(key, 1, 10) == "FireballV2" then
+				textures[key] = "rbxassetid://" .. (8000 + #key)
+			end
+		end
+		local function runLines(text: string, prefix: string): { string }
+			local found = {}
+			for line in string.gmatch(text, "[^\n]+") do
+				if string.find(line, prefix, 1, true) then
+					table.insert(found, line)
+				end
+			end
+			return found
+		end
+		local function peaks(text: string): { number }
+			local list = {}
+			for _, line in runLines(text, "impostor (measured):") do
+				table.insert(list, tonumber(string.match(line, "peak (%d+) %(this run%)")))
+			end
+			return list
+		end
+
+		lab.set({ selected = "Fireball/v2", distance = 20, count = 3 })
+		lab.play()
+		env.tick(8)
+		lab.set({ count = 1 })
+		lab.play()
+		env.tick(8)
+		local text = reportText(env, lab)
+		local p = peaks(text)
+		T.eq(#p, 2, "one impostor line per run")
+		T.ok(p[1] >= 4, "3 copies at once: at least 3 flights and the residue")
+		T.ok(p[2] < p[1], "the second run reports its own peak, not the session's")
+		has(text, "quality (measured): tier High, graphics level 0 (automatic)")
+		local sheets = runLines(text, "impostor sheets drawn (measured, drawings per sheet):")
+		T.eq(#sheets, 2)
+		T.ok(string.find(sheets[2], "FireballV2FlightA%d+ %d+ %(PerAngle 4x4 @256 px%)"), "default settings: a 256 px flight sheet of one angle")
+		T.ok(string.find(sheets[2], "FireballV2Hand ", 1, true), "the hand sheet")
+		T.no(string.find(sheets[2], "FireballV2FlightAtlas5", 1, true), "the compact atlas is not used at High")
+
+		-- The real Low tier: the compact atlas, and the report says so.
+		local Quality = env.client("Vfx.Quality")
+		Quality.tier = function()
+			return "Low"
+		end
+		Quality.level = function()
+			return 2
+		end
+		lab.play()
+		env.tick(8)
+		text = reportText(env, lab)
+		has(text, "quality (measured): tier Low, graphics level 2 (manual)")
+		sheets = runLines(text, "impostor sheets drawn (measured, drawings per sheet):")
+		T.ok(string.find(sheets[3], "FireballV2FlightAtlas5 ", 1, true) and string.find(sheets[3], "(Packed 8x8 @128 px)", 1, true), "Low draws the compact atlas")
+		T.no(string.find(sheets[3], "FireballV2FlightA%d"), "and not the 256 px flight sheets")
+
+		-- A tier that changes during a run is reported as such.
+		Quality.tier = function()
+			return "High"
+		end
+		Quality.level = function()
+			return 0
+		end
+		lab.play()
+		env.tick(1)
+		Quality.tier = function()
+			return "Low"
+		end
+		Quality.level = function()
+			return 2
+		end
+		env.tick(8)
+		has(reportText(env, lab), "quality (measured): tier High, graphics level 0 (automatic) at the start -> tier Low, graphics level 2 (manual) at the end (changed during the run)")
+		T.eq(#effects(env):GetChildren(), 0)
+	end)
+
 	T.test("impostor probe: provisional, validated, flies the Fireball path, measured and cleaned; never outlives the lab", function()
 		local env, lab = start()
 		local Vfx = env.client("Vfx")
@@ -532,7 +611,7 @@ return function(T)
 		env.tick(3)
 		local text = reportText(env, lab)
 		has(text, "Impostor probe 5 angles [PROVISIONAL TEST ASSET - not art]")
-		has(text, "impostor (measured): created 1, destroyed 1, still active 0, peak 1, not drawn (missing sheet) 0")
+		has(text, "impostor (measured): created 1, destroyed 1, still active 0, peak 1 (this run), not drawn (missing sheet) 0")
 		has(text, "billboards peak 1")
 		has(text, "leftover 0")
 
