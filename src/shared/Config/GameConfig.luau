@@ -58,6 +58,24 @@ return {
 		},
 	},
 
+	-- How clients draw skills (client/Vfx; asset ids in Config/VfxAssets). Visual
+	-- only: nothing here changes a hit. Guide: docs/ART_PIPELINE.md.
+	Vfx = {
+		-- Under ReplicatedStorage, outside Rojo (imported in Studio, all optional):
+		MeshesPath = { "Assets", "Vfx" }, -- <look>/<name>: MeshParts a look may clone
+		AnimationSourcesPath = { "Assets", "Animations" }, -- <name>: KeyframeSequence previewed in Studio until it is published
+		MaxDistance = 300, -- studs from the camera beyond which an effect is not created
+		-- Share of the particles drawn in each quality tier. The tier follows the
+		-- player's graphics setting (1..10); Automatic is Medium on touch devices, High elsewhere.
+		Quality = { Low = 0.4, Medium = 0.7, High = 1 },
+		LowUpTo = 3,
+		MediumUpTo = 6,
+		ImpactGrace = 0.3, -- seconds a projectile visual waits at the end of its path for the server's impact
+		AimTurnTime = 0.25, -- seconds the caster keeps facing the aim after the throw
+		SoundMinDistance = 12, -- studs at which a skill sound starts to fade
+		SoundMaxDistance = 140,
+	},
+
 	-- Quests (catalog in Config/Quests) and the world objects that feed them.
 	Quests = {
 		-- Kinds of quest. `source` is the GameConfig.Skills.Sources id used when a

@@ -169,6 +169,13 @@ local function isTestSkill(abilityId: string): boolean
 	return GameConfig.DevMode and definition ~= nil and definition.provisional == true
 end
 
+-- Starter skill: every player has it, new or old profile, with nothing saved
+-- and nothing to grant. It is not part of the collection and gives no bonus.
+local function isStarterSkill(abilityId: string): boolean
+	local definition = Abilities[abilityId]
+	return definition ~= nil and definition.starter == true and not definition.provisional
+end
+
 -- Rebuilds the Collection source from the skills the player unlocked.
 local function refreshCollection(player: Player)
 	local ids = {}
@@ -179,7 +186,7 @@ local function refreshCollection(player: Player)
 	local modifiers = {}
 	for _, abilityId in ids do
 		local definition = Abilities[abilityId] -- an id this version does not know gives nothing
-		for _, bonus in (definition and definition.bonuses) or {} do
+		for _, bonus in (definition and not definition.starter and definition.bonuses) or {} do
 			table.insert(modifiers, bonus)
 		end
 	end
@@ -191,7 +198,7 @@ function ProgressionService.hasAbility(player: Player, abilityId: string): boole
 	if not PlayerDataService.isReady(player) or type(abilityId) ~= "string" then
 		return false
 	end
-	return getUnlocked(player)[abilityId] == true or isTestSkill(abilityId)
+	return getUnlocked(player)[abilityId] == true or isStarterSkill(abilityId) or isTestSkill(abilityId)
 end
 
 -- Ids in the player's saved collection, sorted.
@@ -264,7 +271,7 @@ function ProgressionService.canUnlockAbility(player: Player, abilityId: string, 
 		return false, "Provisional"
 	elseif not PlayerDataService.isReady(player) then
 		return false, "NotReady"
-	elseif getUnlocked(player)[abilityId] then
+	elseif getUnlocked(player)[abilityId] or definition.starter then -- a starter skill is already everyone's
 		return false, "AlreadyUnlocked"
 	elseif definition.requirements and definition.requirements.level and not ProgressionService.meetsLevel(player, definition.requirements.level) then
 		return false, "RequirementNotMet"
@@ -277,7 +284,8 @@ end
 -- says which one is granting it.
 -- Returns (true) only the first time. Otherwise (false, reason) and nothing
 -- changes: "UnknownSkill", "UnknownSource", "Provisional" (test content is
--- never collected), "NotReady", "RequirementNotMet", "AlreadyUnlocked".
+-- never collected), "NotReady", "RequirementNotMet", "AlreadyUnlocked" (also
+-- for a starter skill: everyone has it, and it is never saved).
 -- Saved with priority. Does not yield.
 function ProgressionService.unlockAbility(player: Player, abilityId: string, source: string): (boolean, string?)
 	local allowed, reason = ProgressionService.canUnlockAbility(player, abilityId, source)
@@ -299,7 +307,7 @@ function ProgressionService.grantAbilityAsAdmin(player: Player, abilityId: strin
 		return false, "Provisional"
 	elseif not PlayerDataService.isReady(player) then
 		return false, "NotReady"
-	elseif getUnlocked(player)[abilityId] then
+	elseif getUnlocked(player)[abilityId] or definition.starter then
 		return false, "AlreadyUnlocked"
 	end
 	return addToCollection(player, abilityId, ADMIN_SOURCE)

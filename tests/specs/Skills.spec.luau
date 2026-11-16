@@ -1,7 +1,7 @@
 -- Skill System V1: the single unlock entry point, slots by level, the loadout
 -- (equip / replace / remove, validation, persistence) and execution by slot.
--- Skills named Test* are test data built from the provisional Energy Blast: no
--- official skill exists yet.
+-- Skills named Test* are test data built from the provisional Energy Blast. The
+-- one official skill, the starter Fireball, has its own spec (Fireball.spec).
 return function(T)
 	local V3 = T.Vector3.new
 	local AIM = V3(-1, 0, 0)
@@ -110,8 +110,8 @@ return function(T)
 		for _, entry in g.Progression.getCollection(player) do
 			owned[entry.id] = entry.owned
 		end
-		T.eq(owned, { EnergyBlast = true, TestElite = false, TestFlame = true, TestWave = false })
-		T.eq(player:GetAttribute("Skills"), "EnergyBlast;TestFlame", "what the client may equip")
+		T.eq(owned, { EnergyBlast = true, Fireball = true, TestElite = false, TestFlame = true, TestWave = false })
+		T.eq(player:GetAttribute("Skills"), "EnergyBlast;Fireball;TestFlame", "what the client may equip")
 
 		T.eq({ g.Progression.unlockAbility(player, "TestElite", "SkillQuest") }, { false, "RequirementNotMet" })
 		reachLevel(g, player, 30)
@@ -262,12 +262,12 @@ return function(T)
 		end)
 		local player, store = g.p[1], g.env.dataStore()
 		T.eq(equip(g, player, 1, "EnergyBlast"), { false, "NotOwned" })
-		T.eq(player:GetAttribute("Skills"), "", "nothing to equip: no official skill exists yet")
+		T.eq(player:GetAttribute("Skills"), "Fireball", "only the starter skill: nothing else was unlocked")
 		local listed = {}
 		for _, entry in g.Progression.getCollection(player) do
 			table.insert(listed, entry.id)
 		end
-		T.eq(listed, { "TestFlame", "TestWave" }, "test content is not even listed in a public build")
+		T.eq(listed, { "Fireball", "TestFlame", "TestWave" }, "test content is not even listed in a public build")
 
 		g.env.removePlayer(player) -- a loadout saved in development, loaded by a public server
 		store.data.u_1.abilities = { loadout = { s1 = "EnergyBlast", s2 = "GoneSkill", s3 = 7 } }
@@ -294,7 +294,7 @@ return function(T)
 		local again = g.env.addPlayer(1)
 		T.eq(g.Skills.getLoadout(again), { "TestWave" })
 		T.eq(again:GetAttribute("Loadout"), "TestWave;;;")
-		T.eq(again:GetAttribute("Skills"), "EnergyBlast;TestFlame;TestWave")
+		T.eq(again:GetAttribute("Skills"), "EnergyBlast;Fireball;TestFlame;TestWave")
 
 		reachLevel(g, again, 30) -- slot C opens by itself
 		T.eq(g.Skills.getLoadout(again), { [1] = "TestWave", [3] = "TestFlame" })

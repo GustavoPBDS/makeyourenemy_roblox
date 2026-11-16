@@ -28,6 +28,7 @@ Cada rotina é um procedimento em `.claude/skills/<nome>/SKILL.md` (Markdown pur
 | `/regression` | Confirma que uma mudança não quebrou o que existia |
 | `/release-check` | Checklist técnico antes de publicar |
 | `/update-docs` | Atualiza a documentação depois de uma mudança |
+| `/mye-art-production <modo>` | Produção artística de skills (VFX, animação, áudio): `audit`, `plan`, `build`, `review`, `refine`, `record`. Invocação explícita; usa a ArtLibrary V7 e o índice Yoshida fora do Git. Regras em `docs/ART_PIPELINE.md` seção 11 |
 
 Regras comuns a todas:
 - Nenhuma rotina corrige código sozinha. Ela relata; a correção só acontece com autorização explícita do usuário.

@@ -197,7 +197,7 @@ local function snapshot(target: Player)
 		actions = catalog,
 		options = {
 			skill = listIds(Abilities, function(_, definition)
-				return not definition.provisional
+				return not definition.provisional and not definition.starter -- a starter skill is everyone's: nothing to grant or remove
 			end),
 			item = listIds(Items, function(id)
 				return not InventoryService.isStarter(id)

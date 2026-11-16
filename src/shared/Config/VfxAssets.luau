@@ -1,0 +1,66 @@
+--!strict
+-- Published assets used to draw and hear skills. THE ONLY FILE TO EDIT when a
+-- texture, an animation or a sound is published or replaced.
+--
+-- "" means "not published yet": the game still runs. A missing texture falls
+-- back to a built-in Roblox particle (or the layer is skipped), a missing
+-- animation is not played, a missing sound is silent. Never put an id here that
+-- was not published by the owner of the game.
+--
+-- Sources and import steps: docs/ART_PIPELINE.md (sections 6 and 12).
+-- What is published and what is not: python -I -X utf8 tools/vfx/check_assets.py
+-- Whether it really loads: tools/vfx/ReportVfxAssets.lua in the Studio Command Bar.
+return {
+	-- Particle textures (assets/Fireball/textures/*.png). White on transparent:
+	-- the color comes from each effect.
+	Textures = {
+		FlameSheet = "", -- flame_sheet.png: 4x4 flipbook of a burning tongue of fire
+		Ember = "", -- ember.png: one spark
+		Smoke = "", -- smoke_sheet.png: 2x2 sheet of smoke puffs
+		Glow = "", -- glow.png: soft round glow (hot core, flashes)
+		ShockRing = "", -- shock_ring.png: broken ring of an impact wave
+		FlameTrail = "", -- flame_trail.png: streaks for Trails (tiles along its length)
+		FireBurst = "", -- fire_burst.png: radial burst of an explosion
+
+		-- VFX library (assets/VfxLibrary/textures/*.png; list and status in its MANIFEST.json).
+		-- Drawn sheets with their colors in the file: tint them white. Not used by any
+		-- effect yet: they are the proposed art of Fireball V2 (docs/art-production/fireball/).
+		FireComet = "", -- fire_comet.png: 4x4 loop, body of a flying fireball
+		FireKindle = "", -- fire_kindle.png: 4x4 one-shot, fire born in the palm
+		FireBlast = "", -- fire_burst.png (library): 4x4 one-shot, small explosion in uneven lobes
+		FlameLick = "", -- flame_lick.png: 4x4 loop, one loose tongue of flame
+		SparkStreak = "", -- spark_streak.png: 2x2 variants, white: embers, sparks, grit
+		-- One signature asset per visual style (docs/art-production/knowledge/<Style>.md). Not used yet.
+		BoltStrike = "", -- bolt_strike.png: 2x2 one-shot, a short discharge (Lightning)
+		SplashCrown = "", -- splash_crown.png: 4x4 one-shot, a splash from the side (Water)
+		IceSpikes = "", -- ice_spikes.png: 4x4 one-shot, needles growing and shattering (Ice)
+		DustPuff = "", -- dust_puff.png: 4x4 one-shot, white: dust, smoke or cold mist in lumps
+		ShockBurst = "", -- shock_burst.png: 4x4 one-shot, white: a shock wave that breaks into arcs
+		LavaSplat = "", -- lava_splat.png: 4x4 one-shot, magma sticking to a surface (Lava)
+		WindCrescent = "", -- wind_crescent.png: 4x4 one-shot, white: a cut of wind, any energy slash
+		LightFlash = "", -- light_flash.png: 4x4 one-shot, cross and ring of light (Light)
+		DarkBlot = "", -- dark_blot.png: 4x4 loop, a living black mass (Darkness)
+	},
+
+	-- Animations (sources in assets/Fireball/animation, built in Studio by tools/animations/*.lua).
+	Animations = {
+		FireballCast = "", -- R15. Marker "Release" at Abilities.Fireball.castTime
+	},
+
+	-- Sounds, by skill (or status) and moment. Each cue: id, volume (0..1+),
+	-- speed (pitch), looped (optional). Where each one plays:
+	--   Charge   on the caster's hand when the cast starts (lasts castTime)
+	--   Launch   at the hand when the sphere leaves it
+	--   Impact   where the sphere bursts ("Hit" and "Surface", not when it burns out)
+	--   Loop     on the burning enemy while the status lasts
+	Sounds = {
+		Fireball = {
+			Charge = { id = "", volume = 0.6, speed = 1 },
+			Launch = { id = "", volume = 0.8, speed = 1 },
+			Impact = { id = "", volume = 1, speed = 1 },
+		},
+		Burn = {
+			Loop = { id = "", volume = 0.35, speed = 1, looped = true },
+		},
+	},
+}
