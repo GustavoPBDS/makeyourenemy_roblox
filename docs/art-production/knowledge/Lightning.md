@@ -1,6 +1,19 @@
 # Lightning (vertente visual de Fire)
 
-Não é um elemento do jogo: é a linguagem de eletricidade dentro de Fire. Leia também `Fire.md` só se a skill misturar chama e raio. Estudo completo e demonstrador: `docs/art-production/lightning/STUDY.md`.
+Não é um elemento do jogo: é a linguagem de eletricidade dentro de Fire. Leia também `Fire.md` só se a skill misturar chama e raio. Estudo e demonstrador: `docs/art-production/lightning/STUDY.md` (iteração 1, não aprovada: lia como cabo) e **`ITERATION_2.md` (atual)**.
+
+> **Iteração 2 (2026-11-16)** substitui as decisões de forma e de tempo da iteração 1 que estão abaixo:
+> - **Silhueta**: formas de luz **angulosas**, com borda em serra e farpas, juntas em mitra, sem pontas redondas.
+> - **Espessura**: diferenças **extremas** (`[LIVRO p.252]`): fino na mão, **nós em losango curto** nas viradas fortes a partir de 35% do caminho, fios entre eles, forte na chegada.
+> - **Núcleo** branco dominante, **interrompido nos fios**.
+> - **Percurso** que estala (inclinações sem correlação, viradas em V).
+> - **Hierarquia**: canal > secundárias com nó próprio (bifurcadas em "pernas" no alvo) > arcos pequenos, metade **soltos** do canal, redesenhados a cada quadro.
+> - **Pulsos** de 2 quadros com **1 quadro vazio** entre eles (nada liga a mão ao alvo), depois o último desenho se parte.
+> - **Carga**: fragmentos **interrompidos** que se apertam (`[LIVRO p.249–250]`), sem esfera.
+> - **Impacto**: cunhas angulosas que expandem em 3 desenhos no 1 e quebram em lascas (`[LIVRO p.255]`), mais arcos na face do alvo e no chão.
+> - **Brilho** só local, somado com opacidade baixa.
+>
+> Observado para isso: `[CLIPE LT-04 @8.45]` (franjas, pulsos com quadros escuros), `[CLIPE LT-05 @18.85, @21.0]` (V, estrelas nos nós, cunhas), `[CLIPE LT-08 @14.4]` (arcos na mão). Tudo `[RENDER]`; nada `[RBX]`.
 
 **Aberto de fato**:
 - **2026-11-16, estudo Lightning**:

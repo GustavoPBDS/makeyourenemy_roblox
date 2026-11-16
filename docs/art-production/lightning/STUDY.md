@@ -1,5 +1,7 @@
 # Lightning — estudo artístico e técnico (primeiro demonstrador)
 
+> **Iteração 1.** O dono não aprovou a direção: lia como cabo ou mangueira. A iteração atual está em `ITERATION_2.md`. Este documento fica como registro do estudo e da primeira tentativa.
+
 **Status (2026-11-16)**: estudo isolado, **não é uma habilidade**. A skill Fire de Lightning ainda não foi definida pelo dono: nada foi tocado em `Config/Abilities`, `Config/VfxAssets`, `Config/VfxLooks`, no kit `src/client/Vfx`, nas Fireball V1/V2 nem na Burn V1/V2.
 - **Nada foi visto no Roblox.** Base de trabalho: `main@5e9d584`.
 - Marcas de evidência como em `knowledge/README.md`:
