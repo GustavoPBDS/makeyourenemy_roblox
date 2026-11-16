@@ -8,7 +8,9 @@
 -- Gameplay numbers are read from Config/Abilities and never changed here.
 --
 -- One variant per version module (Fireball/v1, Fireball/v2, ...), labelled
--- [active] / [approved] / [experimental] from Config/VfxLooks.
+-- [active] / [approved] / [experimental] from Config/VfxLooks. The burn uses the
+-- Looks/Burn version with the same name when there is one (Burn/v2 for Fireball/v2),
+-- otherwise the Burn version the game shows.
 --
 -- ctx: parent, origin (caster root), direction (unit), targets ({ BasePart }: the
 --      first one is the enemy), anchor (point to hit; lets side-by-side copies keep
@@ -35,8 +37,19 @@ local TARGET_MARGIN = 1 -- studs added to the hit radius (as the Energy Blast ef
 local def = Abilities[ABILITY]
 local lastCastId = 0
 
+local statusLooks = if def.status then require(script.Parent.Parent.Looks:WaitForChild(def.status.id)) else nil
+
 local function settleOf(look: any, fallback: number): number
 	return if look and type(look.settle) == "number" then look.settle else fallback
+end
+
+-- The status look version that goes with Fireball `version`: the same name when
+-- it exists, else nil (= the version the game shows).
+local function statusVersionFor(version: string): string?
+	if type(statusLooks) == "table" and statusLooks.isVersionSet and table.find(statusLooks.versions, version) then
+		return version
+	end
+	return nil
 end
 
 -- Seconds after which a cast of `version` has removed everything (longest path:
@@ -44,9 +57,8 @@ end
 local function durationOf(version: string): number
 	local look = Looks.get(version)
 	local afterImpact = settleOf(look, DEFAULT_SETTLE)
-	if def.status then
-		local burn = require(script.Parent.Parent.Looks:WaitForChild(def.status.id))
-		local burnLook = if type(burn) == "table" and burn.get then burn.get() else burn
+	if def.status and type(statusLooks) == "table" then
+		local burnLook = if statusLooks.isVersionSet then statusLooks.get(statusVersionFor(version)) else statusLooks
 		afterImpact = math.max(afterImpact, def.status.duration + settleOf(burnLook, DEFAULT_STATUS_SETTLE))
 	end
 	return def.castTime + def.range / def.speed + afterImpact
@@ -110,8 +122,9 @@ return {
 		local function impact(position: Vector3, normal: Vector3, outcome: string)
 			announce(SkillEffects.SkillImpact, castId, ABILITY, position, normal, outcome, version)
 			if outcome == "Hit" and def.status and typeof(ctx.model) == "Instance" then
-				statusKey = `{def.status.id}@{version}`
-				announce(SkillEffects.BossStatus, ctx.model, def.status.id, def.status.duration, version)
+				local statusVersion = statusVersionFor(version)
+				statusKey = if statusVersion then `{def.status.id}@{statusVersion}` else def.status.id
+				announce(SkillEffects.BossStatus, ctx.model, def.status.id, def.status.duration, statusVersion)
 			end
 		end
 

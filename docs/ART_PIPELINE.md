@@ -18,7 +18,7 @@ Próximas referências planejadas: Frozen Tide (intermediária) e Abyssal Gaze (
 | Comportamento de combate no servidor | `src/server/Skills/ExplosiveProjectile.luau` |
 | Efeitos que ficam no inimigo (queimadura) | `src/server/StatusEffects.luau` |
 | Kit de VFX reutilizável | `src/client/Vfx/*.luau` |
-| Aparência de cada skill / status | `src/client/Vfx/Looks/<Id>.luau` (`Fireball`, `Burn`) |
+| Aparência de cada skill / status | `src/client/Vfx/Looks/<Id>/v<n>.luau` (`Fireball/v1`, `Burn/v1`); versão no jogo: `src/shared/Config/VfxLooks.luau` (`docs/VFX_LAB_INTEGRATION.md` seção 11) |
 | Fontes dos assets (geram tudo de novo) | `assets/Fireball/generate_textures.py`, `generate_meshes.py`, `animation/generate_animation.py` |
 | Script que monta a animação no Studio | `tools/animations/BuildFireballCast.lua` (gerado) |
 | Imagens de referência | `assets/Fireball/reference/` |
@@ -42,7 +42,7 @@ Garantias do servidor (cobertas por teste): um uso = uma esfera = uma explosão;
 1. **Design primeiro**: papel do elemento (`docs/GAME_DESIGN.md`), o que o jogador lê em cada etapa (carga, viagem, impacto, efeito) e os números. Skill oficial só entra no catálogo quando estiver completa.
 2. **Dados**: entrada em `Config/Abilities` (campos no cabeçalho do arquivo). Se o comportamento já existe (`ExplosiveProjectile`, `Projectile`), é só isso no servidor.
 3. **Comportamento novo**: módulo em `server/Skills/<Kind>.luau` que devolve `function(player, boss, def, origin, direction, abilityId)`. Usar `CombatService.damageBoss`, `CombatService.isFighting` para acertos atrasados, `StatusEffects.apply` para efeitos, e os anúncios da seção 2 (reaproveitar os nomes: o cliente já sabe desenhá-los). Acrescentar os campos obrigatórios em `tests/specs/Config.spec.luau`.
-4. **Aparência**: `client/Vfx/Looks/<abilityId>.luau` com as funções que a skill precisar: `animation` (nome em `VfxAssets.Animations`), `charge(palm, duration, scope)`, `projectile(holder, scope) -> step?`, `impact(position, normal, outcome, radius)`. Efeito no inimigo: `Looks/<statusId>.luau` com `status(model, scope) -> update?`. Nada mais precisa ser ligado: `SkillEffects` acha o módulo pelo id.
+4. **Aparência**: `client/Vfx/Looks/<abilityId>/v1.luau` (pasta com o `init.luau` de uma linha; versões seguintes = `v2.luau`, experimentais até entrarem em `Config/VfxLooks`) com as funções que a skill precisar: `animation` (nome em `VfxAssets.Animations`), `charge(palm, duration, scope)`, `projectile(holder, scope) -> step?`, `impact(position, normal, outcome, radius)`. Efeito no inimigo: `Looks/<statusId>/v1.luau` com `status(model, scope) -> update?`. Cada versão declara `textures` (chaves de `VfxAssets` usadas) e `settle`. Nada mais precisa ser ligado: `SkillEffects` acha o módulo pelo id.
 5. **Assets**: texturas, animação e sons novos entram em `VfxAssets` com id vazio e funcionam sem id (fallback ou camada ausente).
 6. **Testes**: spec da skill no harness (acerto único, spam, interrupção, fim do encontro, tarefas órfãs). Rodar `.tools\lune\lune.exe run tools/dev/check`.
 7. **Referências**: renders/mock-ups em `assets/<Skill>/reference/` e no máximo cinco testes manuais em `PROJECT_HANDOFF.md`.
@@ -108,7 +108,7 @@ Servem igualmente a habilidades de boss: basta o servidor enviar os mesmos anún
 ### Assets da Fireball e importação (tudo opcional; sem eles o jogo roda com partículas padrão do Roblox e menos camadas)
 
 - **Texturas** (`assets/Fireball/textures/`, geradas por `generate_textures.py`): `flame_sheet`, `ember`, `smoke_sheet`, `glow`, `shock_ring`, `flame_trail`, `fire_burst`. Studio → View → Asset Manager → importar em lote os PNGs → botão direito em cada imagem → Copy Id → colar como `"rbxassetid://<id>"` em `VfxAssets.Textures`. Sem `shock_ring`, `fire_burst` e `flame_trail` não há substituto: o anel, os raios e a textura do rastro simplesmente não aparecem.
-- **Meshes** (`assets/Fireball/FireballVfx.glb`, gerado por `generate_meshes.py`; Shell 1280, Ring 576, Spikes 480 triângulos): Studio → Avatar → Import 3D → escolher o `.glb` → importar. Criar `ReplicatedStorage.Assets.Vfx.Fireball` (pastas) e mover para dentro as três MeshParts `Shell`, `Ring`, `Spikes`. Se a casca aparecer virada, corrigir `SHELL_ALIGN` em `Looks/Fireball.luau`.
+- **Meshes** (`assets/Fireball/FireballVfx.glb`, gerado por `generate_meshes.py`; Shell 1280, Ring 576, Spikes 480 triângulos): Studio → Avatar → Import 3D → escolher o `.glb` → importar. Criar `ReplicatedStorage.Assets.Vfx.Fireball` (pastas) e mover para dentro as três MeshParts `Shell`, `Ring`, `Spikes`. Se a casca aparecer virada, corrigir `SHELL_ALIGN` em `Looks/Fireball/v1.luau`.
 - Regenerar: `D:\Apps\blender.exe --background --python assets/Fireball/generate_textures.py` (e `generate_meshes.py`). PNG, GLB e BLEND vão por Git LFS.
 
 ## 7. Áudio
@@ -138,7 +138,7 @@ Atenuação por distância: `GameConfig.Vfx.SoundMinDistance` / `SoundMaxDistanc
 - No Studio (TESTE MANUAL, roteiro F1 a F5 em `PROJECT_HANDOFF.md` seção 8). Reiniciar o `rojo serve` não é necessário (nenhum remote novo).
 - Sobra de instâncias: alguns segundos depois de usar a skill, `Workspace.Runtime.Effects` (visão do cliente) tem de estar vazio, e a mão do personagem e o boss sem `ParticleEmitter` a mais.
 - Efeito não aparece: conferir no Output se o `Look` deu erro; conferir o id em `VfxAssets`; uma camada `optional` não aparece sem a textura publicada.
-- Chamas de lado: trocar `FLAME_ORIENTATION` para `FacingCamera` em `Looks/Fireball.luau` (e a mesma propriedade em `Looks/Burn.luau`).
+- Chamas de lado: trocar `FLAME_ORIENTATION` para `FacingCamera` em `Looks/Fireball/v1.luau` (e a mesma propriedade em `Looks/Burn/v1.luau`).
 - Qualidade baixa: Esc → Settings → Graphics Mode Manual → nível 1 a 3 e lançar de novo.
 
 ## 10. Imagens de referência (`assets/Fireball/reference/`)

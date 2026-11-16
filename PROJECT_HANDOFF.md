@@ -80,6 +80,14 @@ Fireball V1 (servidor passa no harness; nada do cliente rodou; assets vistos só
 MYE VFX Lab V1: aprovado no Studio em 2026-11-16 (`docs/VFX_LAB.md`). Falta confirmar só a correção do F7:
 - L7. Com uma caixa de texto focada (clicar no relatório) e depois com a interface oculta: F7 alterna esconder/mostrar; oculta, só o botão "Show UI (F7)" fica no canto (clicável) e ele some durante a captura (F6); ao reexibir, seleção, configurações e relatório estão como antes; Return & exit devolve a HUD do jogo.
 
+Integração ArtPipeline × VFX Lab (branch `integration`, worktree `MakeYourEnemy-Integration`; harness 270 testes; nada visto no Studio). `rojo serve` **nessa** worktree e reiniciá-lo (módulos novos; nenhum remote novo). Lab na visão Client (`docs/VFX_LAB.md`).
+- V1. Jogo normal: Fireball no Z igual a antes (F1/F2): carga, voo, explosão, queimadura; nenhum aviso `VFX_LOOK_*` no Output; luta normal (acerto, Energy Blast, telegraph) sem diferença.
+- V2. Lab: `list()` mostra `Fireball/v1` com "v1 [active, approved]"; `play("Fireball/v1")` com `distance = 20`: carga na mão, esfera, explosão no alvo e queimadura; `report()` sem `EFFECT_LEFTOVER` nem `EFFECT_LEFTOVER_ATTACHED`, com `ASSET_KEY_EMPTY` listando as 7 chaves (esperado: nada publicado).
+- V3. `stop()` (F8) no meio da queimadura: chamas somem do alvo na hora; `set({ scenario = "Closed", targetMode = "None" })` + `play`: a esfera explode na parede (Surface) em vez de apagar.
+- V4. A/B: `compare("Fireball/v1", "Fireball/v1", "simultaneous")` mostra duas esferas lado a lado (±6 studs) sem carga na mão; quando a v2 existir, o mesmo com `Fireball/v2` (rótulo `[experimental]`).
+- V5. Impostor (técnico, assets provisórios): importar `tools/vfxlab/impostor_probe/out/PROBE_5angles_atlas_128.png` num place de teste e seguir o README da pasta (linha certa por câmera, âncora, giro, troca só com o desenho, sem quadro em branco, oclusão, limpeza). Repetir com as 7 folhas (`"7"`).
+- V6. Custo: `impostorProbe` + `preset(20)` + `loop()` 30 s, depois `preset(50)`: `report()` sem sobras, `impostor (measured)` com `still active 0`; anotar ms/frame, p95 e memória.
+
 Owner Administration V1 (servidor passa no harness; o painel nunca rodou). `OwnerUserId` já preenchido em `src/server/Admin/AdminConfig.luau`. Reiniciar o `rojo serve` antes (remote novo `AdminRequest`).
 - A1. Com o seu UserId configurado, F4 abre o Owner Panel; com `OwnerUserId = 0` (ou num segundo jogador de teste) F4 não faz nada. Conferir que o F4 não é capturado pelo Studio durante o Play.
 - A2. Aba Progression: "Set level" 60 muda o painel de nível e libera os slots C e V na janela Skills; "Set level" 1 volta a bloqueá-los.

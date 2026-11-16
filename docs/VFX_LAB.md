@@ -12,14 +12,18 @@ no servidor e não dispara remote algum.
 |---|---|---|
 | Registro de efeitos | `src/client/Vfx/init.luau` | `Vfx.register / get / list / entries / play / problems`. Único runtime de VFX do jogo |
 | Efeitos | `src/client/Vfx/Effects/<Nome>.luau` | Um módulo por efeito (contrato na seção 7). Hoje: `BossHit`, `PlayerHit`, `BossWindup`, `Projectile` (arquivo `EnergyBlastProjectile`), `BossAbility` (8 variantes, uma por habilidade de boss). O nome do arquivo não pode repetir o de um módulo do servidor (o scanner indexa por nome) |
-| Ponte do jogo | `src/client/Combat.client.luau` | Cada mensagem `CombatFx` do servidor vira um `Vfx.play` (o servidor não mudou) |
+| Adaptador de looks | `src/client/Vfx/Effects/FireballSkill.luau` | Registra `Fireball` com uma variante por versão do look (`Fireball/v1`, `Fireball/v2`…) e reproduz a sequência do servidor pelos mesmos handlers de `SkillEffects` (`docs/VFX_LAB_INTEGRATION.md` 11.4) |
+| Versões dos looks | `src/shared/Config/VfxLooks.luau`, `src/client/Vfx/Looks/<id>/v<n>.luau`, `Vfx/LookVersions.luau` | Qual versão o jogo mostra (ativa / aprovada / experimental); o lab toca qualquer uma pelo nome |
+| Impostor | `src/client/Vfx/Impostor.luau` | Sprite multidirecional animado (peça do kit; contrato em `docs/VFX_LAB_INTEGRATION.md` 11.5) |
+| Ponte do jogo | `src/client/Combat.client.luau` | Cada mensagem `CombatFx` do servidor vira um `Vfx.play` ou um handler de `SkillEffects` (o servidor não mudou) |
 | Laboratório | `tools/vfxlab/MYEVfxLab.lua` | Palco, alvos, cenários, câmeras, reprodução, stress, métricas, avisos, captura, comparação, relatório |
 | Testes | `tests/specs/Vfx.spec.luau`, `tests/specs/VfxLab.spec.luau` | Contrato, ciclo de vida dos efeitos (nada sobra), lógica do laboratório num cliente falso |
 | Rotina | `.claude/skills/mye-vfx-lab/SKILL.md` | Procedimento para modelos de IA |
 
 ## 2. Usar no Studio
 
-1. `rojo serve` na worktree `content` (o laboratório precisa de `client/Vfx` sincronizado). Nenhum remote novo.
+1. `rojo serve` na worktree em teste (`content`, ou `integration` para a Fireball e o impostor; o laboratório precisa
+   de `client/Vfx` sincronizado). Nenhum remote novo.
 2. Play. Mudar a visão para **Client** (botão "Current: Server" na aba Test).
 3. Colar `tools/vfxlab/MYEVfxLab.lua` inteiro na Command Bar e dar Enter. O personagem é levado ao palco
    (longe do mapa, em `(0, 0, -7000)`), a interface aparece e `_G.MYEVfxLab` fica disponível.
@@ -52,6 +56,7 @@ Integração com o ArtPipeline e conflitos de merge: `docs/VFX_LAB_INTEGRATION.m
 | `capture("Projectile")` | captura padronizada (seção 6) |
 | `compare("A", "B", "sequential" \| "simultaneous")` | comparação entre versões (seção 6) |
 | `ui(false)` / `ui(true)` | esconde / mostra a interface |
+| `impostorProbe("5" \| "7", { ids }, overrides?)` | registra o efeito provisório `LabImpostorProbe` (seção 10) e o seleciona |
 | `stopLab()` | encerra e restaura tudo |
 
 ### Configurações (`set`)
@@ -105,6 +110,10 @@ atribui nota artística: as métricas dizem custo e limpeza, não beleza.
 | `ASSET_MISSING` | textura de partícula, mesh, decal ou imagem vazia |
 | `ASSET_ID_UNSET` | id que não é `rbxassetid://<n>` / `rbxasset://` / URL (por exemplo `rbxassetid://0`) |
 | `ASSET_LOAD_FAILED` | `ContentProvider:PreloadAsync` devolveu `Failure` para um asset usado ou declarado |
+| `EFFECT_LEFTOVER_ATTACHED` | efeito ainda no personagem ou no alvo (carga na mão, queimadura) 1 s depois do fim declarado; a linha de base é tirada no início de cada run |
+| `ASSET_KEY_EMPTY` | a versão de look tocada usa chaves de `Config/VfxAssets.Textures` ainda vazias (lista as chaves): não é avaliação de arte |
+| `BUILT_IN_PARTICLE_TEXTURE` | `ParticleEmitter` com uma partícula nativa do Roblox (`rbxasset://textures/particles/*`): o fallback do kit para textura não publicada |
+| `IMPOSTOR_TEXTURE_MISSING` | um impostor não foi desenhado porque uma folha não tem id publicado (o log `VFX_IMPOSTOR_MISSING` diz qual) |
 | `PERF_DEGRADATION` | p95 do frame time cresceu mais de 30 % e mais de 2 ms entre a 1ª run e a atual (heurística; os valores vão no aviso) |
 
 Os logs `VFX_REGISTER_REJECTED`, `VFX_MODULE_FAILED`, `VFX_UNKNOWN`, `VFX_PLAY_FAILED`, `VFX_STOP_FAILED` vêm do
@@ -132,6 +141,11 @@ Para entregar a uma sessão de IA: o vídeo/frames da captura, o texto `[VFXLAB-
 a saída `[MYE-DIAG]`.
 
 ## 7. Contrato: registrar um efeito ou uma versão
+
+**Skill oficial com look no kit (Fireball e as próximas):** a versão nova é `src/client/Vfx/Looks/<id>/v<n>.luau`, não
+um módulo novo no registro. O adaptador a lista sozinho como `<id>/v<n> [experimental]`; trocar a versão do jogo é
+editar `Config/VfxLooks`. Contrato completo em `docs/VFX_LAB_INTEGRATION.md` 11.2–11.4. O que segue vale para efeitos
+do registro (os antigos, de boss e de teste).
 
 Um efeito novo é **um módulo** em `src/client/Vfx/Effects/`; nada no registro nem no laboratório muda. Uma versão
 nova é outro módulo com id próprio (`Fireball@v2`) e `version = "v2"`; a antiga continua disponível para comparação
@@ -182,6 +196,10 @@ ciclo de vida por efeito oficial (nada sobra depois da duração; `stop()` limpa
 
 ## 9. Testes e limitações
 
+- **TESTADO (harness), integração:** versões dos looks (`VfxLooks.spec`), adaptador da Fireball (charge → voo →
+  acerto → queimadura, `Expired`, `stop` em cada fase, A/B com versão experimental, nada sobra na pasta, na mão ou no
+  alvo, nenhum remote), impostor (`Impostor.spec`), lab com Fireball, A/B e sonda do impostor (`VfxLab.spec`).
+
 - **TESTADO (harness):** contrato e registro; ciclo de vida de cada efeito oficial (instâncias, conexões e tarefas
   voltam à linha de base; `stop`; `timeScale`; componentes); laboratório sem interface: guarda de execução, palco
   isolado, `play`/`loop`/`stop`/`clear`, presets e teto, cenários, câmeras, alvo móvel, avisos (sobras, textura
@@ -193,3 +211,29 @@ ciclo de vida por efeito oficial (nada sobra depois da duração; `stop()` limpa
 - Conexões criadas dentro dos efeitos não são visíveis em execução; o harness as conta (`Vfx.spec`).
 - Efeitos que exigem o personagem (`PlayerHit`) usam o personagem real do cliente; `Dash` é movimento, não VFX,
   e não entra no registro.
+
+## 10. Sonda do impostor (PROVISÓRIA — só técnica)
+
+`impostorProbe(preset, folhas, overrides?)` registra no runtime um efeito de laboratório, `LabImpostorProbe`, que voa
+um impostor no caminho da Fireball (velocidade, alcance e `spawnOffset` de `Config/Abilities`). Serve para conferir
+no Studio o que o harness não vê: troca de célula sem quadro em branco, giro e nitidez, oclusão por paredes e pelo
+alvo, ordem contra partículas, custo. **Não é avaliação artística** e não entra no jogo: o efeito some com `stopLab`.
+
+| Preset | Layout (o da iteração C da Fireball) | Folhas |
+|---|---|---|
+| `"5"` | 5 linhas (0, 45, 90, 135, 180), atlas 8×8 de 128 px, 12 desenhos por linha em sequência, histerese 8° | 1 |
+| `"7"` | 7 linhas densas no eixo (0, 15, 32, 55, 90, 135, 165), uma folha 4×4 de 256 px por linha: células 0–2 lançamento, 3–14 voo; histerese 6° | 7, na ordem dos ângulos |
+
+`overrides` muda qualquer campo da spec (`hysteresis`, `alwaysOnTop`, `size`, `fps`…; campos em
+`src/client/Vfx/Impostor.luau`). As folhas são ids (`rbxassetid://…`) ou chaves de `Config/VfxAssets.Textures`
+(chave vazia → `IMPOSTOR_TEXTURE_MISSING`).
+
+Folhas de teste: `tools/vfxlab/impostor_probe/out/PROBE_*.png` (ver o README da pasta). Importar no Studio (Asset
+Manager → Bulk Import) num place de teste, copiar os ids e:
+```lua
+_G.MYEVfxLab.impostorProbe("5", { "rbxassetid://<atlas>" })
+_G.MYEVfxLab.set({ camera = "Side", targetMode = "None" }); _G.MYEVfxLab.play(); _G.MYEVfxLab.report()
+```
+O relatório traz, por run, a linha `impostor (measured)`: criados, destruídos, ativos, pico, não desenhados, desenhos,
+trocas de linha e ms de atualização por frame; e `billboards peak`. As folhas reais da sessão de arte
+(`fire4_flight_a<ângulo>.png`, `fire4_flight_atlas.png`) entram do mesmo jeito, ainda como teste técnico.

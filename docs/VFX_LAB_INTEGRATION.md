@@ -1,5 +1,10 @@
 # Integração `content` × `gameplay` — VFX Lab, runtime de VFX e ArtPipeline
 
+> **Estado (2026-11-16): integração feita na branch `integration`** (worktree `MakeYourEnemy-Integration`), sem tocar
+> na `main`: merges de `gameplay@3bb51d6` e `content@ecd7a44`, versionamento dos looks, adaptador da Fireball no lab,
+> A/B e suporte ao impostor. **O estado atual e os contratos estão na seção 11**; as seções 0–10 são a análise
+> que a precedeu (feita contra `940f691`) e ficam como registro.
+
 Handoff técnico para quem for integrar as duas branches na `main` (dono, ou uma sessão autorizada — Opus).
 Escrito em 2026-11-16 na worktree `content`, **só com leitura das referências Git** (`git show`, `git diff`,
 `git merge-tree`): nada da worktree `gameplay` foi aberto ou alterado. O que está commitado na `gameplay` é
@@ -171,7 +176,7 @@ Na pasta original `C:\Users\ovats\Desktop\MakeYourEnemy` (branch `main`), pelo d
 - Se o lab deve medir `Runtime.Effects` do jogo (fluxo real) além do seu palco — útil para F5 ("depois da luta,
   `Runtime.Effects` vazio"), hoje coberto só pelo `MYEDiagnostics` (`VFX_LEFTOVER`).
 
-## 10. Proposta: versionamento dos looks de VFX (para todas as habilidades)
+## 10. Proposta: versionamento dos looks de VFX (para todas as habilidades) — implementada, ver 11.2
 
 Objetivo: várias versões por habilidade, A/B no lab, versão ativa escolhida por dado, reversão em uma linha,
 experimental ≠ aprovada, sem duplicar código nem assets, sem tocar em gameplay nem nos ids de `Config/Abilities`.
@@ -250,6 +255,146 @@ reversão = `active` de volta. Nada disso toca `Config/Abilities`, servidor, tes
 4. Adaptador do lab com `variants` por versão; `Vfx.spec` atualizado.
 5. `docs/ART_PIPELINE.md` §3 passo 4 e §12 passam a falar em versões; `docs/VFX_LAB.md` §7 aponta para cá.
 Nomes de arquivo `v1`, `v2` não colidem com módulos do servidor (scanner).
+
+## 11. Implementado na branch `integration` (2026-11-16)
+
+Branch e worktree isoladas: `integration` em `C:\Users\ovats\Desktop\MakeYourEnemy-Integration`, criada a partir da
+`main` (`3752c50`). **Nada foi feito na `main`, na `gameplay` nem na `content`; nenhum push.** As seções 0–10 acima
+são a análise original (escrita contra `940f691`); esta seção é o estado real.
+
+### 11.1 Commits usados como base (para incorporar o trabalho seguinte do Desktop)
+
+| Origem | Commit | Conteúdo |
+|---|---|---|
+| `main` | `3752c50` | Initial commit (ancestral comum) |
+| `gameplay` | **`3bb51d6`** | "Docs for fire iteration C" — tudo até a iteração C (13 commits, `a960610` … `3bb51d6`). Mudanças **não commitadas** da `gameplay` não entraram |
+| `content` | **`ecd7a44`** | "Integration doc: proposed versioning architecture" (6 commits) |
+| `integration` | `c64d57b` | merge da `gameplay` (sem conflito) |
+| `integration` | `5f290e5` | merge da `content`: 6 conflitos, todos de documentação, resolvidos juntando as duas versões (`CLAUDE.md`, `PROJECT_HANDOFF.md`, `ARCHITECTURE`, `DEV_STATUS`, `TOOLKIT`, `WORK_IN_PROGRESS`); `Combat.client` fundiu sozinho. 244 testes |
+| `integration` | `ac55cea` … (seguintes) | versionamento, adaptador, impostor, lab, docs |
+
+**Para trazer commits novos do Desktop**: na worktree `integration`, `git merge gameplay` (nunca rebase). Pontos que
+vão conflitar ou exigir atenção:
+- Edição em `src/client/Vfx/Looks/Fireball.luau` ou `Burn.luau` feita na `gameplay` depois de `3bb51d6`: aqui esses
+  arquivos viraram `Looks/Fireball/v1.luau` / `Looks/Burn/v1.luau` (renomeação + caminhos de `require` + duas
+  declarações). O Git costuma seguir a renomeação; se não seguir, aplicar a edição no `v1.luau`, **ou**, se for a
+  arte nova, criar `v2.luau` (11.3) em vez de editar a v1.
+- `docs/ART_PIPELINE.md` e `.claude/skills/mye-art-production/references/PROJECT.md`: aqui só os caminhos dos looks
+  mudaram (`Looks/<Id>/v<n>.luau`). Juntar as duas versões.
+- `assets/Fireball/generate_meshes.py` (gerador artístico, **não tocado**) ainda cita `Looks/Fireball.luau` num
+  comentário: o caminho certo agora é `Looks/Fireball/v1.luau`. Fica para a sessão Desktop.
+- `tests/harness/{Fake,Env}.luau` foram estendidos aqui (11.6): se a `gameplay` também mexer, juntar.
+
+### 11.2 Versionamento dos looks (seção 10, como ficou)
+
+| Peça | Arquivo | Contrato |
+|---|---|---|
+| Versão ativa | `src/shared/Config/VfxLooks.luau` | `[id] = { active = "v<n>", approved = { ... } }`. **Único lugar** para trocar ou reverter. Id ausente = `v1` ativa e aprovada. Hoje: `Fireball` e `Burn` em `v1` |
+| Versões | `src/client/Vfx/Looks/<id>/v<n>.luau` | Mesma forma de look de sempre (`animation`, `charge`, `projectile`, `impact`, `status`) + `textures` (chaves de `VfxAssets.Textures` que a versão usa) + `settle` (segundos do impacto — ou do fim do status — até não sobrar nada) |
+| Pasta | `Looks/<id>/init.luau` | Uma linha: `return require(script.Parent.Parent.LookVersions).resolve(script)` |
+| Resolvedor | `src/client/Vfx/LookVersions.luau` | `set.versions`, `set.get(version?)`, `set.state(v)`, `set.label(v)`. `get()` sem versão = o que o **jogo** mostra: `active`; se ela não está aprovada e `GameConfig.DevMode` está desligado, ou não existe, cai na aprovada mais nova com `VFX_LOOK_UNAPPROVED` / `VFX_LOOK_MISSING`. `get("v2")` = exatamente essa (lab), aprovada ou não |
+| Kit | `SkillEffects.getLook(id, version?)` | O jogo continua achando o look pelo id da habilidade; nenhum anúncio, remote, servidor ou `Config/Abilities` mudou |
+
+A Fireball V1 foi **movida sem alteração visual**: mesmos números, mesmas camadas. Diferença em relação a
+`Looks/Fireball.luau` de `3bb51d6`: três níveis de `script.Parent` nos `require`, e as linhas `textures` e `settle`.
+
+### 11.3 Contrato para a Fireball V2 (o que a sessão Desktop entrega)
+
+1. Criar `src/client/Vfx/Looks/Fireball/v2.luau`. Derivar da v1 só o que não muda:
+   `local v1 = require(script.Parent.v1)` … `return setmetatable(v2, { __index = v1 })`.
+2. Declarar `v2.textures` (todas as chaves usadas, inclusive as herdadas) e `v2.settle`. O `VfxLooks.spec` recusa
+   uma chave usada (`texture = "X"`) e não declarada, ou inexistente em `VfxAssets`.
+3. Chaves novas em `Config/VfxAssets.Textures` com `""` até o dono publicar (regra antiga). Nunca inventar ids.
+4. **Não** mexer em `Config/VfxLooks`: a v2 nasce experimental. O lab já a lista como `Fireball/v2 [experimental]`.
+5. Se a queimadura também mudar: `Looks/Burn/v2.luau` (mesmo nome de versão). O adaptador usa a `Burn` de mesmo nome
+   quando existe; sem ela, a queimadura que o jogo mostra (a ativa).
+6. Aprovação (decisão do dono, ArtPipeline `record`): `approved = { "v1", "v2" }`, depois `active = "v2"`.
+   Reverter = `active = "v1"`. Nenhum arquivo apagado.
+
+### 11.4 Adaptador do laboratório: `src/client/Vfx/Effects/FireballSkill.luau`
+
+- Registro `Fireball`, uma variante por versão (`Fireball/v1`, `Fireball/v2`…), rótulo vindo de `VfxLooks`.
+- `play(ctx)` refaz no cliente a sequência do servidor (`server/Skills/ExplosiveProjectile`) e entrega cada anúncio
+  aos **mesmos** handlers de `SkillEffects`, com a versão: `SkillCast` (se `ctx.caster`) → `castTime` →
+  `SkillProjectile(origin + dir × spawnOffset)` → voo a `speed`, acerto no alvo (`radius + 1`), superfície por
+  raycast ou `Expired` no fim do alcance → `SkillImpact` → `BossStatus("Burn")` no acerto. Números só de
+  `Config/Abilities`; `castId` negativo (os do servidor são positivos); nenhum remote.
+- Tudo que o kit cria vai para `ctx.parent` (pasta do lab) por `Particles.within`; carga (mão) e queimadura (alvo)
+  ficam no personagem e no alvo, como no jogo, e o lab as conta à parte (11.6).
+- `stop()` remove tudo na hora (`SkillEffects.clear`, `StatusVisual.clear`, holders); duração declarada =
+  `castTime + range/speed + max(look.settle, status.duration + burn.settle)` (5,55 s na v1); uma garantia final
+  remove o que ainda existir nesse instante.
+- Queimadura: a versão de `Looks/Burn` com o mesmo nome da versão da Fireball (`Burn/v2` para `Fireball/v2`) quando
+  existe; senão a que o jogo mostra. Assim o A/B da v2 nunca fica sem queimadura.
+- Não suporta `timeScale` (partículas correm em tempo real) nem `only`.
+
+### 11.5 Impostor multidirecional: `src/client/Vfx/Impostor.luau`
+
+Peça do kit, como `Particles`. Uso dentro de `projectile(holder, scope)` de uma versão:
+```lua
+local Impostor = require(script.Parent.Parent.Parent.Impostor)
+local FLIGHT = { angles = { 0, 15, 32, 55, 90, 135, 165 }, sheets = { "FireFlightA0", ... },  -- chaves em VfxAssets
+	grid = { columns = 4, rows = 4 }, cellPixels = 256, intro = { from = 0, count = 3 }, loop = { from = 3, count = 12 },
+	fps = 12, size = 6.6, anchor = Vector2.new(128 / 256, 171 / 256), hysteresis = 6,
+	low = { --[[ 5 linhas, atlas 8x8 de 128 px ]] } }
+function v2.projectile(holder, scope)
+	local impostor = Impostor.attach(holder, FLIGHT, scope)
+	if not impostor then return v1.projectile(holder, scope) end   -- folha não publicada: cai na v1
+	-- Trails, fragmentos e luz no mundo (ITERATION_C.md seção 4) continuam com Particles
+end
+```
+
+| Requisito | Como |
+|---|---|
+| Atlases animados | `loop` (+ `intro` uma vez, + `holds` por desenho, + `once`); `fps` base |
+| 5 ou 7 ângulos | `angles` livre (crescente, 0–180); `packing = "PerAngle"` (uma folha por linha — as `fire4_flight_a<ângulo>.png`) ou `"Packed"` (linhas em sequência por uma ou mais folhas — o `fire4_flight_atlas.png` 8×8) |
+| Perspectiva pela câmera | ângulo entre (câmera − bola) e −direção; 0 = de trás (IMPOSTOR.md §1) |
+| Histerese configurável | `hysteresis` graus além do meio do caminho (`Impostor.pickRow`) |
+| Troca sincronizada com o desenho | a linha só é reavaliada quando o desenho muda (`drawingAt` devolve uma chave por desenho) |
+| Rotação pela direção | `Rotation` = rastro projetado (perspectiva real pela `CFrame` da câmera); olhando ao longo do voo, mantém o último giro (`minTrail`) |
+| Âncora fixa | o pixel `anchor` fica sobre o holder em qualquer giro; o billboard tem o tamanho que contém a célula girada (sem corte de cantos) |
+| Oclusão | `BillboardGui` com `AlwaysOnTop = false` (paredes e boss escondem), `LightInfluence = 0`, `MaxDistance = GameConfig.Vfx.MaxDistance`, tamanho em studs |
+| Limpeza | termina com o scope, com o holder (`Destroying`) ou `:destroy()`; um único `RenderStepped` compartilhado, desligado quando não há impostor |
+| Textura ausente | `attach` devolve `nil, { chaves }`, log `VFX_IMPOSTOR_MISSING`; o look decide o fallback |
+| Desempenho | `Impostor.stats()`: criados, destruídos, ativos, pico, não desenhados, desenhos, trocas de linha, tempo de atualização por frame (o lab imprime por run) |
+| Qualidade baixa | `low` = spec inteira usada no nível Low |
+
+**Não resolvido em código (só o Studio responde, IMPOSTOR.md §5):** quadro em branco ao trocar de folha (há
+pré-carga por `ContentProvider` e a primeira célula é posta antes do primeiro frame), nitidez do `ImageLabel` girado,
+ordem de desenho contra `Trail`s e partículas, memória real de 5–9 folhas de 1024 px.
+
+### 11.6 Laboratório e harness
+
+- Lab (`tools/vfxlab/MYEVfxLab.lua`): lista uma entrada por versão com o estado; conta efeitos **no personagem e no
+  alvo** (carga, queimadura) com linha de base por run (`EFFECT_LEFTOVER_ATTACHED`); avisa as chaves de textura
+  não publicadas da versão (`ASSET_KEY_EMPTY`, apontando `check_assets.py` e `ReportVfxAssets.lua`) e qualquer
+  partícula nativa (`BUILT_IN_PARTICLE_TEXTURE`); conta billboards; imprime as medidas do impostor por run; passa
+  `caster` só à primeira cópia centrada (um personagem só); `impostorProbe(...)` (11.7).
+- Registro: `Vfx.unregister` (só efeitos registrados em execução; os embarcados ficam); `entries()` usa a `version`
+  da variante.
+- Kit (pontos de extensão, sem mudança de comportamento no jogo): `SkillEffects` (último argumento `lookVersion` em
+  cada handler — o servidor nunca o envia — e `SkillEffects.clear(castId)` fora da iteração usada pelo
+  `Combat.client`), `Particles.within(folder, fn)`, `ProjectileVisual:destroy()`, `StatusVisual.clear(model, id?)`.
+- Harness: `env.tick` dispara `RenderStepped` antes de `Heartbeat`; `typeof` de conexão falsa =
+  `RBXScriptConnection` (o `Scope` agora as desconecta no teste); `ParticleEmitter:Emit`, `TimeScale`, `Lifetime`,
+  `Trail.Lifetime`, `BasePart.Transparency`, `Attachment.WorldPosition/WorldCFrame`.
+- Testes novos: `VfxLooks.spec` (7), `Impostor.spec` (9), `Vfx.spec` +6, `VfxLab.spec` +4 — **270 testes**.
+  Fixture de versão experimental: `tests/fixtures/LookVersionProbe.luau` (não é arte, nunca vai ao jogo).
+
+### 11.7 Asset provisório do impostor (validação técnica, não artística)
+
+`tools/vfxlab/impostor_probe/` — gerador (`make_probe_sheets.py`, só biblioteca padrão) e 8 folhas numeradas
+(`out/PROBE_*.png`) nos dois layouts da iteração C. Cada célula mostra ângulo, desenho, cor por linha, rastro para
+cima, ponto que gira 30° por desenho, cruz na âncora e a palavra PROBE. Uso e roteiro no README da pasta e em
+`docs/VFX_LAB.md` seção 10. Nada disso entra em `Config/VfxAssets` nem no jogo.
+
+### 11.8 O que segue pendente
+
+- Tudo do lado artístico (Desktop): `Fireball/v2.luau`, folhas reais, publicação, `check_assets.py` lendo
+  `look.textures` por versão (proposta 10.5; o lab e o `VfxLooks.spec` já cobrem o essencial).
+- Teste manual no Studio (roteiro V1–V6 em `PROJECT_HANDOFF.md` seção 8).
+- Integração na `main`: só com autorização do dono, a partir desta branch (`git merge --no-ff integration` na pasta
+  original), depois de V1–V6.
 
 ## 9. Limitações desta análise
 

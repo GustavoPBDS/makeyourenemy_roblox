@@ -347,6 +347,19 @@ return function(T)
 		assertClean(env, player, parent, model, base, "after the comparison")
 	end)
 
+	T.test("Fireball adapter: a version without its own Burn burns with the Burn the game shows; stop clears it", function()
+		local env, player, Vfx, parent, model, base = fireballScene(true)
+		local def = env.shared("Config.Abilities").Fireball
+		local handle = Vfx.play("Fireball/v2", { parent = parent, origin = V3(0, 0, 0), direction = V3(0, 0, 1), targets = { model.HumanoidRootPart }, anchor = V3(0, 0, 20), model = model })
+		env.tick(def.castTime + (20 - def.spawnOffset) / def.speed + 0.1)
+		T.ok(parent:FindFirstChild("ProbeV2Impact"), "v2 impact")
+		T.ok(descendants(model) > base.boss, "Burn v1 (active) on the enemy: Looks/Burn has no v2")
+		handle.stop()
+		T.eq(descendants(model), base.boss, "cleared by stop")
+		env.advance(6)
+		assertClean(env, player, parent, model, base, "after stop")
+	end)
+
 	T.test("Combat.client's bridge keeps the server contract: one Vfx.play per CombatFx kind", function()
 		-- The bridge is a LocalScript (not loaded by the harness): check its source instead.
 		local source = combatSource

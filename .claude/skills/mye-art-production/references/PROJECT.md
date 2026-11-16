@@ -23,7 +23,7 @@ Até 2026-11-16 nada tem `[RBX]`. Não escrever "funciona", "fica bom" ou "valid
 | O pacote chama de | Aqui é |
 |---|---|
 | toolkit / runtime de VFX | `src/client/Vfx/*` (`Particles`, `Scope`, `ProjectileVisual`, `StatusVisual`, `Cues`, `Quality`, `Library`, `Palettes`, `SkillEffects`). Não criar outro |
-| aparência de uma skill ou status | `src/client/Vfx/Looks/<id>.luau` |
+| aparência de uma skill ou status | `src/client/Vfx/Looks/<id>/v<n>.luau`; versão no jogo em `src/shared/Config/VfxLooks.luau`; versão nova nasce experimental (`docs/VFX_LAB_INTEGRATION.md` 11.3) |
 | contrato de gameplay | `src/shared/Config/Abilities.luau` (números) + `src/server/Skills/<Kind>.luau` + `src/server/StatusEffects.luau`; etapas anunciadas por `CombatFx` (`SkillCast`, `SkillCancel`, `SkillProjectile`, `SkillImpact`, `BossStatus`) |
 | ids de textura, animação e som | só `src/shared/Config/VfxAssets.luau` (vazio = não publicado; nunca inventar) |
 | biblioteca de assets originais | `assets/VfxLibrary/` (kit `lib/mye_draw.py`, `styles/<estilo>.py`, `MANIFEST.json`, `README.md` com o procedimento para criar um asset) |
