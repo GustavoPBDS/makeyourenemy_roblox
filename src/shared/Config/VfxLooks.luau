@@ -14,6 +14,8 @@
 -- Approving a version (ArtPipeline `record`): add it to `approved`, then set `active`.
 -- Rules and A/B comparison: docs/VFX_LAB_INTEGRATION.md section 11.
 return {
-	Fireball = { active = "v1", approved = { "v1" } },
-	Burn = { active = "v1", approved = { "v1" } },
+	-- Fireball V2 active (owner's art approval and Studio validation: docs/art-production/fireball/V2_STUDIO_RECORD.md).
+	-- V1 kept approved for comparisons and rollback: set both back to active = "v1".
+	Fireball = { active = "v2", approved = { "v1", "v2" } },
+	Burn = { active = "v2", approved = { "v1", "v2" } },
 }

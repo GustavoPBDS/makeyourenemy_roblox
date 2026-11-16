@@ -74,22 +74,24 @@ return function(T)
 		T.eq(#env.world.sent, base.sent, label .. ": no remote fired")
 	end
 
-	T.test("V1 stays the version of the game; V2 is listed as experimental and the server path never draws it", function()
+	T.test("V2 is the version of the game, with DevMode off; V1 stays approved for comparisons", function()
 		local env, _, Vfx = scene(true)
+		env.shared("Config.GameConfig").DevMode = false -- production rules: only approved versions reach the game
 		local VfxLooks = env.shared("Config.VfxLooks")
-		T.eq(VfxLooks.Fireball, { active = "v1", approved = { "v1" } })
-		T.eq(VfxLooks.Burn, { active = "v1", approved = { "v1" } })
-		T.eq(Vfx.get("Fireball").version, "v1")
+		T.eq(VfxLooks.Fireball, { active = "v2", approved = { "v1", "v2" } })
+		T.eq(VfxLooks.Burn, { active = "v2", approved = { "v1", "v2" } })
+		T.eq(Vfx.get("Fireball").version, "v2")
 		local labels = {}
 		for _, entry in Vfx.entries() do
 			labels[entry.key] = entry.label
 		end
-		T.eq(labels["Fireball/v2"], "Fireball (skill look) / v2 [experimental]")
+		T.eq(labels["Fireball/v2"], "Fireball (skill look) / v2 [active, approved]")
+		T.eq(labels["Fireball/v1"], "Fireball (skill look) / v1 [approved]")
 		local SkillEffects = env.client("Vfx.SkillEffects")
 		SkillEffects.SkillImpact(3, "Fireball", V3(0, 0, 0), V3(0, 0, -1), "Hit")
 		local effects = env.find("Workspace.Runtime.Effects")
-		T.ok(effects:FindFirstChild("FireballImpact"), "a server announcement draws v1")
-		T.no(effects:FindFirstChild("FireballV2Impact"))
+		T.ok(effects:FindFirstChild("FireballV2Impact"), "a server announcement draws v2")
+		T.no(effects:FindFirstChild("FireballImpact"))
 	end)
 
 	T.test("not ready: with unpublished textures V2 draws no stand-in, says so once per stage, and still cleans up", function()

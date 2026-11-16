@@ -82,8 +82,8 @@ return function(T)
 				T.ok(table.find(entry.approved, entry.active), `{id}: with DevMode off the active version must be approved`)
 			end
 		end
-		T.eq(VfxLooks.Fireball.active, "v1", "Fireball V1 stays the version in the game")
-		T.eq(VfxLooks.Burn.active, "v1")
+		T.eq(VfxLooks.Fireball, { active = "v2", approved = { "v1", "v2" } }, "Fireball V2 is the version in the game; V1 kept")
+		T.eq(VfxLooks.Burn, { active = "v2", approved = { "v1", "v2" } }, "the burn switches with the Fireball")
 	end)
 
 	T.test("each version declares the Config/VfxAssets texture keys it draws with", function()
