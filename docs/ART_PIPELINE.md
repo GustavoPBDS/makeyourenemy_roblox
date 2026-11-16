@@ -155,6 +155,17 @@ Este documento continua sendo a fonte das regras do projeto. A skill `.claude/sk
 - Arquivos de trabalho: `docs/art-production/<skill-slug>/` (só texto; capturas e gravações ficam fora do Git). Exemplo: `docs/art-production/fireball/PLAN-V2.md`.
 - Conhecimento por estilo (o que as referências ensinam, já decidido para o jogo): `docs/art-production/knowledge/`. Ler só o arquivo do estilo da tarefa.
 - A Fireball V1 é baseline não aprovado: a revisão do dono está na V7 (`examples/fireball_v1/REVIEW.md`).
+- Fireball V2 (iteração C2): **primeira direção artística aprovada pelo dono no Studio** (2026-11-16); ainda não ativa.
+  Registro, ids, parâmetros congelados e validação técnica: `docs/art-production/fireball/V2_STUDIO_RECORD.md`. Técnicas que funcionaram:
+  `knowledge/Fire.md`, seção "Fireball V2 no Studio".
+- Processo que a V2 validou para uma versão nova de look:
+  1. contrato de assets da sessão de arte (`V2_ASSET_CONTRACT.md` + `manifest.json`);
+  2. `Looks/<id>/v<n>.luau` com `textures` e `optionalTextures` literais e `strictTextures = true`;
+  3. publicação pelo dono, ids em `tools/vfx/ids/<Look>.txt` (`check_assets.py --set-file`, depois `--look`);
+  4. avaliação no lab com `compare` e `lookOptions`;
+  5. registro;
+  6. ativação só em `Config/VfxLooks`, com a versão anterior preservada.
+  A aprovação congela a versão: mudança visual = `v<n+1>`.
 
 ## 12. Biblioteca de assets, publicação e conferência
 

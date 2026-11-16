@@ -40,6 +40,22 @@ Detalhes em `fireball/ITERATION_C2.md` e `methods/MASSES_AND_SILHOUETTES.md`. Ca
 - **Queima**: um fogo preso, com o calor apontando para uma raiz comum (com uma faixa clara em cada base, liam como tijolos). `[RENDER]`
 - **Fumaça**: valor médio, para ler no claro e no escuro. `[RENDER]`
 
+## Fireball V2 no Studio (2026-11-16): aprovada pelo dono
+
+A C2 rodou no Studio com as 18 imagens publicadas, e o dono aprovou a direção artística do conjunto, com as
+configurações padrão. Nada foi avaliado isoladamente. Registro, ids e parâmetros: `fireball/V2_STUDIO_RECORD.md`.
+
+- **O que funcionou como parte do conjunto aprovado** `[RBX]`:
+  - corpo em voo como impostor por ângulo: 5 linhas, folhas 4×4 de 256, linha escolhida pela câmera com histerese, giro pelo rastro. Substituiu o sprite único alinhado ao voo, que sumia na câmera de quem lança;
+  - carga e resíduo numa só folha presa à palma, sem giro; o resíduo aparece só quando a bola sai;
+  - duas `Trail`s contínuas em `Stretch` + `FaceCamera`, em hélice de 2,5 voltas/s, com fase 160° entre elas;
+  - poucos fragmentos como partícula; todo o resto é desenho;
+  - impacto como um único desenho com fogo e fumaça na mesma folha, escolhido pelo ângulo com a superfície;
+  - queima como um fogo preso ao alvo, mais poucas línguas, encolhendo e terminando com um clipe próprio;
+  - luzes discretas, sem textura.
+- **Ainda não visto** `[INF]`: 7 linhas, atlas compacto (qualidade Low), histerese diferente da padrão, oclusão,
+  impacto no chão (a vista frontal fica em pé: limitação) e celular.
+
 ## Iteração C (2026-11-16): o que a refinou
 
 Detalhes em `fireball/ITERATION_C.md`, `methods/IMPACTS_AND_EXPLOSIONS.md` e `PRINCIPLES.md`.
@@ -87,6 +103,7 @@ Detalhes em `fireball/ITERATION_C.md`, `methods/IMPACTS_AND_EXPLOSIONS.md` e `PR
 | Partículas | só brasas (poucas, seguindo o fluxo, caindo) e um fio de fumaça escura | o resto é desenho |
 
 ## Implementação no Roblox
+- **Como a V2 aprovada faz** `[RBX]`: corpo em voo, carga, impacto e fogo preso usam `Vfx/Impostor` (folha por ângulo, célula por desenho, tempo em quadros de 24 fps). `ParticleEmitter` fica só com fragmentos e línguas. As linhas abaixo descrevem a abordagem anterior por partícula e servem de registro.
 - Corpo em voo e chama da queimadura: `ParticleEmitter` com flipbook `Grid4x4`, `FlipbookMode.Loop`, `FlipbookFramerate` 12, `FlipbookStartRandom` ligado para chamas múltiplas e desligado para o corpo único.
 - Corpo único do projétil: emitir **uma** partícula de vida ≥ voo máximo (`castTime` não entra: o corpo nasce no `SkillProjectile`), `LockedToPart`, tamanho constante; `emitter:Clear()` no `SkillImpact`.
 - Carga e explosão: flipbook `OneShot` (a folha inteira toca uma vez na vida da partícula): vida = duração do evento.

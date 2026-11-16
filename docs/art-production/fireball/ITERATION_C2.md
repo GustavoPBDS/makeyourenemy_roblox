@@ -1,6 +1,6 @@
 # Fireball — Iteração C refinada ("C2"), a preparação artística da V2 experimental
 
-**Status (2026-11-16)**: última rodada de refinamento fora do Roblox. Os assets de publicação estão prontos em `assets/Fireball/v2/publish/`, e o contrato técnico em `V2_ASSET_CONTRACT.md`.
+**Status (2026-11-16)**: última rodada de refinamento fora do Roblox. Os assets de publicação estão prontos em `assets/Fireball/v2/publish/`, e o contrato técnico em `V2_ASSET_CONTRACT.md`. **Implementada como `Looks/Fireball/v2` e com a direção artística aprovada pelo dono no Studio** (registro: `V2_STUDIO_RECORD.md`).
 - **Nada foi publicado, nada foi visto no Roblox Studio** e a V2 não foi implementada.
 - A Fireball V1, o dano, o cooldown, o `castTime`, as hitboxes, as animações e o gameplay não mudaram.
 - A iteração C fica intacta e reproduzível: `fire_c.py`, `phases_c.py`, saídas `fire4_*`.

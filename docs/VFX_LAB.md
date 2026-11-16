@@ -245,12 +245,15 @@ O relatório traz, por run, a linha `impostor (measured)`: criados, destruídos,
 trocas de linha e ms de atualização por frame; e `billboards peak`. As folhas reais da sessão de arte
 (`fire4_flight_a<ângulo>.png`, `fire4_flight_atlas.png`) entram do mesmo jeito, ainda como teste técnico.
 
-## 11. Fireball V2 (experimental, iteração C2)
+## 11. Fireball V2 (iteração C2: direção artística aprovada, ainda não ativa)
 
 `Looks/Fireball/v2.luau` + `Looks/Burn/v2.luau`, a partir do contrato do Desktop
-(`docs/art-production/fireball/V2_ASSET_CONTRACT.md`, `assets/Fireball/v2/publish/manifest.json`). A V1 continua
-ativa e aprovada (`Config/VfxLooks`); a V2 aparece no lab como `Fireball/v2 [experimental]` e no jogo só com
-`GameConfig.DevMode` e `active = "v2"`. Dano, cooldown, `castTime`, hitbox, animação e servidor não mudaram.
+(`docs/art-production/fireball/V2_ASSET_CONTRACT.md`, `assets/Fireball/v2/publish/manifest.json`). **Direção
+artística aprovada pelo dono no Studio em 2026-11-16**; as 18 imagens estão publicadas e os ids em `Config/VfxAssets`.
+Registro, ids, parâmetros congelados e a validação técnica que falta antes da ativação: `docs/art-production/fireball/V2_STUDIO_RECORD.md`.
+A V1 continua ativa (`Config/VfxLooks`); a V2 aparece no lab como `Fireball/v2 [experimental]` (o rótulo vem de
+`approved`, que só muda na ativação) e no jogo só com `GameConfig.DevMode` e `active = "v2"`. Dano, cooldown,
+`castTime`, hitbox, animação e servidor não mudaram.
 
 **Sem substitutos.** Enquanto uma textura obrigatória estiver vazia em `Config/VfxAssets`, a etapa que depende dela
 não é desenhada, o Output mostra `VFX_LOOK_NOT_READY` (uma vez por etapa) e o lab acusa `LOOK_NOT_READY` e
@@ -261,7 +264,7 @@ não é desenhada, o Output mostra `VFX_LOOK_NOT_READY` (uma vez por etapa) e o 
 | Obrigatórias (13: padrão de 5 linhas e todas as etapas) | `FireballV2FlightA0/A45/A90/A135/A180`, `Hand`, `ImpactA0/A45/A90`, `Trail`, `Fragment`, `BurnLoop`, `BurnLick` |
 | Opcionais (5) | `FireballV2FlightA15/A32/A55/A165` (opção `rows = "7"`), `FireballV2FlightAtlas5` (qualidade Low e opção `compact`) |
 
-**Publicar e configurar (uma vez):**
+**Publicar e configurar** (feito para a V2; o procedimento vale para a próxima versão):
 1. Publicar as 18 imagens de `assets/Fireball/v2/publish/` pelo criador do jogo (Asset Manager → Bulk Import, ou
    Creator Hub). Só as opcionais podem esperar. `publish/reference/FireballV2TrailReversed.png` só se a fita aparecer
    invertida.

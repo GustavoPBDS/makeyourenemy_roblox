@@ -409,10 +409,10 @@ presets. Uso e roteiro no README da pasta e em
 
 ### 11.8 O que segue pendente
 
-- Publicação das 18 imagens da C2 (dono) e avaliação artística da V2 no Studio.
-- Teste manual no Studio (roteiro V1–V6 e W1–W9 em `PROJECT_HANDOFF.md` seção 8).
-- Integração na `main`: só com autorização do dono, a partir desta branch (`git merge --no-ff integration` na pasta
-  original), depois dos testes no Studio.
+- ~~Publicação das 18 imagens da C2~~ (feito: ids em `Config/VfxAssets`) e ~~avaliação artística~~ (aprovada pelo
+  dono no Studio em 2026-11-16).
+- Validação técnica no Studio (R0–R8 em `docs/art-production/fireball/V2_STUDIO_RECORD.md` seção 4) com as medidas do dono.
+- Ativação e integração na `main`: só com autorização do dono (11.10).
 
 ### 11.9 Fireball V2 experimental (contrato `docs/art-production/fireball/V2_ASSET_CONTRACT.md`)
 
@@ -433,6 +433,49 @@ Interpretações técnicas e limitação do impacto no chão: `docs/VFX_LAB.md` 
 `castTime`, hitbox, animação, remote ou servidor mudou; `Config/VfxLooks` continua com `v1` ativa e aprovada.
 `tools/dev/scan`: o ramo `WaitForChild("X")` passou a ignorar um módulo com o mesmo nome do arquivo (como o outro
 ramo já fazia), porque `Looks/Fireball/v2` requer `Looks/Burn/v2` e o scanner indexa por nome.
+
+### 11.10 Integração definitiva na `main` (preparada; nada executado)
+
+Pré-requisitos: R0–R8 de `docs/art-production/fireball/V2_STUDIO_RECORD.md` com resultado aceito pelo dono e autorização explícita para (a) ativar a V2 e
+(b) fazer o merge. Push só com outra autorização.
+
+**Passo A — ativação, na `integration`** (sessão Claude, depois da autorização). Um commit, um arquivo,
+`src/shared/Config/VfxLooks.luau`:
+
+```diff
+-	Fireball = { active = "v1", approved = { "v1" } },
+-	Burn = { active = "v1", approved = { "v1" } },
++	Fireball = { active = "v2", approved = { "v1", "v2" } },
++	Burn = { active = "v2", approved = { "v1", "v2" } },
+```
+
+Os dois juntos: a queimadura v2 depende do ponto marcado pela Fireball v2 e a v1 da queimadura não conversa com a
+Fireball v2. Depois: `tools/dev/check`. O teste de `VfxLooks.spec`/`FireballV2.spec` que afirma "V1 continua a do
+jogo" passa a afirmar a V2 no mesmo commit. Em seguida, no Studio com `GameConfig.DevMode` **desligado**: F1/F2 do
+handoff mostram a V2 sem nenhum `VFX_LOOK_*` no Output; o lab lista `Fireball/v2 [active, approved]` e
+`Fireball/v1 [approved]`, e `compare("Fireball/v1", "Fireball/v2")` continua funcionando (a V1 é preservada para
+comparações).
+
+**Reverter** (a qualquer momento, antes ou depois do merge): `active = "v1"` nas duas linhas. Nenhum arquivo é apagado.
+
+**Passo B — merge, na pasta original `C:\Users\ovats\Desktop\MakeYourEnemy`** (dono):
+
+```
+git branch --show-current                 # main
+git status --short                        # vazio
+git log --oneline integration..main       # vazio; senão, juntar a main na integration antes (na worktree dela)
+git log --oneline integration..gameplay   # vazio; senão, git merge gameplay na integration antes
+git log --oneline integration..content    # vazio; idem
+git merge --no-ff integration -m "Merge integration: VFX Lab, look versions, Fireball V2"
+.tools\lune\lune.exe run tools/dev/check  # testes, scanner, rojo build
+```
+
+Depois: `rojo serve` da pasta original e, no Studio, F1/F2 mais um `play("Fireball/v2")` no lab. Push: só com
+autorização (`git push origin main`; nunca `--force`).
+
+**Passo C — sincronizar as branches de trabalho** (cada sessão na sua worktree, quando o dono pedir):
+`git merge main`. Na `gameplay`, os looks agora são `Looks/Fireball/v1.luau`, `Looks/Fireball/v2.luau` (11.1); arte
+nova da Fireball vira `v3.luau`, nunca edição da v2 aprovada.
 
 ## 9. Limitações desta análise
 
