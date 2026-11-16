@@ -1,14 +1,34 @@
 # Fire
 
 Elemento do jogo: Fire (maior dano; combustão e queimadura). Vertente: Lightning (`Lightning.md`).
-**Aberto de fato em 2026-11-15**: Yoshida p. 4, 21, 22 (Y-TIME, Y-F04); folhas FS-12, FS-13; clipe FS-12 @5,7 s (24 quadros); gravação real `fireball_v1/cast_b`. **Só texto**: guia Fire, notas de FS-09, FS-11, FS-03, FS-08. **Não aberto**: Y-F01, Y-F06, Y-F09–11, Y-S03, folhas ES-*.
+**Aberto de fato em 2026-11-16**: clipe 05 de FS-12 inteiro, um quadro por segundo, mais 12 quadros consecutivos em 6,0 s, 10,9 s e 15,9 s, com o quadro inteiro. **Em 2026-11-15**: Yoshida p. 4, 21, 22 (Y-TIME, Y-F04); folhas FS-12, FS-13; clipe FS-12 @5,7 s (24 quadros, só o miolo do vídeo); gravação real `fireball_v1/cast_b`. **Só texto**: guia Fire, notas de FS-09, FS-11, FS-03, FS-08. **Não aberto**: Y-F01, Y-F06, Y-F09–11, Y-S03, folhas ES-*.
 
 > **Atenção (2026-11-16)**: as decisões da tabela "Decisões para o jogo" abaixo produziram a geração 1, cuja direção artística o dono reprovou (ícone vetorial). O estudo em quadros consecutivos mostrou que a referência é um volume sem contorno, de poucos lobos grandes, com manchas internas suaves convergindo para um foco. Vale o que está em `docs/art-production/GENERATION_2.md`; a tabela fica como registro do que não funcionou (contorno, tons por recuo, cabeça redonda com línguas em leque, sprite único alinhado ao voo).
 
 ## O que só o fogo faz
 Uma massa única que **ferve**: o contorno e as regiões internas mudam muito de um desenho para o outro, mas o corpo continua reconhecível. Sobe ou é varrida para trás, solta pedaços pelas pontas e morre encolhendo. Não tem arestas (isso é gelo e raio), não escorre (água, lava), não é feita de linhas (vento).
 
-## Observado nas referências
+## Observado com o quadro inteiro (2026-11-16, prevalece sobre o que vem abaixo)
+Clipe 05 de FS-12 em quadros consecutivos, depois de corrigir `clip_frames.py`. Antes, a ferramenta via só o miolo do vídeo; detalhes em `GENERATION_2.md`, seção 5. `[CLIPE FS-12 @6.0, @10.9, @15.9]`
+
+- **Bola parada**: ciclo de ~4 desenhos-chave muito diferentes, em ~0,33 s, repetidos com pequenas mudanças:
+  - cúmulo de 5 lobos;
+  - diagonal esticada;
+  - bola compacta;
+  - guarda-chuva com baía embaixo.
+
+  Medido: mudança entre desenhos consecutivos 0,40. Confirma Yoshida p. 21.
+- **Corpo amarelo chapado, sem sombreamento.**
+  - Volume = silhueta lobada + 4 a 6 pétalas vermelho-alaranjadas macias, saindo de um foco fora do centro com miolo escuro.
+  - Borda = halo laranja macio.
+  - Soltos = borrões irregulares.
+- **Arremesso e voo**: cores invertidas. Massa vermelha, núcleo quase preto, fitas amarelas em S, nítidas e de largura variável, que abraçam a massa; rastros longos em arco atrás do golpe.
+- **Impacto**: campo vermelho, riscos amarelos radiais, lascas pretas angulosas.
+- O amarelo tem pouco contraste com o piso claro da arena; o vermelho tem muito.
+
+O método que aplica isto (ciclo de poses-chave, desenho chapado, impostor por ângulo) e as medições estão em `GENERATION_2.md`.
+
+## Observado nas referências (2026-11-15; os itens de clipe viam só o miolo do vídeo)
 
 **Forma**
 - Corpo arredondado e cheio, com poucas pontas longas e curvas saindo de um lado; pedaços pequenos soltos além das pontas. `[LIVRO p.22]` `[FOLHA FS-12]`

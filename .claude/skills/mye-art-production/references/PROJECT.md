@@ -40,7 +40,8 @@ Biblioteca fora do Git, só leitura: pasta `MakeYourEnemy-ArtLibrary` ao lado do
 |---|---|
 | Candidatos de referência, com as notas de cada folha | `python -I -X utf8 .claude/skills/mye-art-production/scripts/select_refs.py --style Fire --topic Fireball` (`--query` palavras extras, `--include-parent` para vertentes, `--ids A,B` para ids conhecidos) |
 | Páginas do livro, uma imagem por página | `D:\Apps\blender.exe --background --python .claude/skills/mye-art-production/scripts/yoshida_pages.py -- --id Y-F04 --out <pasta temporária>` (ou `--pages 4 21`) |
-| Quadros consecutivos de um clipe (ritmo) | `D:\Apps\blender.exe --background --python .claude/skills/mye-art-production/scripts/clip_frames.py -- --id FS-12 --start 5.7 --frames 24 --step 2 --crop 0.3,0.1,0.6,0.6 --out <pasta temporária>` |
+| Quadros consecutivos de um clipe (ritmo, poses-chave) | `D:\Apps\blender.exe --background --python .claude/skills/mye-art-production/scripts/clip_frames.py -- --id FS-12 --start 6.0 --frames 12 --step 4 --crop 0.2,0,0.62,0.62 --save-frames --out <pasta temporária>`. Antes, mapear os planos com `--start 0 --frames 24 --step 60` |
+| Medir a forma contra a referência | `D:\Apps\blender.exe --background --python .claude/skills/mye-art-production/scripts/form_metrics.py -- --set ref <quadros salvos> --key notblue --set nosso <folha.png> --grid 4 --out <pasta temporária>` (solidez, simetria, mudança entre desenhos, manchas, alongamento) |
 | Folha de frames | abrir direto o `sheet` que o seletor devolve (JPG) |
 
 - O seletor ordena primeiro pelas prioridades escritas nos guias (`rank` 4 a 1) e só depois por heurística (`rank` 0); lê também os índices locais das coleções, onde está a maioria das folhas.
@@ -51,7 +52,9 @@ Biblioteca fora do Git, só leitura: pasta `MakeYourEnemy-ArtLibrary` ao lado do
 - Seis elementos oficiais (`Config/Elements`): Fire, Water, Wind, Earth, Light, Darkness. Lightning, Ice e Lava são **vertentes visuais** de Fire, Water e Earth: nunca um sétimo elemento em config, dados ou interface.
 - Servidor decide acerto, dano, duração e estado; cliente só desenha. Marcador de animação não autoriza hit. `castTime` da skill = marcador `Release` da animação. Ritmo de desenho (`FlipbookFramerate`) nunca altera tempo de gameplay.
 - Fireball: 0,45 s de carga, 40 + 6×4, cooldown 6 s. A V1 está no jogo e é baseline **não aprovado**. A proposta de V2 teve a direção artística reprovada; o fogo está sendo refeito como protótipo de geração 2 e nada entra no jogo sem autorização do dono.
-- Estudar movimento em quadros consecutivos (`clip_frames.py`), não só em folhas. Todo efeito direcional é avaliado nas três câmeras (quem lança, de lado, alvo) antes de qualquer aprovação.
+- Estudar movimento em quadros consecutivos com o quadro inteiro (`clip_frames.py`), não só em folhas, e comparar com números (`form_metrics.py`) além do olho.
+- Todo efeito direcional é avaliado nas câmeras de quem lança, oblíqua, lateral e alvo, em tamanho real e ampliado, antes de qualquer aprovação. Ferramenta: `assets/VfxLibrary/prototypes/fire/perspective_b.py`.
+- Antes de desenhar uma massa, ler o procedimento de `GENERATION_2.md`, seção 12. O protótipo de fogo da iteração B é o modelo atual, ainda não aprovado pelo dono.
 - Frozen Tide (Water, intermediária) congela completamente o inimigo pego na onda líquida. Abyssal Gaze (Darkness, endgame) puxa verticalmente, inclusive bosses, e **não** causa cegueira (cegueira é da Black Mist). Nenhuma das duas existe no código: ler isto não autoriza implementar.
 - Skill oficial só entra no catálogo completa; conteúdo do catálogo é definido pelo dono.
 

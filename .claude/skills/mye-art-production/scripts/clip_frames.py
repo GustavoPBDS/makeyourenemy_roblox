@@ -11,6 +11,7 @@ drawings per second can be counted. Uses Blender's own video decoder; installs n
   --frames  how many frames (default 24 = one second of anime); --step N takes every Nth frame
   --columns cells per row (default 8); --width of one cell in pixels (default 320)
   --crop    x0,y0,x1,y1 in 0..1 of the frame, to enlarge the effect (default: whole frame)
+  --save-frames  also write each cropped frame as its own PNG (input of form_metrics.py)
   --out     temporary folder of the session. Refused inside a Git worktree.
 Writes <out>/<name>_t<start>_n<frames>.jpg and prints the clip's frames per second.
 Each cell has a mark in its top-left corner: white where the picture changed from the previous
@@ -36,6 +37,7 @@ def arguments():
     parser.add_argument('--columns', type=int, default=8)
     parser.add_argument('--width', type=int, default=320)
     parser.add_argument('--crop', default='0,0,1,1')
+    parser.add_argument('--save-frames', action='store_true', help='also write every cropped frame as its own PNG (for form_metrics.py)')
     parser.add_argument('--out', required=True)
     return parser.parse_args(argv)
 
@@ -83,6 +85,10 @@ def main():
     scene.render.resolution_x = max(8, round(source_width * scale))
     scene.render.resolution_y = max(8, round(source_height * scale))
     scene.render.resolution_percentage = 100
+    # The video must be scaled to the render size. Without this Blender keeps it at 1:1 and the render
+    # shows only the centre of the frame: every study made with this tool before 2026-11-16 saw a
+    # centre crop at native resolution, not the whole picture (docs/art-production/GENERATION_2.md).
+    strip.transform.scale_x = strip.transform.scale_y = scene.render.resolution_x / source_width
     scene.render.image_settings.file_format = 'PNG'
     scene.view_settings.view_transform = 'Standard'
     scene.render.use_sequencer = True
@@ -103,6 +109,14 @@ def main():
         path.unlink()
         full = pixels.reshape(height, width, 4)[::-1]  # top row first
         cells.append(full[round(y0 * height):round(y1 * height), round(x0 * width):round(x1 * width), :3].copy())
+        if args.save_frames:
+            cell = cells[-1]
+            saved = bpy.data.images.new('frame', cell.shape[1], cell.shape[0], alpha=False)
+            saved.pixels.foreach_set(np.dstack([cell[::-1], np.ones(cell.shape[:2], dtype=np.float32)]).ravel())
+            saved.filepath_raw = str(out / f'{clip.stem}_t{args.start:g}_{index:03d}.png')
+            saved.file_format = 'PNG'
+            saved.save()
+            bpy.data.images.remove(saved)
 
     # Mark each cell: did the picture change from the previous one?
     changes = []

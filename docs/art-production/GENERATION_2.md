@@ -1,11 +1,31 @@
 # Geração 2: por que a primeira falhou e o método novo (protótipo de fogo)
 
-**Status em 2026-11-16**: a infraestrutura (kit, gerador, checagens, fluxo de publicação) foi aprovada pelo dono; a **direção artística dos 14 assets da primeira geração não foi**. Eles ficam em `assets/VfxLibrary/` como experimentos, sem aprovação, e não devem servir de modelo. Este documento registra o diagnóstico, o método da segunda geração e o que o protótipo de fogo mostrou. Nada aqui foi visto no Roblox Studio; a Fireball V1 e o gameplay não mudaram.
+**Status em 2026-11-16**: a infraestrutura (kit, gerador, checagens, fluxo de publicação) foi aprovada pelo dono; a **direção artística dos 14 assets da primeira geração não foi**. Eles ficam em `assets/VfxLibrary/` como experimentos, sem aprovação, e não devem servir de modelo.
 
-Arquivos: `assets/VfxLibrary/prototypes/fire/` (`lobes.py`, `make_fire.py`, `perspective.py`, `out/`).
+Este documento registra:
+- o diagnóstico da geração 1;
+- duas iterações do protótipo de fogo: A, do Fable, e B, que a substitui;
+- como as referências foram medidas;
+- a comparação entre 2D e 3D.
+
+**Nada aqui foi visto no Roblox Studio.** A Fireball V1 e o gameplay não mudaram, e nada foi registrado em `Config/VfxAssets`.
+
+**Candidata atual**: a iteração B, como **impostor por ângulo** (seção 9). Aguarda a avaliação do dono.
+
+Arquivos: `assets/VfxLibrary/prototypes/fire/`. A lista completa está na seção 13.
 
 ## 1. O veredito do dono sobre a geração 1
-Sprites vetoriais de jogo casual, ícones de habilidade, emoji: contornos grossos e uniformes; formas geométricas e redondas demais; silhuetas pouco expressivas; simetria; núcleos circulares repetidos; partículas em gota e bolinha; pouco volume, força e fluxo; pouca transformação entre quadros. E a ressalva: não resolver com glow, bloom, partículas ou detalhe aleatório.
+Os problemas apontados:
+- sprites vetoriais de jogo casual, ícones de habilidade, emoji;
+- contornos grossos e uniformes;
+- formas geométricas e redondas demais;
+- silhuetas pouco expressivas e simetria;
+- núcleos circulares repetidos;
+- partículas em gota e bolinha;
+- pouco volume, força e fluxo;
+- pouca transformação entre quadros.
+
+E a ressalva: não resolver com glow, bloom, partículas ou detalhe aleatório.
 
 ## 2. Causa, no próprio gerador
 Cada defeito vem de uma decisão de construção de `lib/mye_draw.py` e `styles/*.py`, não de parâmetro:
@@ -21,81 +41,224 @@ Cada defeito vem de uma decisão de construção de `lib/mye_draw.py` e `styles/
 | Sem volume, sem fluxo | não existe profundidade nem campo de movimento: é um desenho plano parametrizado, e nada é transportado |
 | Sem espaço negativo | nada recorta a massa por dentro; os vãos são só o que sobra entre línguas |
 
-Em resumo: a geração 1 desenha **um símbolo de fogo** e o faz tremer. A referência mostra **uma massa em movimento** vista de algum lugar.
+Em resumo: a geração 1 desenha **um símbolo de fogo** e o faz tremer. A referência mostra **uma massa em movimento** vista de algum lugar. A mudança entre desenhos medida depois confirma isso: 0,18 contra 0,40 na referência (seção 7).
 
-## 3. O que a referência realmente mostra
-Medido em quadros consecutivos do clipe FS-12 (`clip_frames.py`, trechos a 5,7 s e 6,4 s, um quadro a cada 1/20 s) e na folha FS-13. `[CLIPE FS-12 @5.7, @6.4]` `[FOLHA FS-13]`
+## 3. Iteração A (Fable): volume de lobos com movimento contínuo
+Arquivos `lobes.py`, `make_fire.py` e `perspective.py`, mantidos como estavam para comparação.
 
-- **Não há contorno.** A borda da massa amarela tem só uma queda estreita para laranja escuro (uns 5% do tamanho).
-- **Poucos lobos grandes** (3 a 5) sobrepostos, como um cúmulo. Entre eles, vincos claros.
-- **Manchas internas suaves**, vermelho-alaranjadas, alongadas como pétalas, uma por lobo grande, **convergindo para um foco** com um miolo vermelho escuro pequeno. Não são paralelas à silhueta.
-- **Reorganização total a cada desenho**: num quadro a massa é um aglomerado compacto, no seguinte é um arco comprido com uma baía grande de fundo embaixo, depois volta. Compressão e alongamento da massa inteira.
-- **Espaço negativo grande**: baías arredondadas de fundo entrando na massa, não furinhos.
-- **Fragmentos**: poucas lascas finas e curtas junto à borda, nunca bolinhas.
-- No lançamento em close: fitas compridas em S, de largura variável, afinando em ponta.
+- **Movimento**: uma cabeça com três ombros, quatro braços por onde os lobos viajam e afinam até virar fio, e lascas. Tudo contínuo e periódico em 16 desenhos.
+- **Aparência**: campo de altura dos lobos fundidos; o tom depende de quanto a superfície encara uma luz inclinada. Sem contorno.
 
-Leitura: isso é um **volume** (uma nuvem de lobos) sombreado por como cada trecho da superfície está voltado para quem olha: de frente fica escuro, de lado fica claro. O desenho de Yoshida (p. 22) diz o mesmo com outra técnica: as regiões internas acompanham a curvatura e cruzam a borda que vira para trás.
+A iteração A acertou três coisas que continuam valendo:
+- a massa é um **volume**, não um símbolo;
+- **movimento e aparência ficam separados**;
+- **todo efeito direcional é testado nas três câmeras**: quem lança, lateral e alvo.
 
-## 4. O método da geração 2
-Separar **movimento** de **aparência**, e construir o efeito como volume.
+O teste em perspectiva dela (`perspective_compare*.png`) reprovou o sprite alinhado ao voo (some na câmera de quem lança) e os lobos soltos (viram bolinhas).
 
-**Movimento** (`lobes(frame)`): lista de esferoides em 3D, periódica em 16 desenhos.
-- cabeça: um lobo grande que respira + três ombros que giram fora de fase;
-- braços: 4 linhas de fluxo saindo da cabeça; os lobos **viajam** por elas, grandes perto da cabeça e afinando até virar fio, esticados na direção da linha. Cada braço tem comprimento e chicote próprios, fora de fase com os outros: a massa alterna entre aglomerado e arcos longos, e os vãos entre braços são as baías;
-- lascas: 3 fatias finas arremessadas.
+O que ela errou só ficou visível depois de corrigir a ferramenta de estudo (seção 5):
+- movimento contínuo, que dá desenhos parecidos;
+- sombreamento de superfície, que dá aspecto de goma;
+- uma mancha circular por lobo, que repete o "núcleo circular" reprovado;
+- braços finos como chifres.
 
-**Aparência** (`render(lobes, view)`): campo de altura ortográfico dos lobos fundidos (máximo suave); a inclinação dá o quanto a superfície encara a luz; uma rampa suave vira tons.
-- sem contorno; só a queda estreita de borda;
-- mancha escura só onde a massa é **espessa** (braço fino e pedaço solto ficam claros) e só perto do **foco**: nenhum lobo ganha alvo no centro;
-- a luz é inclinada em relação a quem olha, para a mancha ficar fora do centro do lobo;
-- o mesmo movimento pode ser visto de lado, por trás (quem lança) ou pela frente (o alvo).
-
-O que cada pedido do dono vira no método:
-
-| Pedido | Onde está |
+## 4. Princípios que valem para as duas iterações
+| Pedido do dono | Onde está no método |
 |---|---|
-| Splines com deformação orgânica, espessura e curvatura variáveis | os braços: curva com chicote, raio que varia ao longo dela, lobos esticados na tangente |
-| Silhueta assimétrica | braços de comprimento, fase e curvatura diferentes; nada é espelhado |
-| Formas internas independentes da silhueta | as manchas saem da inclinação da superfície e do foco, não da borda |
-| Transformação coerente entre quadros | é o mesmo volume andando: os lobos se deslocam pelos braços, não são redesenhados ao acaso |
-| Alongar, comprimir, romper, fragmentar | rajada por braço (comprimento ×0,55 a ×1,45); o lobo encolhe no fim do braço e se solta; lascas |
-| Espaço negativo | os vãos entre braços; aumentam quando os braços abrem |
-| Movimento direcional e turbulência | fluxo ao longo do eixo do voo + chicote lateral + tremor por desenho |
+| Splines com deformação orgânica, espessura e curvatura variáveis | lobos esticados ao longo de um eixo; arcos (guarda-chuva); línguas, fitas e borrões como traços de largura variável |
+| Silhueta assimétrica | eixo de cada pose inclinado de forma diferente a cada ciclo; plano do arco girado; nada espelhado |
+| Formas internas independentes da silhueta | as pétalas saem de um foco e apontam para os lobos grandes; não seguem a borda |
+| Transformação coerente entre quadros | os mesmos sete lobos ("identidades") reorganizados por cada pose |
+| Alongar, comprimir, romper, fragmentar | as poses diagonal (estica) e compacta (comprime); fitas que se soltam; borrões arrancados |
+| Espaço negativo | a baía do guarda-chuva; os vincos entre lobos |
+| Movimento direcional e turbulência | eixo das poses alinhado ao rastro; fitas e línguas inclinadas para trás; ondulação da borda a cada desenho |
+| Combinar meshes, flipbooks, Beams, Trails e partículas | seções 9 e 10: o corpo como flipbook-impostor; as fitas longas como `Trail`; malha 3D testada e por que perdeu |
 
-## 5. Comparação das abordagens (protótipo)
-Imagens em `assets/VfxLibrary/prototypes/fire/out/`. `[RENDER]`
+## 5. Correção: a ferramenta de estudo via só o miolo do vídeo
+`clip_frames.py` colocava o clipe no Blender em tamanho original (escala 1,0). A renderização, menor, mostrava apenas o **centro** do quadro em resolução nativa.
 
-- `compare_gen1_gen2.png`: oito desenhos consecutivos da geração 1 (linha 1), da geração 2 de lado (linha 2) e por trás (linha 3), no piso claro e no escuro.
-- `perspective_compare.png` (tamanho real na tela, campo de visão de 70° como o Roblox) e `perspective_compare_zoom.png` (mesmas câmeras com lente longa). Colunas: câmera de quem lança, espectador de lado, alvo. Linhas: quatro maneiras de pôr o mesmo fogo na cena.
+**Todo estudo de quadros consecutivos feito antes desta correção viu um recorte central ampliado**, não a imagem inteira. Isso inclui o estudo da iteração A (FS-12 a 5,7 s e 6,4 s).
 
-| Abordagem | Quem lança | De lado | Alvo | Custo no Roblox | Veredito |
+As observações daquele estudo sobre a textura do fogo (sem contorno, manchas suaves) continuam válidas como close-ups. As conclusões sobre a silhueta inteira não continuam.
+
+Corrigido em 2026-11-16: a escala do clipe é calculada a partir da resolução final. A ferramenta também ganhou `--save-frames`, que grava cada quadro para a medição.
+
+## 6. O que a referência mostra com o quadro inteiro
+Clipe 05 (FS-12, Sabo), amostrado a cada segundo para mapear os planos e depois em 12 quadros consecutivos (um a cada 1/15 s) em três trechos. `[CLIPE FS-12 @6.0, @10.9, @15.9]`
+
+**Bola parada sobre a mão (6,0 s, plano aberto, a massa inteira cabe no quadro)**
+- Não é movimento contínuo. É um ciclo de **cerca de quatro desenhos-chave muito diferentes** que se repetem com pequenas mudanças:
+  - **cúmulo**: 5 lobos com pétalas;
+  - **diagonal**: massa esticada;
+  - **compacto**: bola fechada;
+  - **guarda-chuva**: arco largo com uma baía grande embaixo.
+
+  Cerca de 0,33 s por ciclo. Bate com Yoshida: bola de fogo = 3 a 4 desenhos-chave repetidos, "no 2" `[LIVRO p.21]`.
+- Corpo **amarelo chapado**: não há sombreamento de volume. O volume vem só dos lobos da silhueta e das pétalas.
+- **Pétalas** vermelho-alaranjadas, macias, alongadas, 4 a 6, saindo de **um foco fora do centro** com miolo vermelho escuro e indo em direção aos lobos. Elas acompanham a curvatura `[LIVRO p.22]`.
+- Borda = **halo laranja macio**, não contorno. Pequenos borrões irregulares soltos junto à borda (não lascas, não bolinhas).
+
+**Arremesso e voo (10,9 s)**: as cores se **invertem**.
+- A massa fica vermelha, com núcleo quase preto grande.
+- O amarelo vira **fitas** em S, de borda nítida e largura variável, que abraçam a massa e terminam em pequenos ganchos.
+- Atrás do golpe ficam rastros longos em arco: o comportamento de um `Trail`.
+
+**Impacto (15,9 s)**: campo vermelho, riscos amarelos radiais, **lascas pretas angulosas**.
+
+**Consequência para o jogo**: amarelo sobre o piso quase branco da arena tem pouco contraste de luminosidade, e vermelho tem muito. A paleta de voo da própria referência é a que lê melhor no nosso mapa.
+
+## 7. Medir a forma: `form_metrics.py`
+Comparar só no olho deixou a iteração A passar com dois defeitos. A medição usa a mesma régua na referência e nos nossos desenhos.
+
+O comando, as chaves de recorte e as saídas estão no cabeçalho do script. Mede, por desenho:
+
+| Medida | O que é | O que indica |
+|---|---|---|
+| solidez | área ÷ envoltória convexa | baixa = baías e braços (espaço negativo) |
+| simetria | melhor espelhamento entre eixos a cada 15° | mais baixa = mais assimétrica |
+| mudança | 1 − sobreposição entre desenhos consecutivos, com o centro alinhado | quanto a silhueta é redesenhada de um desenho para o outro |
+| manchas | fração do interior bem mais escura que o corpo | as formas internas |
+| alongamento | eixo menor ÷ eixo maior | a **faixa** dele num ciclo mostra o estica-e-achata |
+
+Resultado final (média e faixa), referência = 12 quadros consecutivos do plano aberto de FS-12. `[CLIPE FS-12 @6.0]`
+
+| Conjunto | Solidez | Simetria | Mudança | Manchas | Alongamento |
 |---|---|---|---|---|---|
-| 1. Geração 1 num plano alinhado ao voo (o que `VelocityParallel` faz) | **some: vira uma lasca** | lê, com cara de ícone | lasca | 1 partícula | reprovada. O plano da Fireball V2 dependia disto |
-| 2. Geração 2 em dois flipbooks: o de lado num plano alinhado ao voo, o de trás num plano voltado para a câmera | bola de fogo com lobos | **a melhor imagem do teste**: massa com braços, manchas e foco | bola com lobos | 2 imagens + script | a mais promissora. Falta a transição entre as duas vistas |
-| 3. Geração 2 como **uma malha fundida por desenho** ("flipbook de malhas") com tom por ângulo | volume correto | volume correto, mas vira nuvem lisa: perde o desenho interno | volume correto | 16 meshes; o tom por ângulo não existe no Roblox | boa para efeitos grandes e próximos; precisa de teste de material |
-| 4. Geração 2 como lobos soltos (uma esfera por lobo + casca) | cacho de bolas | **bolinhas** enfileiradas | bolas | muitas instâncias | reprovada: sem fusão não há massa |
+| **Referência** | 0,82 | 0,73 | **0,40** | 0,19 | 0,52–0,87 |
+| Geração 1 (`fire_comet`) | 0,84 | 0,79 | 0,18 | 0,02 | 0,54–0,77 |
+| Iteração A (lateral) | 0,78 | 0,67 | 0,19 | 0,24 | 0,42–0,65 |
+| Iteração B, paleta da referência, 90° | 0,88 | 0,76 | **0,42** | **0,22** | **0,49–0,84** |
+| Iteração B, voo, 0° (quem lança) | 0,86 | 0,76 | 0,39 | 0,27 | 0,36–0,98 |
+| Iteração B, voo, 45° | 0,78 | 0,72 | 0,38 | 0,26 | 0,38–0,84 |
+| Iteração B, voo, 90° (lateral) | 0,79 | 0,73 | **0,44** | 0,24 | 0,46–0,91 |
+| Iteração B, voo, 135° | 0,79 | 0,74 | 0,41 | 0,26 | 0,39–0,90 |
+| Iteração B, voo, 180° (alvo) | 0,87 | 0,76 | 0,38 | 0,27 | 0,37–0,94 |
 
-Conclusões:
-1. **Um flipbook lateral sozinho não serve para projétil.** A câmera mais importante, a de quem lança, olha ao longo do voo. Todo efeito direcional precisa de pelo menos duas vistas, ou de volume real.
-2. **A fusão é o que faz a massa.** Lobos soltos, por mais bem sombreados, voltam a ser bolinhas.
-3. **A geração 2 em 2D já entrega volume, assimetria e transformação** sem contorno, sem partículas e sem glow. O que ainda falta para chegar na referência: braços que parecem galhos em alguns desenhos (falta massa e arco), manchas ainda arredondadas demais, pouca baía grande.
+**Leitura**:
+- O critério que separava as gerações anteriores da referência é a **mudança entre desenhos**, e a iteração B o atinge em todos os ângulos.
+- As manchas da paleta de voo ficam um pouco acima da referência porque o núcleo é maior por projeto, como nos planos de voo de 10,9 s.
+- A solidez na paleta da referência ainda é alta (0,88): a silhueta é mais convexa que a do anime (seção 11).
 
-## 6. O que é hipótese e precisa do Studio
-Tudo abaixo é `[INF]`:
-- **Flipbook guiado por script**: a abordagem 2 pede trocar de vista conforme o ângulo da câmera e esmaecer uma na outra. `ParticleEmitter` não deixa mudar a transparência de uma partícula viva. Caminho provável: `ImageLabel` com `ImageRectOffset` num `BillboardGui` (vista de trás) e num `SurfaceGui` sobre uma peça fina que o cliente gira em torno do eixo do voo (vista de lado), com o quadro e a transparência definidos a cada desenho. A conferir: ordenação com partículas, brilho, distância máxima, custo.
-- **Malha fundida**: sem shader próprio, o tom por ângulo teria de vir do material `ForceField` (borda acesa, centro transparente) sobre uma malha interna, ou de cores por vértice assadas. Nenhuma das duas foi testada.
-- O tamanho real na tela (`perspective_compare.png`) é pequeno: confirmar se a leitura sobrevive a 20 px.
+**Limites da medição**:
+- Os números não substituem o olho.
+- Dois quadros da referência tocam o topo do vídeo e ficam fora da média de solidez.
+- O recorte que tira o personagem corta um canto da massa.
 
-## 7. Procedimento para reproduzir e para o próximo efeito
-1. Estudar a referência em **quadros consecutivos**, não só em folhas: `clip_frames.py --id <ID> --start <s> --frames 6 --step 3 --crop ...`. Anotar: quantos lobos, onde ficam as manchas, o que muda de um desenho para o outro, onde está o vazio.
-2. Escrever o **movimento** como lobos em 3D (cabeça, braços, lascas, ou o que o efeito pedir), periódico, com cada parte fora de fase. Perguntar: o que transporta a massa? o que a comprime e estica?
-3. Reutilizar `render` para a aparência; ajustar só `palette`, `blend` (vincos), `patch` e `focus`.
-4. `D:\Apps\blender.exe --background --python assets/VfxLibrary/prototypes/fire/make_fire.py` → folhas, PNG animados e a comparação com a geração anterior.
-5. `... perspective.py` e `... perspective.py -- --zoom` → as três câmeras. **Não aprovar nada que só funcione de lado.**
-6. Avaliar contra a referência com a lista do item 3 deste documento, não contra a geração anterior.
-7. Só depois de o dono aprovar a qualidade do fogo: levar o método para o kit da biblioteca e para os outros estilos. Cada estilo precisa do seu próprio modelo de movimento (o do gelo não é o do fogo); o renderizador de volume serve aos que têm massa (fogo, água, lava, fumaça, escuridão), não aos que são linha (vento, raio, luz).
+## 8. Iteração B: ciclo de poses-chave, desenho chapado
+Arquivos `keyposes.py` (o modelo) e `make_keyposes.py` (folhas, atlas, prévias, comparações).
 
-## 8. Fora do protótipo
-- Os outros oito estilos **não** foram refeitos: a ordem do dono é resolver a qualidade do primeiro antes.
-- A Fireball V2 continua sem implementação; `docs/art-production/fireball/PLAN-V2.md` descreve a proposta anterior, cujo corpo em voo (abordagem 1) este teste reprovou.
-- Lightning: a identidade do raio é forma, movimento e comportamento; **cor não faz parte dela** e varia por habilidade.
+### Movimento: `drawing(index)`
+- 12 desenhos = **3 ciclos de 4 poses** (`ORDER`). A 12 por segundo, 1 s, o voo mais longo.
+- As poses são os mesmos **sete lobos** em volta de um núcleo, reorganizados por cinco parâmetros (`POSES`): afastamento, estiramento ao longo de um eixo, curvatura, giro em torno do eixo e tamanho do núcleo.
+- O eixo é o rastro, inclinado de um jeito diferente a cada ciclo: nada se repete igual, mas o ritmo é de ciclo.
+- O **guarda-chuva** é construído à parte (`_umbrella`): lobos num arco cuja cabeça fica no ápice, pontas varridas para trás e afinando até virar língua, e o lado de dentro vazio.
+  - Um arco visto de perfil vira bolha. Por isso o plano do arco é **girado de propósito** a cada ciclo (`ARC_PLANES`): largo de lado em dois ciclos, largo para quem lança no outro.
+- `_connect`: colocados do núcleo para fora, os lobos precisam encostar num lobo já colocado. O corpo é sempre uma peça só, e os arcos sobrevivem.
+- `_fit`: se uma pose sair do quadro em **qualquer** ângulo, o desenho inteiro é reduzido em torno da cabeça. A cabeça fica sempre no mesmo pixel em todas as linhas do atlas.
+
+### Aparência: `render(lobes, angle, palette)`
+- **Silhueta** dos lobos fundidos vistos no ângulo pedido, com ondulação de borda diferente a cada desenho.
+- **Corpo chapado e halo macio por fora**: uma queda de cor, não um contorno.
+- **Pétalas**: as cinco maiores saem do foco para cada lobo grande. São largas, macias, curvadas e mais estreitas perto do foco. Só aparecem onde a massa é grossa. Calibradas para a fração escura da referência.
+- **Núcleo escuro** no foco.
+- **Línguas**: rombas e curvas. Pontas finas liam como espinhos e foram trocadas.
+- **Borrões**: irregulares, de 2 a 3 pingos fundidos e ondulados; nunca bolinha, nunca agulha.
+- **Paleta de voo**:
+  - borda amarela de **largura variável**, grossa atrás e zero na frente;
+  - vista ao longo do voo, ela fica quebrada, não um anel;
+  - fitas em faixa que abraçam a massa e se soltam para trás.
+- Tudo que é desenhado por cima (línguas, fitas, borrões) é contido no quadro por `_inside` e pelo descarte dos borrões que sairiam.
+
+Paletas (`PALETTES`): `idle` (a da referência: amarelo, pétalas vermelhas) e `flight` (vermelho, núcleo quase preto, borda e fitas amarelas). O protótipo usa `flight` para o projétil.
+
+## 9. Impostor por ângulo: a resposta para a câmera de quem lança
+O fogo é quase simétrico em torno do eixo do voo. Então o que muda de uma câmera para outra é praticamente só o **ângulo entre "na direção de quem olha" e o rastro**: 0° para quem lança, 90° de lado, 180° para o alvo.
+
+O mesmo movimento é desenhado em **cinco ângulos** (0, 45, 90, 135 e 180) e o jogo mostra o mais próximo.
+
+**Atlas** (`fire3_atlas.png`):
+- 8×8 células de 128 px, linha de ângulo × 12 desenhos (`célula = linha × 12 + desenho`, 4 vazias).
+- Alternativa de mais resolução: as cinco folhas 4×4 de 256 px (`fire3_flight_a*.png`), uma imagem por ângulo.
+- Perto de quem lança, nos primeiros instantes, a bola passa de 128 px na tela. A escolha entre as duas é de teste no Studio.
+
+**Troca de ângulo: na troca de desenho, sem cross-fade.**
+- Desenhos consecutivos já mudam ~40% da silhueta a cada 1/12 s. A troca de linha some dentro de uma mudança que já acontece.
+- O cross-fade das duas linhas vizinhas gera **imagem dupla**. Compare `fire3_turntable.png` (troca seca) com `fire3_turntable_crossfade.png`.
+
+**Regras para o jogo** (usadas igualmente no mock-up `perspective_b.py`):
+- **Linha**: o ângulo é `acos(direção_para_a_câmera · rastro)`. A linha é o ângulo mais próximo, recalculado só quando o desenho muda.
+- **Giro**: o "para cima" do sprite é o rastro projetado na tela. Quando o rastro aponta quase para a câmera (projeção < 0,15), mantém-se o giro anterior.
+- **Âncora**: a cabeça fica no pixel `keyposes.head_pixel(tamanho)` da célula: 128 × 163 numa célula de 256. O sprite é posicionado para esse pixel cair sobre o projétil.
+
+**Implementação proposta no Roblox** `[INF]`, nada testado:
+- `ParticleEmitter` não serve, porque toca o flipbook em ordem e não escolhe célula por ângulo.
+- Um `BillboardGui` (sempre de frente para a câmera, `AlwaysOnTop = false`, tamanho em studs) com um `ImageLabel` que usa `ImageRectOffset`/`ImageRectSize` para escolher a célula e `Rotation` para o giro.
+- Um script de cliente atualiza a célula 12 vezes por segundo e o giro a cada quadro.
+
+A conferir no Studio:
+- se o `BillboardGui` fica atrás das paredes como esperado;
+- como ele se ordena com partículas e `Trail`s;
+- brilho e influência da luz;
+- `MaxDistance`;
+- o custo com vários lançadores;
+- se a imagem de 1024 fica nítida.
+
+## 10. 2D contra 3D, com a iteração B
+Montagens em `out/`. `[RENDER]`
+
+- `perspective_b_zoom.png`: lente longa, para julgar formas.
+- `perspective_b.png`: lente de 70° como a do Roblox, tamanho real na tela.
+- Colunas: quem lança, oblíqua (atrás e ao lado), lateral, alvo.
+
+| Linha | Quem lança | Oblíqua | Lateral | Alvo | Veredito |
+|---|---|---|---|---|---|
+| 1 Geração 1 num plano alinhado ao voo | **lasca** | ícone | ícone | **lasca** | reprovada |
+| 2 Iteração B, **impostor** | massa vermelha, núcleo, borda quebrada | massa com fitas para trás | massa com fitas para trás | massa | **a melhor nas quatro câmeras**, inclusive em tamanho real (20 a 28 px) |
+| 3 Iteração B como **malha fundida** (metaballs), cor por vértice, igual de todo lado (o que uma MeshPart carrega sem shader) | — | — | — | — | silhueta certa; vira nuvem de goma: borda amarela vira meia esfera, pétalas quase somem, o núcleo fica **dentro** do volume e não aparece |
+| 4 A mesma malha com sombreamento que depende da câmera (exigiria shader) | — | — | — | — | bola de plasma 3D, não anime |
+
+**Voo animado** (`flight_<câmera>_<método>.png` e `_anim.png`, 12 desenhos, 56 studs):
+- **Espectador ao lado do trajeto**: o ângulo foi de 150° a 30° enquanto a bola passou. O seletor trocou 135 → 90 → 45 sempre na troca de desenho, e a faixa não mostra salto.
+- **Quem lança**: o impostor continua massa vermelha com núcleo. A malha vira **bolha amarela**, porque a borda amarela fixa na superfície fica justamente no lado que quem lança vê, e amarelo some no piso claro.
+
+**Conclusão**: pétalas convergindo para um foco são uma **convenção gráfica ligada à vista**, e cor fixa na superfície de uma malha não a reproduz. A malha 3D só vale para o que é forma pura e próxima. O corpo do fogo fica com o 2D por ângulo.
+
+Malhas continuam sendo a ferramenta certa para outras coisas (`knowledge/<Estilo>.md`): rocha, gelo, onda, lâmina que ficam no mundo.
+
+## 11. O que ainda separa a iteração B da referência (para a avaliação do dono)
+Prancha de estudo com a referência acima da iteração B: refeita sob pedido, porque contém quadros do anime e não vai para o Git (seção 12, passo 2).
+
+- **Massa ainda pequena e convexa** na paleta da referência (solidez 0,88). Os lobos do anime são maiores e mais "fervidos", com vincos mais fundos.
+- **Fitas de voo**: viraram faixas, mas algumas ainda terminam num gancho fino que lembra chifre.
+- **Halo mais estreito e menos luminoso** que o brilho do anime. Aumentá-lo é fácil (`halo`), mas é exatamente o tipo de brilho que o dono pediu para não usar como solução.
+- **Rastros longos** (as fitas atrás do golpe, de 10,9 s) não estão no protótipo. São `Trail`s no jogo, com textura de faixa, e ainda não há gerador de textura de `Trail`.
+- **Carga e impacto** não foram refeitos na geração 2. A referência de impacto (15,9 s: campo vermelho, riscos radiais, lascas pretas) já está descrita na seção 6.
+
+## 12. Procedimento (para reproduzir ou para o próximo efeito)
+1. **Estudar a referência em quadros consecutivos, com o quadro inteiro**: `clip_frames.py --id <ID> --start 0 --frames 24 --step 60` (um quadro por segundo) para mapear os planos.
+   - Depois `--start <s> --frames 12 --step 4 --crop ... --save-frames` num trecho em que o efeito caiba inteiro.
+   - Anotar: quantos desenhos-chave, que arquétipos, o que é chapado, onde ficam as formas internas, onde está o vazio.
+2. **Prancha de estudo** (fora do Git): os quadros da referência acima dos nossos, no mesmo fundo. É o critério visual.
+3. **Escrever o movimento** como poses-chave de lobos (ou o que o estilo pedir), com `_connect` e `_fit`. Escrever a aparência no vocabulário do estilo (`knowledge/<Estilo>.md`).
+4. **Gerar**: `D:\Apps\blender.exe --background --python assets/VfxLibrary/prototypes/fire/make_keyposes.py`.
+5. **Medir**: `form_metrics.py` com a referência e os nossos desenhos. Corrigir o que estiver fora da faixa da referência e **zerar os desenhos que tocam a borda**.
+6. **Perspectiva**: `perspective_b.py -- board --zoom`, `-- board` e `-- flight`. Nada que funcione só de lado é aprovado.
+7. **Avaliar** contra a referência (passos 2 e 5), não contra a iteração anterior. Parar e levar ao dono; ele aprova.
+
+O renderizador de lobos serve aos estilos que têm massa: fogo, água, lava, fumaça, escuridão. Os que são linha (vento, raio, luz) precisam de outro modelo de movimento.
+
+## 13. Arquivos
+`assets/VfxLibrary/prototypes/fire/`:
+- **Iteração A** (preservada): `lobes.py`, `make_fire.py`, `perspective.py`; saídas `fire2_*`, `compare_gen1_gen2.png`, `perspective_compare*.png`.
+- **Iteração B**: `keyposes.py`, `make_keyposes.py`, `perspective_b.py`; saídas:
+  - folhas `fire3_<paleta>_a<ângulo>.png` e suas animações `_anim.png`;
+  - atlas `fire3_atlas.png`;
+  - giro de câmera `fire3_turntable*.png` e `_anim.png`;
+  - `compare_iterations.png`;
+  - `perspective_b*.png`;
+  - voos `flight_*.png` e `_anim.png`;
+  - `fire3_lobes.json`.
+
+Ferramentas de estudo, em `.claude/skills/mye-art-production/scripts/`: `clip_frames.py` (corrigido; `--save-frames`) e `form_metrics.py` (novo).
+
+Os PNG animados abrem num navegador.

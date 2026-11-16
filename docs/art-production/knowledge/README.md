@@ -38,7 +38,12 @@ Até 2026-11-15 **nada** tem `[RBX]`. A única gravação da Fireball V1 foi fei
 ## Como as referências devem ser lidas (conferido)
 
 - **Folhas de frames da ArtLibrary**: 12 quadros espalhados por 3 a 7 s de clipe, ou seja, um quadro a cada 0,2 a 0,6 s. Células vizinhas **não** são desenhos consecutivos e muitas folhas atravessam cortes de câmera. Servem para vocabulário de formas, tons e encenação. Não provam ritmo, easing nem fluidez.
-- **Ritmo**: medir em quadros consecutivos com `clip_frames.py`. Os clipes são gravações de tela a 60 quadros por segundo de animação feita a 24: um desenho ocupa 2 a 3 quadros do clipe. O marcador automático de "mudou / não mudou" é enganado pela compressão; contar olhando.
+- **Ritmo**: medir em quadros consecutivos com `clip_frames.py`.
+  - Os clipes são gravações de tela a 60 quadros por segundo de animação feita a 24: um desenho ocupa 2 a 3 quadros do clipe.
+  - O marcador automático de "mudou / não mudou" é enganado pela compressão; contar olhando.
+  - Primeiro mapear os planos (`--start 0 --frames 24 --step 60`, um quadro por segundo), depois extrair o trecho em que o efeito cabe inteiro.
+- **Atenção**: até 2026-11-16 `clip_frames.py` mostrava só o **miolo** do vídeo, em resolução nativa (defeito corrigido). Estudos de clipe anteriores a essa data viam recortes centrais, não o quadro inteiro.
+- **Forma em números**: `form_metrics.py` mede solidez, simetria, mudança entre desenhos, manchas internas e alongamento, igualmente na referência e nos nossos desenhos. Explicação e valores da referência do fogo: `GENERATION_2.md`, seção 7.
 - **Livro**: 1 s = 24 quadros; "no 2" = 12 desenhos por segundo é o básico. Legenda completa em `references/YOSHIDA_INDEX.md` da skill (seção Y-TIME).
 - As cores dos desenhos do livro são esquemáticas (rosa = massa, amarelo = região interna). Elas ensinam **onde** os tons ficam, não que cores usar.
 
@@ -49,7 +54,8 @@ Até 2026-11-15 **nada** tem `[RBX]`. A única gravação da Fireball V1 foi fei
 | Achar referências (respeita as prioridades dos guias) | `python -I -X utf8 select_refs.py --style Fire --topic Fireball` |
 | Notas de ids conhecidos | `python -I -X utf8 select_refs.py --ids FS-11,FS-12` |
 | Abrir páginas do livro, uma imagem por página | `blender --background --python yoshida_pages.py -- --id Y-F04 --out <pasta temporária>` |
-| Quadros consecutivos de um clipe | `blender --background --python clip_frames.py -- --id FS-12 --start 5.7 --frames 24 --step 2 --crop 0.3,0.1,0.6,0.6 --out <pasta temporária>` |
+| Quadros consecutivos de um clipe | `blender --background --python clip_frames.py -- --id FS-12 --start 6.0 --frames 12 --step 4 --crop 0.2,0,0.62,0.62 --save-frames --out <pasta temporária>` |
+| Medir a forma (referência × nossos desenhos) | `blender --background --python form_metrics.py -- --set ref <pasta dos quadros> --key notblue --set nosso <folha.png> --grid 4 --out <pasta temporária>` |
 
 Saídas sempre numa pasta temporária da sessão (as ferramentas recusam gravar dentro do Git) e apagadas ao fim. Orçamento por rodada: guia do estilo + até 6 candidatos em texto + 2 a 4 folhas ou páginas abertas.
 
