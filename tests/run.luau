@@ -68,6 +68,7 @@ local T = {}
 -- The same datatypes the modules under test receive.
 T.Vector3 = roblox.Vector3
 T.CFrame = roblox.CFrame
+T.Enum = roblox.Enum
 -- Makes a file outside src/ available to env.runFile. Call at spec load time.
 T.preload = Env.preload
 

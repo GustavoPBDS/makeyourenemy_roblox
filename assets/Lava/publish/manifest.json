@@ -1,0 +1,52 @@
+{
+ "library": "Lava",
+ "version": "study-v1",
+ "source": "assets/Lava/generate.py (procedural, original); art: docs/art-production/lava/STUDY_V1.md",
+ "meshes": "none new: the 7 Earth meshes (assets/Earth/publish/EarthRocks.glb, ReplicatedStorage.Assets.Vfx.Earth)",
+ "layoutCheck": {
+  "against": "assets/Earth/publish/EarthRock.png",
+  "meanAlphaError": 0.00143
+ },
+ "textures": {
+  "LavaRock": {
+   "file": "LavaRock.png",
+   "size": [
+    1024,
+    1024
+   ],
+   "use": "TextureID of every Lava rock (the Earth meshes; same UVs as EarthRock)",
+   "mode": "straight alpha OVER the part Color: opaque dark crust plates, TRANSPARENT fissures (the Color shows: hot = yellow orange, cooled = dark red), red ring around fissures, contour on every edge"
+  },
+  "LavaPool": {
+   "file": "LavaPool.png",
+   "size": [
+    1024,
+    1024
+   ],
+   "use": "pools, the flow and residual lava (flat ParticleEmitter, VelocityPerpendicular, LightInfluence 0)",
+   "mode": "Grid4x4 OneShot over the lifetime (8 drawings on 2s): hot cells -> crust plates; colours baked, Color white"
+  },
+  "LavaSplash": {
+   "file": "LavaSplash.png",
+   "size": [
+    1024,
+    1024
+   ],
+   "use": "thick magma splashes and the eruption column (ParticleEmitter, LightInfluence 0)",
+   "mode": "Grid4x4 OneShot over the lifetime (8 drawings on 2s); colours baked, Color white"
+  },
+  "LavaCrack": {
+   "file": "LavaCrack.png",
+   "size": [
+    512,
+    512
+   ],
+   "use": "glowing ground crack (flat ParticleEmitter, LightInfluence 0)",
+   "mode": "colours baked, Color white"
+  }
+ },
+ "reused": {
+  "EarthDust": "ash (dark) and steam (pale warm), tinted",
+  "EarthChips": "embers, tinted orange, LightInfluence 0"
+ }
+}

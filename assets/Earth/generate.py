@@ -712,4 +712,5 @@ def main():
     print("EARTH OK", {name: round(float(max(b)), 3) for name, _, b in built}, "density", round(density, 1))
 
 
-main()
+if __name__ == "__main__":  # assets/Lava/generate.py imports the shapes and the atlas layout
+    main()
