@@ -11,7 +11,7 @@ no servidor e não dispara remote algum.
 | Peça | Onde | O que é |
 |---|---|---|
 | Registro de efeitos | `src/client/Vfx/init.luau` | `Vfx.register / get / list / entries / play / problems`. Único runtime de VFX do jogo |
-| Efeitos | `src/client/Vfx/Effects/<Nome>.luau` | Um módulo por efeito (contrato na seção 7). Hoje: `BossHit`, `PlayerHit`, `BossWindup`, `Projectile` (arquivo `EnergyBlastProjectile`), `BossAbility` (8 variantes, uma por habilidade de boss). O nome do arquivo não pode repetir o de um módulo do servidor (o scanner indexa por nome) |
+| Efeitos | `src/client/Vfx/Effects/<Nome>.luau` | Um módulo por efeito (contrato na seção 7). Hoje: `BossHit`, `PlayerHit`, `BossWindup`, `Projectile` (arquivo `EnergyBlastProjectile`), `BossAbility` (8 variantes, uma por habilidade de boss), `Fireball` (adaptador `FireballSkill`) e `LightningStudy` (estudo experimental, pasta `Effects/LightningStudy/`: o `init.luau` é o efeito, os filhos são módulos dele; não é skill, `docs/art-production/lightning/LAB_TEST.md`). O nome do arquivo não pode repetir o de um módulo do servidor (o scanner indexa por nome) |
 | Adaptador de looks | `src/client/Vfx/Effects/FireballSkill.luau` | Registra `Fireball` com uma variante por versão do look (`Fireball/v1`, `Fireball/v2`…) e reproduz a sequência do servidor pelos mesmos handlers de `SkillEffects` (`docs/VFX_LAB_INTEGRATION.md` 11.4) |
 | Versões dos looks | `src/shared/Config/VfxLooks.luau`, `src/client/Vfx/Looks/<id>/v<n>.luau`, `Vfx/LookVersions.luau` | Qual versão o jogo mostra (ativa / aprovada / experimental); o lab toca qualquer uma pelo nome |
 | Impostor | `src/client/Vfx/Impostor.luau` | Sprite multidirecional animado (peça do kit; contrato em `docs/VFX_LAB_INTEGRATION.md` 11.5) |
@@ -307,3 +307,184 @@ inventado aqui.
 - Tremor da luz da queima e o fim dela: fórmula do mock-up (`scene_c.py`), já que o contrato só diz "tremor lento".
 - Luzes e fragmentos seguem a regra de qualidade do kit: luzes a partir de Medium; Low também tira os fragmentos
   (`ITERATION_C.md`).
+
+## 12. Water experimental (kit e biblioteca V1, branch `content`)
+
+Kit reutilizável `src/client/Vfx/Water/` e dois demonstradores no registro: `WaterStream/A|B|C` (corrente
+ofensiva; B é a principal) e `WaterHeal/H1|H2` (cura; H2 é a principal). Não são skills e não definem dano, cura,
+alcance ou cooldown. O lab é o mesmo: não há versionamento nem `Config/VfxLooks` para eles. Contrato e biblioteca:
+`docs/art-production/water/V1_ASSET_CONTRACT.md`.
+
+**Sem substitutos.** Enquanto uma das 22 chaves `Water*`/`Heal*` estiver vazia em `Config/VfxAssets`, a camada que
+depende dela não é desenhada e o Output mostra `VFX_WATER_NOT_READY` (uma vez por etapa). Sem os ids publicados, nada
+é avaliado como arte.
+
+**Publicar e configurar:**
+1. Publicar as 22 imagens de `assets/Water/v1/publish/` pelo criador do jogo (Asset Manager → Bulk Import). As cópias
+   `publish/reference/*_reversed.png` só se uma fita aparecer invertida (seção 5 do contrato).
+2. Copiar os ids para `tools/vfx/ids/WaterV1.txt`.
+3. `python -I -X utf8 tools/vfx/check_assets.py --set-file tools/vfx/ids/WaterV1.txt`
+4. `.tools\lune\lune.exe run tools/dev/check`, reiniciar o `rojo serve` da worktree `content` e, no Studio, colar
+   `tools/vfx/ReportVfxAssets.lua`.
+
+**Testar os dois demonstradores** (Play, Command Bar na visão Client, colar `tools/vfxlab/MYEVfxLab.lua`;
+`L = _G.MYEVfxLab`):
+
+| Para | Comando |
+|---|---|
+| Corrente principal contra o alvo | `L.play("WaterStream/B")` (A e C: `"WaterStream/A"`, `"WaterStream/C"`) |
+| Parede (escorridos → poça) | `L.set({ scenario = "Closed", targetMode = "None", distance = 40 })` e `L.play("WaterStream/B")` |
+| Chão | `L.set({ targetMode = "None", pitch = 20 })` |
+| Cura principal / discreta | `L.play("WaterHeal/H2")` / `L.play("WaterHeal/H1")` (em volta do seu personagem) |
+| Ajuste ao vivo (só este cliente, nada salvo) | `W = require(game.Players.LocalPlayer.PlayerScripts.Client.Vfx.Water)`; `W.tune("B", { width = 2.8, impact = { sheets = 8 } })`; `W.reset()` |
+| Qualidade | `W.forceTier("Low")` / `"Medium"` / `"High"`; `W.forceTier(nil)` volta ao nível gráfico do jogador |
+| Dia e noite | `L.set({ lighting = "Night" })` / `"Day"`; fundos `background = "Dark"` / `"Light"` |
+| Câmeras | `L.set({ camera = "Gameplay" \| "Side" \| "Front" \| "Top" })` |
+| Estresse e limpeza | `L.preset(10)`, `L.loop("WaterStream/B")` por 30 s, `L.stop()`, `L.report()`; depois `preset(20)` e `WaterHeal/H2` |
+| Sair | `L.stopLab()` |
+
+**Validação no Roblox** (anotar OK, ajuste ou falha em cada item):
+
+| # | Item | Como ver | Esperado |
+|---|---|---|---|
+| W1 | Orientação da textura nas `Trail`s | `camera = "Side"`, `WaterStream/B` | cabeça grossa na frente, cauda afinando atrás; senão, cópias `_reversed` |
+| W2 | Troca dos desenhos a 12/s | `timeScale` não vale aqui: gravar a tela e avançar quadro a quadro | o corpo muda de desenho ~12×/s sem piscar nem pular de lugar |
+| W3 | Estiramento em distâncias diferentes | `distance` 10, 20, 40 | o corpo mantém a proporção (comprimento = velocidade × `lag`), sem riscos esticados demais |
+| W4 | Cabeça do projétil | `Side`, `Front`, `Gameplay` | meio arco por cima, nunca anel ou boca de tubo |
+| W5 | Continuidade e costuras entre `Beam`s | parede, `camera = "Front"` | lâminas sem emenda visível com o corpo; meio arco sem corte |
+| W6 | Ordem das superfícies translúcidas | `Side` e `Gameplay`; isolar com `tune` (`film = { transparency = 1 }`) | corpo, película, lâminas e partículas sem piscar de ordem |
+| W7 | Paredes, chão e personagens | parede, chão, alvo | lâminas ao longo da face e no sentido do fluxo; escorridos até o chão; poça deitada no chão; no alvo, nada atravessa o corpo |
+| W8 | Leitura na câmera de jogo | `Gameplay`, `distance` 20–30 | a corrente se lê como água, não como luz ou gelo |
+| W9 | Dia e noite | `lighting` Day / Night, fundos Dark e Light | contraste à noite sem neon (sem halo aditivo) |
+| W10 | Qualidade Low, Medium, High | `W.forceTier(...)` | Low sem película, espuma e luz; Medium e High completos |
+| W11 | Vários efeitos simultâneos | `preset(10)` e `preset(20)` + `loop`, `report()` | FPS e instâncias estáveis; nada acumula |
+| W12 | Limpeza | `stop()` no meio do voo, no impacto e na poça; `stopLab()` | nada sobra em `Workspace.VfxLab` nem no personagem |
+| W13 | Cura H2 | `Side` e `Gameplay` | correntes chegam pelo chão e envolvem sem atravessar o corpo; pontas em gancho; reflexo suave no fim |
+| W14 | Jatos refletidos | parede de lado | jatos inclinados ao longo do fluxo refletido; se girados 90°: `tune("B", { impact = { jetRotation = 90 } })` |
+
+O harness (`tests/specs/WaterVfx.spec.luau`) prova ordem das etapas, presets, qualidade, `tune`, regra da noite,
+ausência de substitutos e limpeza total. **Não prova** aparência, orientação, ordem de desenho, física nem desempenho
+real: isso é a tabela acima.
+
+## 13. Validação integrada: Lightning + Water (+ Fireball) no mesmo lab (worktree `MakeYourEnemy-Integration`)
+
+Branch `integration` = `main` + `gameplay` (estudo `LightningStudy`) + `content` (kit Water). Um só lab, o de sempre;
+`tools/vfxlab/MYEVfxSuite.lua` só o comanda por tempo (estresse e limpeza sem cronômetro na mão). Nada aqui é skill.
+
+**Chaves no lab:** `Fireball/v1`, `Fireball/v2`; `LightningStudy` (padrão B), `/A`, `/B`, `/C`, `/B-on1`, `/B-on3`
+(exposição), `/C-amber`, `/C-violet` (cor), `/B-low`, `/C-low`; `WaterStream/A|B|C`; `WaterHeal/H1|H2`.
+
+### 13.1 Publicar e cadastrar (30 imagens)
+1. Publicar **exatamente** os 30 arquivos de `assets/Publish/LightningWaterV1/` (nome do arquivo = chave do
+   `Config/VfxAssets.Textures`; 8 `LightningStudy*`, 16 `Water*`, 6 `Heal*`).
+2. Colar os ids em `tools/vfx/ids/LightningWaterV1.txt`.
+3. Na pasta `MakeYourEnemy-Integration`:
+   `python -I -X utf8 tools/vfx/check_assets.py --set-file tools/vfx/ids/LightningWaterV1.txt`
+   (grava só essas 30 chaves; a Fireball não é listada e não muda; id malformado = nada é gravado).
+4. `python -I -X utf8 tools/vfx/check_assets.py`: as 30 chaves `published`, nenhum aviso de id duplicado.
+5. `.tools\lune\lune.exe run tools/dev/check`.
+6. Studio: só esta sessão no `rojo serve`, **a partir de `MakeYourEnemy-Integration`** (parar o das outras pastas).
+   Colar `tools/vfx/ReportVfxAssets.lua` (Edit ou Play): os 30 ids carregam.
+
+### 13.2 Abrir
+Play, visão **Client**, Command Bar: colar `tools/vfxlab/MYEVfxLab.lua`, depois `tools/vfxlab/MYEVfxSuite.lua`. Atalhos:
+```lua
+L = _G.MYEVfxLab; Su = _G.MYEVfxSuite
+W = require(game.Players.LocalPlayer.PlayerScripts.Client.Vfx.Water)
+LS = require(game.Players.LocalPlayer.PlayerScripts.Client.Vfx.Effects.LightningStudy)
+Su.readiness()   -- deve dizer "every texture has an id" para LightningStudy, WaterStream e WaterHeal
+```
+
+### 13.3 Fase 1: avaliação artística (manual)
+| # | O quê | Comandos | Checklists |
+|---|---|---|---|
+| A1 | Visão geral | `Su.tour("All", 3)`; por grupo: `Su.tour("Lightning")`, `"Water"`, `"Heal"`, `"Fireball"` | — |
+| A2 | Orientação das texturas | `L.set({ camera = "Side", distance = 12 })`; `L.play("LightningStudy/B")`, `L.play("WaterStream/B")`, `L.play("WaterHeal/H2")` | W1, W4; LAB_TEST "Deformação" |
+| A3 | Costuras entre `Beam`s | Lightning: `L.set({ only = { Channel = true }, timeScale = 0.25 })`, `L.loop("LightningStudy/C")`, `L.stop()`, `L.set({ only = false, timeScale = 1 })`. Water (sem `timeScale`): `L.set({ scenario = "Closed", targetMode = "None", distance = 40, camera = "Front" })`, `L.play("WaterStream/B")` | W5, W6; LAB_TEST "Juntas" |
+| A4 | Ângulos | `angle` −60 / 0 / 60; `pitch = 20` (chão); `camera` Front / Side / Top / Gameplay | W7; LAB_TEST "Distâncias e ângulos" |
+| A5 | Distâncias | `distance` 8 / 20 / 40 / 80 | W3 |
+| A6 | Iluminação | `lighting` Day / Night × `background` Neutral / Light / Dark | W9; LAB_TEST "Legibilidade" |
+| A7 | Qualidade | `LS.configure({ quality = "Low" })` + `W.forceTier("Low")`; depois `"Medium"`, `"High"`; voltar: `LS.configure({ quality = "Auto" })`, `W.forceTier(nil)`. Fireball segue o nível gráfico do aparelho (Esc → Graphics) | W10 |
+| A8 | Exposição e cor da Lightning | `L.play("LightningStudy/B-on1")`, `/B-on3`, `/C-amber`, `/C-violet`; mesmo desenho: `LS.configure({ seed = 7 })` (`seed = 0` volta ao sorteio) | LAB_TEST |
+| A9 | Ajuste fino da Water | `W.tune("B", { width = 2.8, impact = { sheets = 8 } })`, `W.reset()` | — |
+| A10 | Cura | `L.play("WaterHeal/H2")`, `"WaterHeal/H1"`; `camera` Side e Gameplay | W13 |
+| A11 | Lado a lado / gravação | `L.compare("Fireball/v2", "LightningStudy/C", "simultaneous")`; `L.capture("WaterStream/B")` | — |
+
+Voltar ao palco padrão: `L.set({ scenario = "Open", targetMode = "Static", distance = 20, angle = 0, pitch = 0, camera = "Gameplay" })`.
+Se `LS.configure` / `W.tune` não mudarem nada (Command Bar sem o mesmo módulo do lab), usar as variantes
+(`LightningStudy/B-low`, `/C-low` etc.) e anotar.
+
+### 13.4 Fase 2: desempenho e limpeza (automática)
+Cada comando roda sozinho, imprime uma linha `[VFXSUITE]` por etapa (frames avg/p95/p99/max, FPS mínimo, pico de
+instâncias com `Beam`s/`Trail`s/emissores, sobras, tempo de limpeza, memória, avisos novos) e no fim o relatório
+completo do lab. Não mexer na câmera durante a medição. `Su.stop()` interrompe.
+
+| Comando | Duração aprox. | O que mede |
+|---|---|---|
+| `Su.run("stress")` | ~2,5 min | Fireball v2 ×10 (referência); Lightning C ×5 e ×20 em High (~2640 `Beam`s) e ×20 Low; Water B ×10/×20, C ×10, B ×20 Low; Heal H2 ×10/×20 |
+| `Su.run("mixed")` | ~1 min | Fireball v2 + Lightning C + Water B + Heal H2 juntos, ×3 e ×8 cada (High, Medium, Low) |
+| `Su.run("cleanup")` | ~1,2 min | 10 interrupções (`stop()`) em fases diferentes de cada efeito e de todos juntos: `leftover 0`, `attached left 0` |
+| `Su.run("heavy")` | ~40 s | **por último**: Lightning C ×50 High (~6600 `Beam`s), Water B ×50, mistura ×15 |
+| `Su.run("all")` | ~5 min | os quatro em sequência |
+
+**Lightning C:** até ~132 `Beam`s por descarga em High. Comparar as linhas "C x20 High" × "C x20 Low" (pico de beams,
+p95, FPS mínimo) e a linha `LIGHTNING_STUDY_COST` do Output (`Beam`s criadas por lote). Linha com `NEVER EMPTY`,
+`DID NOT SETTLE`, `leftover` > 0 ou aviso `EFFECT_LEFTOVER`/`EFFECT_NOT_FINISHED`/`PERF_DEGRADATION` = anotar como falha.
+Por fim, à mão: `F8` no meio de um `loop` e `L.stopLab()` (a pasta `Workspace.VfxLab` some, o personagem fica limpo).
+Copiar do Output as linhas `[VFXSUITE]` e o bloco do relatório do lab para o registro.
+
+### 13.5 Texturas ausentes (as duas não usam substituto, mas diferem)
+| | Lightning (`LightningStudy`) | Water (`WaterStream`/`WaterHeal`) |
+|---|---|---|
+| O que desenha | `Beam`s como silhuetas chapadas (geometria, juntas, tempo, custo); carga, impacto, brilho e faíscas não | nada da camada sem id (só os suportes invisíveis) |
+| Log | `VFX_LOOK_NOT_READY`, uma vez por sessão | `VFX_WATER_NOT_READY`, uma vez por etapa |
+| Relatório do lab | só a nota "plain beam/trail" (o aviso `LOOK_NOT_READY` do lab é só de looks versionados) | nada (pelo mesmo motivo) |
+| Onde confirmar | `Su.readiness()`, `check_assets.py`, Output | idem |
+
+As duas declaram os ids publicados em `assets` (o lab os pré-carrega antes da medição). O texto do `check_assets.py`
+para as chaves `LightningStudy*` vazias diz "layer is skipped", mas as `Beam`s aparecem chapadas (nota acima).
+Nenhum dos dois foi mudado no comportamento artístico.
+
+### 13.6 Primeira rodada no Studio (2026-11-17) e reteste
+Registro completo: `docs/art-production/water/V1_STUDIO_RECORD.md`.
+- Os 5 ids com `ASSET_LOAD_FAILED` estão certos: são do tipo Image, pertencem ao dono e têm moderação Completed.
+  A falha parece temporária, logo depois do envio. Nenhum id foi trocado.
+- A frente oca da corrente agora tem a camada `front` (`WaterDropRound` voltada para a câmera, presa à cabeça). Para
+  comparar: `W.tune("B", { head = { size = 0 } })` desliga; `W.reset("B")` volta.
+- Relatório: uma linha por asset que falhou, com a chave; `load failed (this run)` em cada rodada; `LOAD FAILED
+  <chaves>` em cada linha do roteiro; `Su.readiness()` carrega cada id e lista o que falhar.
+
+### 13.7 Rodada única: Water corrigida + otimização da Lightning (gameplay `5df2bad`)
+Ordem: carregamento → arte (Water e raio) → desempenho. O diagnóstico e as contagens da otimização estão em
+`docs/art-production/lightning/PERFORMANCE.md`.
+- `Su.run("lightning")`, cerca de 1 min, compara opções da Lightning com a mesma carga do "C x20 High" do `stress`:
+
+| Etapa | Opções |
+|---|---|
+| C x20 High | todas as otimizações |
+| C x20 High | `lod=false` |
+| C x20 High | `lod=false`, `sharedReserve=false` |
+| C x50 High | todas as otimizações |
+
+- Cada etapa começa com as duas opções ligadas, e o roteiro as religa no fim. `LS.reset()` faz o mesmo à mão.
+- Os cenários anteriores (`stress`, `mixed`, `heavy`, `cleanup`) continuam iguais para comparação. `Su.run("all")`
+  inclui `lightning`.
+- Toda linha `[VFXSUITE]` com Lightning ganha `|| LIGHTNING_STUDY_COST`, somando os lotes daquela etapa:
+  - **Lua (medido pelo estudo)**: o tempo do driver de Heartbeat da Lightning, por heartbeat, p95 e máx. Não inclui
+    outros scripts;
+  - **frame (medido pelo lab)**: o tempo total entre heartbeats, p95;
+  - **rest** = frame p95 − Lua p95: tudo o que o Lua não mede (renderização, física, outros scripts, motor). É só
+    indicação, **não é tempo de GPU nem de renderização**, porque os dois percentis vêm de amostras diferentes;
+  - contagens: Beams alocadas e ativas, por descarga, attachments, instâncias, simultâneas, criadas e reaproveitadas
+    (pico da reserva), adiadas e o detalhe (3/2/1/0).
+
+### 13.8 Frente da Water: três modos para comparar (2026-11-17, segunda rodada)
+- `Su.tour("WaterHeads", 3)` toca A, B e C com a frente `off`, `reduced` e `mid`, nessa ordem.
+- Chaves soltas: `WaterStream/B-head-off`, `WaterStream/B-head-reduced` e `WaterStream/B-head-mid`. O mesmo vale
+  para A e C. `WaterStream/B` = `mid`, aprovado pelo dono e padrão desde o encerramento da etapa.
+- O lab chama `Vfx.preload()` ao abrir (pré-carga com tentativas, `Vfx/Preload`).
+- Ajuste ao vivo:
+  - `W.tune("B", { head = { mode = "intermediate" } })` muda o modo;
+  - `W.tune("B", { head = { nose = { width1 = 0.4 } } })` muda um número do nariz;
+  - `W.reset("B")` volta ao padrão.
+- Registro: `docs/art-production/water/V1_STUDIO_RECORD.md` seção 7.

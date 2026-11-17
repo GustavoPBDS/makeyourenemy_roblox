@@ -1,0 +1,51 @@
+# Lightning study + Water library V1 (experimental, VFX Lab only; not skills): the 30 images to publish
+# and their Config/VfxAssets.Textures keys. Images: assets/Publish/LightningWaterV1/<Key>.png (file name = key).
+# 1. Publish the 30 images with the game's creator (Asset Manager -> Bulk Import).
+# 2. Paste each number after "=" (123456789 or rbxassetid://123456789). An empty line is skipped.
+# 3. Run (worktree MakeYourEnemy-Integration):
+#      python -I -X utf8 tools/vfx/check_assets.py --set-file tools/vfx/ids/LightningWaterV1.txt
+#    It writes ONLY these 30 keys (Fireball ids are not listed here and are never touched). A malformed
+#    or unknown entry stops it before anything is written.
+# 4. Then: python -I -X utf8 tools/vfx/check_assets.py   (the 30 keys say "published", no duplicate warning)
+#    and:  .tools\lune\lune.exe run tools/dev/check
+# Never put an id here that was not published by the owner of the game.
+
+# Lightning study (8)
+LightningStudyBand=137227589117599
+LightningStudyCore=117756274333713
+LightningStudyCrackle=93221227516410
+LightningStudyCrackleCore=89966693881705
+LightningStudyShards=140418333950998
+LightningStudyShardsCore=103810054099665
+LightningStudySpark=137937747782739
+LightningStudyGlow=119118805772846
+
+# Water: current (7)
+WaterFlow1=76692673825667
+WaterFlow2=84356646776912
+WaterFlow3=94148845646344
+WaterFlow4=127864825816370
+WaterFilm=113841773454962
+WaterCurl=100717420371116
+WaterCrest=103899703537930
+
+# Water: impact (5)
+WaterSheet1=134260305914991
+WaterSheet2=117155956888238
+WaterSheet3=98974745113566
+WaterJets=121167529003039
+WaterPuddle=113177408030374
+
+# Water: drops and foam (4; WaterDropRound is also the healing bead)
+WaterDropMoving=85429288763908
+WaterDropRound=92033329823317
+WaterPiece=94061456775222
+WaterFoam=109723258485401
+
+# Healing (6)
+HealFlow1=128520197681917
+HealFlow2=86998721838359
+HealFlow3=94000201032073
+HealFlow4=126279091005052
+HealPuddle=86859757911606
+HealGlint=96500469152178

@@ -87,6 +87,22 @@ Detalhe em `methods/IMPOSTOR.md`:
 
 Vale para qualquer projétil ou massa que se move, de qualquer elemento.
 
+## 4b. Lightning (estudo, 2026-11-16; detalhes em `lightning/STUDY.md` §7)
+- **Só do raio**:
+  - aparece inteiro, não cresce;
+  - 3 desenhos diferentes e o último segurado com fade `[LIVRO p.187–188]`;
+  - serrilhado em duas escalas;
+  - ramos só nas quebras e sem cruzar `[LIVRO p.186]`;
+  - intermitência por pulsos de luz `[CLIPE LT-06]`.
+- **Reutilizável**:
+  - geometria procedural em `Beam`s encadeadas: correntes, cortes, raízes, fios. Nenhum impostor é necessário;
+  - família de desenhos: percurso fixo por evento, detalhes por desenho;
+  - desvio lateral limitado e ponta fina perto da câmera dominante;
+  - arcos em superfície com `Beam` curva e textura de contas;
+  - luz em pulsos no lugar do flash de tela.
+
+  `[RENDER]`
+
 ## 5. Dependentes de validação no Roblox (o VFX Lab decide)
 - Se o fogo **se lê na escala do jogo** na câmera de quem lança: o sprite visto de trás é compacto, e a direção depende dos `Trail`s e dos fragmentos.
 - **Brilho**: `LightInfluence`, `Brightness`, `LightEmission` e as cores chapadas sob o `Lighting` de dia e de noite. O mock-up não tem bloom nem tonemapping.

@@ -137,6 +137,41 @@ return function(T)
 		lab.set({ count = 1 })
 	end)
 
+	T.test("load failures: one line per asset with its Config/VfxAssets key, per run, also from the engine's own Output line", function()
+		local env, lab = start()
+		local textures = env.shared("Config.VfxAssets").Textures
+		textures.LabProbeA = "rbxassetid://9101"
+		textures.LabProbeB = "rbxassetid://9102"
+		env.world.config.failAssets = { ["rbxassetid://9101"] = true, ["rbxassetid://9102"] = true }
+		local Vfx = env.client("Vfx")
+		Vfx.register({
+			id = "TwoAssets",
+			name = "two failing assets",
+			duration = 0.3,
+			assets = { "rbxassetid://9101", "rbxassetid://9102", "rbxassetid://9101" },
+			play = function(ctx)
+				for _ = 1, 3 do -- the same texture on three emitters is still one asset
+					local emitter = env.world.Instance.new("ParticleEmitter", ctx.parent)
+					emitter.Texture = "rbxassetid://9101"
+				end
+				return nil, 0.3
+			end,
+		})
+		lab.play("TwoAssets")
+		env.tick(0.1)
+		env.find("LogService").MessageOut:Fire("ContentId: rbxassetid://9103 failed due to: No asset content representation found while do_not_fallback_to_baseline is set to true.", env.globals.Enum.MessageType.MessageError)
+		env.tick(2.5)
+		lab.play("TwoAssets")
+		env.tick(2.5)
+		local text = reportText(env, lab)
+		has(text, "ASSET_LOAD_FAILED x5, 3 distinct:")
+		has(text, "LabProbeA rbxassetid://9101 did not load (PreloadAsync Failure, TwoAssets) | x2 | effects: TwoAssets")
+		has(text, "LabProbeB rbxassetid://9102 did not load (PreloadAsync Failure, TwoAssets) | x2")
+		has(text, "rbxassetid://9103 did not load (engine: No asset content representation found")
+		has(text, "load failed (this run): LabProbeA rbxassetid://9101 x1, LabProbeB rbxassetid://9102 x1, rbxassetid://9103 x1")
+		T.eq(lab._state.history[2].loadFailed["rbxassetid://9103"], nil, "the engine line belongs to the run it happened in")
+	end)
+
 	T.test("loop casts every interval until stop; the run closes after the loop ends", function()
 		local env, lab = start()
 		lab.set({ selected = "BossHit", interval = 0.5 })
@@ -179,7 +214,8 @@ return function(T)
 		has(text, "EFFECT_LEFTOVER x1: Leaky: 4 instance(s) still in the effects folder")
 		has(text, "DEFAULT_PARTICLE_TEXTURE x1")
 		has(text, "ASSET_MISSING x1: Leaky -> LeakMesh (MeshPart).MeshId is empty")
-		has(text, "ASSET_LOAD_FAILED x1: Leaky could not load rbxassetid://777")
+		has(text, "ASSET_LOAD_FAILED x1, 1 distinct:")
+		has(text, "rbxassetid://777 did not load (PreloadAsync Failure, Leaky) | x1 | effects: Leaky")
 		has(text, "peak instances 4 (emitters 1, beams 1, trails 0, meshes 1)")
 		has(text, "cleanup never empty")
 		T.eq(lab._state.warnings.EFFECT_NOT_FINISHED, nil, "a handle with a duration counts as done")

@@ -61,7 +61,6 @@
 --   color, transparency, brightness, lightInfluence (0), alwaysOnTop (false),
 --   maxDistance (GameConfig.Vfx.MaxDistance)
 --   low            a whole spec used instead at the Low quality tier (fewer rows, smaller atlas)
-local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -69,6 +68,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Rules = require(Shared:WaitForChild("Config"):WaitForChild("GameConfig")).Vfx
 local Log = require(Shared:WaitForChild("Log"))
 local Library = require(script.Parent.Library)
+local Preload = require(script.Parent.Preload)
 local Quality = require(script.Parent.Quality)
 
 local MODULE = "VfxImpostor"
@@ -84,7 +84,6 @@ local Impostor = {}
 local active: { [any]: boolean } = {}
 local activeCount = 0
 local loop: RBXScriptConnection? = nil
-local preloaded: { [string]: boolean } = {}
 local reported: { [string]: boolean } = {}
 local stats = { created = 0, destroyed = 0, missing = 0, switches = 0, drawings = 0, frames = 0, updateSeconds = 0, peak = 0 }
 local sheetDrawings: { [string]: number } = {} -- drawings per sheet key (counters only: nothing reads them to draw)
@@ -520,23 +519,7 @@ function Controller:destroy()
 end
 
 local function preload(ids: { string })
-	local list = {}
-	for _, id in ids do
-		if not preloaded[id] then
-			preloaded[id] = true
-			table.insert(list, id)
-		end
-	end
-	if #list > 0 then
-		task.spawn(function()
-			local ok, problem = pcall(function()
-				ContentProvider:PreloadAsync(list)
-			end)
-			if not ok then
-				Log.debug("VFX_IMPOSTOR_PRELOAD_FAILED", MODULE, { error = tostring(problem) })
-			end
-		end)
-	end
+	Preload.ids(ids, "Impostor")
 end
 
 function Impostor.attach(holder: BasePart | Attachment, spec: any, scope: any?): (any?, { string }?)

@@ -1,0 +1,356 @@
+{
+ "library": "Water",
+ "version": "v1",
+ "source": "iteration 2b (docs/art-production/water/ITERATION_2.md)",
+ "colours": "in the file (straight alpha): tint with Color = white for water; healing reuses the drops with a turquoise Color",
+ "fps": {
+  "strips": 12,
+  "sheets": "see each preset (src/client/Vfx/Water/WaterPresets.luau)"
+ },
+ "textures": {
+  "WaterFlow1": {
+   "file": "WaterFlow1.png",
+   "size": [
+    1024,
+    192
+   ],
+   "use": "body of a current (Trail on the moving head)",
+   "mode": "Trail/Beam, TextureMode Stretch: U 0 = head (left of the image), U 1 = tail; V across the width",
+   "swap": "WaterFlow1..4 in turn, 12 per second (one cycle = 1/3 s)",
+   "sharedBy": [
+    "A",
+    "B",
+    "C"
+   ],
+   "reversible": true
+  },
+  "WaterFlow2": {
+   "file": "WaterFlow2.png",
+   "size": [
+    1024,
+    192
+   ],
+   "use": "body of a current (Trail on the moving head)",
+   "mode": "Trail/Beam, TextureMode Stretch: U 0 = head (left of the image), U 1 = tail; V across the width",
+   "swap": "WaterFlow1..4 in turn, 12 per second (one cycle = 1/3 s)",
+   "sharedBy": [
+    "A",
+    "B",
+    "C"
+   ],
+   "reversible": true
+  },
+  "WaterFlow3": {
+   "file": "WaterFlow3.png",
+   "size": [
+    1024,
+    192
+   ],
+   "use": "body of a current (Trail on the moving head)",
+   "mode": "Trail/Beam, TextureMode Stretch: U 0 = head (left of the image), U 1 = tail; V across the width",
+   "swap": "WaterFlow1..4 in turn, 12 per second (one cycle = 1/3 s)",
+   "sharedBy": [
+    "A",
+    "B",
+    "C"
+   ],
+   "reversible": true
+  },
+  "WaterFlow4": {
+   "file": "WaterFlow4.png",
+   "size": [
+    1024,
+    192
+   ],
+   "use": "body of a current (Trail on the moving head)",
+   "mode": "Trail/Beam, TextureMode Stretch: U 0 = head (left of the image), U 1 = tail; V across the width",
+   "swap": "WaterFlow1..4 in turn, 12 per second (one cycle = 1/3 s)",
+   "sharedBy": [
+    "A",
+    "B",
+    "C"
+   ],
+   "reversible": true
+  },
+  "WaterFilm": {
+   "file": "WaterFilm.png",
+   "size": [
+    1024,
+    128
+   ],
+   "use": "thin film wound around the body (second Trail on an orbiting attachment)",
+   "mode": "Trail/Beam, TextureMode Stretch: U 0 = head (left of the image), U 1 = tail; V across the width",
+   "sharedBy": [
+    "A",
+    "B",
+    "C"
+   ],
+   "reversible": true
+  },
+  "WaterCurl": {
+   "file": "WaterCurl.png",
+   "size": [
+    512,
+    128
+   ],
+   "use": "crest at the head and the water winding up in the hand (curved Beam)",
+   "mode": "Beam/Trail, TextureMode Wrap: tiles along its length",
+   "sharedBy": [
+    "A",
+    "B",
+    "C"
+   ]
+  },
+  "WaterCrest": {
+   "file": "WaterCrest.png",
+   "size": [
+    1024,
+    224
+   ],
+   "use": "wave crest standing on a wide current (Beam, not facing the camera)",
+   "mode": "Trail/Beam, TextureMode Stretch: U 0 = head (left of the image), U 1 = tail; V across the width; V 0 = top of the crest, V 1 = where it meets the current",
+   "sharedBy": [
+    "C"
+   ]
+  },
+  "WaterSheet1": {
+   "file": "WaterSheet1.png",
+   "size": [
+    512,
+    160
+   ],
+   "use": "sheet thrown along the hit surface: 1 intact, 2 opening slits, 3 torn (Beam, texture swapped by age)",
+   "mode": "Beam, TextureMode Stretch: U 0 = root at the contact, U 1 = torn tip",
+   "sharedBy": [
+    "A",
+    "B",
+    "C"
+   ]
+  },
+  "WaterSheet2": {
+   "file": "WaterSheet2.png",
+   "size": [
+    512,
+    160
+   ],
+   "use": "sheet thrown along the hit surface: 1 intact, 2 opening slits, 3 torn (Beam, texture swapped by age)",
+   "mode": "Beam, TextureMode Stretch: U 0 = root at the contact, U 1 = torn tip",
+   "sharedBy": [
+    "A",
+    "B",
+    "C"
+   ]
+  },
+  "WaterSheet3": {
+   "file": "WaterSheet3.png",
+   "size": [
+    512,
+    160
+   ],
+   "use": "sheet thrown along the hit surface: 1 intact, 2 opening slits, 3 torn (Beam, texture swapped by age)",
+   "mode": "Beam, TextureMode Stretch: U 0 = root at the contact, U 1 = torn tip",
+   "sharedBy": [
+    "A",
+    "B",
+    "C"
+   ]
+  },
+  "WaterJets": {
+   "file": "WaterJets.png",
+   "size": [
+    1024,
+    1024
+   ],
+   "use": "jets thrown out of a contact and up from the floor",
+   "mode": "ParticleEmitter flipbook Grid4x4, OneShot: cells left to right, top to bottom",
+   "grid": [
+    4,
+    4
+   ],
+   "cell": 256,
+   "frames": 16,
+   "anchor": [
+    0.5,
+    0.877
+   ],
+   "pivot": "base line of the jets at 87.7 % of the cell height: offset the particle so the base sits on the contact",
+   "up": "the jets rise toward the top of the cell",
+   "sharedBy": [
+    "A",
+    "B",
+    "C"
+   ]
+  },
+  "WaterPuddle": {
+   "file": "WaterPuddle.png",
+   "size": [
+    1024,
+    1024
+   ],
+   "use": "puddle seen from above: spreads, retracts, splits into islands; broken ripples",
+   "mode": "ParticleEmitter flipbook Grid4x4, OneShot: cells left to right, top to bottom; the particle lies flat on the floor",
+   "grid": [
+    4,
+    4
+   ],
+   "cell": 256,
+   "frames": 16,
+   "sharedBy": [
+    "A",
+    "B",
+    "C"
+   ]
+  },
+  "WaterDropMoving": {
+   "file": "WaterDropMoving.png",
+   "size": [
+    128,
+    128
+   ],
+   "use": "fast drop, head at +x (ParticleEmitter Orientation VelocityParallel)",
+   "mode": "ParticleEmitter, single image",
+   "sharedBy": [
+    "A",
+    "B",
+    "C",
+    "H1",
+    "H2"
+   ]
+  },
+  "WaterDropRound": {
+   "file": "WaterDropRound.png",
+   "size": [
+    128,
+    128
+   ],
+   "use": "slow or falling drop, rounded but uneven (healing tints it turquoise with Color)",
+   "mode": "ParticleEmitter, single image",
+   "sharedBy": [
+    "A",
+    "B",
+    "C",
+    "H1",
+    "H2"
+   ]
+  },
+  "WaterPiece": {
+   "file": "WaterPiece.png",
+   "size": [
+    128,
+    128
+   ],
+   "use": "torn piece of film",
+   "mode": "ParticleEmitter, single image",
+   "sharedBy": [
+    "A",
+    "B",
+    "C"
+   ]
+  },
+  "WaterFoam": {
+   "file": "WaterFoam.png",
+   "size": [
+    256,
+    256
+   ],
+   "use": "irregular foam mass at the head of a current",
+   "mode": "ParticleEmitter, single image",
+   "sharedBy": [
+    "A",
+    "B",
+    "C"
+   ]
+  },
+  "HealFlow1": {
+   "file": "HealFlow1.png",
+   "size": [
+    1024,
+    128
+   ],
+   "use": "healing current (Trail on a head that wraps the body)",
+   "mode": "Trail/Beam, TextureMode Stretch: U 0 = head (left of the image), U 1 = tail; V across the width",
+   "swap": "HealFlow1..4 in turn, 12 per second",
+   "sharedBy": [
+    "H1",
+    "H2"
+   ],
+   "reversible": true
+  },
+  "HealFlow2": {
+   "file": "HealFlow2.png",
+   "size": [
+    1024,
+    128
+   ],
+   "use": "healing current (Trail on a head that wraps the body)",
+   "mode": "Trail/Beam, TextureMode Stretch: U 0 = head (left of the image), U 1 = tail; V across the width",
+   "swap": "HealFlow1..4 in turn, 12 per second",
+   "sharedBy": [
+    "H1",
+    "H2"
+   ],
+   "reversible": true
+  },
+  "HealFlow3": {
+   "file": "HealFlow3.png",
+   "size": [
+    1024,
+    128
+   ],
+   "use": "healing current (Trail on a head that wraps the body)",
+   "mode": "Trail/Beam, TextureMode Stretch: U 0 = head (left of the image), U 1 = tail; V across the width",
+   "swap": "HealFlow1..4 in turn, 12 per second",
+   "sharedBy": [
+    "H1",
+    "H2"
+   ],
+   "reversible": true
+  },
+  "HealFlow4": {
+   "file": "HealFlow4.png",
+   "size": [
+    1024,
+    128
+   ],
+   "use": "healing current (Trail on a head that wraps the body)",
+   "mode": "Trail/Beam, TextureMode Stretch: U 0 = head (left of the image), U 1 = tail; V across the width",
+   "swap": "HealFlow1..4 in turn, 12 per second",
+   "sharedBy": [
+    "H1",
+    "H2"
+   ],
+   "reversible": true
+  },
+  "HealPuddle": {
+   "file": "HealPuddle.png",
+   "size": [
+    1024,
+    1024
+   ],
+   "use": "water gathering at the feet (spreads, retracts, splits)",
+   "mode": "ParticleEmitter flipbook Grid4x4, OneShot: cells left to right, top to bottom; the particle lies flat on the floor",
+   "grid": [
+    4,
+    4
+   ],
+   "cell": 256,
+   "frames": 16,
+   "sharedBy": [
+    "H1",
+    "H2"
+   ]
+  },
+  "HealGlint": {
+   "file": "HealGlint.png",
+   "size": [
+    256,
+    64
+   ],
+   "use": "closing reflection that runs over the water and the character (short Trail)",
+   "mode": "Trail/Beam, TextureMode Stretch: U 0 = head (left of the image), U 1 = tail; V across the width",
+   "sharedBy": [
+    "H2"
+   ]
+  }
+ }
+}

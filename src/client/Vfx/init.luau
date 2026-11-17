@@ -298,6 +298,19 @@ function Vfx.play(key: string, context: { [string]: any }?): Handle
 	return handle :: any
 end
 
+-- Fetches the registry `assets` of one effect, or of every registered one (nil), before they are drawn,
+-- with limited retries (Vfx/Preload). The VFX Lab calls it at start; returns how many ids were queued.
+function Vfx.preload(id: string?): number
+	local Preload = require(script.Preload)
+	local queued = 0
+	for name, def in effects do
+		if id == nil or id == name then
+			queued += Preload.ids(def.assets or {}, name)
+		end
+	end
+	return queued
+end
+
 -- Load every definition shipped with the game.
 local folder = script:FindFirstChild("Effects")
 if folder then

@@ -90,7 +90,8 @@ Marcadores: `Charge` (0,10 s) e `Release` (0,45 s). O jogo não depende deles pa
 | `Quality` | `scale()`, `atLeast("Medium")`, `visible(position)` |
 | `Library` | texturas (com fallback), meshes importadas, animações e sons |
 | `Palettes` | rampas de cor por elemento (hoje: Fire) |
-| `SkillEffects` | recebe os anúncios e chama o `Look` certo |
+| `SkillEffects` | recebe os anúncios e chama o `Look` certo; no início, pré-carrega as texturas da versão ativa de cada look |
+| `Preload` | `ids(lista)` / `textures(chaves)`: busca cada asset uma vez por sessão, com até `GameConfig.Vfx.Preload.Attempts` tentativas, e avisa uma vez (`VFX_ASSET_PRELOAD_FAILED`, com a chave). `Vfx.preload(id?)` faz o mesmo com o `assets` do registro |
 
 Servem igualmente a habilidades de boss: basta o servidor enviar os mesmos anúncios e existir um `Look` com o id.
 
@@ -110,6 +111,42 @@ Servem igualmente a habilidades de boss: basta o servidor enviar os mesmos anún
 - **Texturas** (`assets/Fireball/textures/`, geradas por `generate_textures.py`): `flame_sheet`, `ember`, `smoke_sheet`, `glow`, `shock_ring`, `flame_trail`, `fire_burst`. Studio → View → Asset Manager → importar em lote os PNGs → botão direito em cada imagem → Copy Id → colar como `"rbxassetid://<id>"` em `VfxAssets.Textures`. Sem `shock_ring`, `fire_burst` e `flame_trail` não há substituto: o anel, os raios e a textura do rastro simplesmente não aparecem.
 - **Meshes** (`assets/Fireball/FireballVfx.glb`, gerado por `generate_meshes.py`; Shell 1280, Ring 576, Spikes 480 triângulos): Studio → Avatar → Import 3D → escolher o `.glb` → importar. Criar `ReplicatedStorage.Assets.Vfx.Fireball` (pastas) e mover para dentro as três MeshParts `Shell`, `Ring`, `Spikes`. Se a casca aparecer virada, corrigir `SHELL_ALIGN` em `Looks/Fireball/v1.luau`.
 - Regenerar: `D:\Apps\blender.exe --background --python assets/Fireball/generate_textures.py` (e `generate_meshes.py`). PNG, GLB e BLEND vão por Git LFS.
+
+### Técnicas reutilizáveis (Lightning e Water, 2026-11, validadas no Studio)
+Detalhe e números: `docs/art-production/lightning/PERFORMANCE.md` e `docs/art-production/water/V1_STUDIO_RECORD.md`.
+Arte de cada elemento: `docs/art-production/knowledge/<Estilo>.md`.
+
+**Efeito com muitas instâncias curtas** (raio, energia ramificada): as 9 técnicas e quando aplicar cada uma estão em
+`docs/art-production/lightning/PERFORMANCE.md` seção 9 (pooling em dois níveis, Attachments compartilhados, camadas
+com cache, criação fora do pico, driver único, LOD pelo tamanho na tela, prioridade visual, orçamento adaptativo,
+medir separado). Regra: começar pelas que não mudam nada visível e medir no Suite antes das outras.
+
+**Projétil líquido** (corrente, jato, onda):
+- **Corpo = um `Trail` preso à cabeça** (`Stretch`, `Lifetime` = comprimento ÷ velocidade). Ele nasce na mão e se
+  acumula no impacto, então a continuidade vem de graça.
+- **Um `Trail` visto pela ponta vira linha.** Tudo o que dá volume à frente precisa encarar a câmera e começar
+  **dentro** do corpo.
+- **Cabeça aprovada:** um nariz de fitas curtas (`Beam`, `FaceCamera`, textura `Wrap` correndo para trás) que vai
+  de uma ponta logo à frente até um anel dentro do corpo, gira devagar e respira com a cabeça. Por cima, duas gotas
+  pequenas fora do centro.
+- **Erros que não se repetem:**
+  - nada na frente: a cabeça lê oca;
+  - uma gota grande voltada para a câmera: lê como "água-viva" ou "bola com cauda";
+  - um anel fechado: lê como boca de tubo.
+- **Variações** (fino / volumoso / onda) diferem no movimento (balanço, subida, respiração, giro do nariz) e no
+  volume, não só no tamanho da cabeça.
+- Partículas soltas a 30+ studs/s ficam para trás. O que precisa acompanhar a cabeça usa `LockedToPart`.
+
+**Carregamento de assets:**
+- Um id certo pode falhar por alguns minutos depois do envio ("No asset content representation found", Studio
+  2026-11-17). A camada com falha não aparece, e isso parece defeito de arte.
+- Todo id que um efeito usa passa pelo `Preload`, de três formas:
+  - texturas de um look (`textures`), automático;
+  - `assets` do registro, pelo `Vfx.preload` / lab;
+  - o Impostor, automático.
+- Antes de julgar arte, a linha `Su.readiness()` do lab precisa dizer "loaded", ou o relatório não pode ter
+  `LOAD FAILED`.
+- Medir ids pela API pública (tipo Image, nome, criador, moderação) antes de suspeitar do código.
 
 ## 7. Áudio
 
@@ -131,6 +168,9 @@ Atenuação por distância: `GameConfig.Vfx.SoundMinDistance` / `SoundMaxDistanc
 - Efeitos a mais de `GameConfig.Vfx.MaxDistance` da câmera não são criados.
 - Qualidade segue o nível gráfico do jogador: `Low` (nível 1 a 3) emite 40% das partículas e não cria luzes, fumaça nem meshes; `Medium` 70%; `High` 100%.
 - Efeitos ficam em `Workspace.Runtime.Effects` (local de cada cliente) ou presos à mão / ao boss; o servidor nunca cria instância para efeito.
+- Efeito com muitas instâncias: reserva, `Attachment`s compartilhados, LOD por tamanho na tela e orçamento (seção 6,
+  "Técnicas reutilizáveis"). Medir no lab com `Su.run("stress" | "heavy")`. As linhas separam o Lua medido do tempo
+  de quadro; a diferença não é tempo de GPU.
 
 ## 9. Testar e diagnosticar
 
@@ -182,7 +222,7 @@ Fluxo, do arquivo ao jogo:
 | 2. Ver antes de publicar | navegador / visualizador | `preview/<nome>.png`: todos os desenhos sobre o piso claro da arena e sobre fundo escuro. `preview/<nome>_anim.png`: o flipbook tocando na velocidade real (PNG animado: arrastar para um navegador). Storyboard de uma skill: `assets/<Skill>/v2/storyboard.png` |
 | 3. Publicar | Studio | View → Asset Manager → Import (em lote) → escolher os PNG de `assets/VfxLibrary/textures/` (e os da skill). Publicar pelo mesmo criador do jogo (usuário ou grupo), senão não carrega no jogo publicado. Depois: botão direito em cada imagem → Copy Id |
 | 4. Configurar os ids | terminal | `python -I -X utf8 tools/vfx/check_assets.py --set FireComet=<id> FlameLick=<id> ...` (aceita o número puro ou `rbxassetid://número`). Vários de uma vez: `--set-file tools/vfx/ids/FireballV2.txt` (linhas `Chave=id`); prontidão por versão: `--look Fireball/v2 Burn/v2`. Grava em `Config/VfxAssets.luau`, único arquivo com ids. Sem argumentos, o mesmo comando lista o que está vazio e o que o jogo desenha no lugar |
-| 5. Confirmar o carregamento | Studio | com o `rojo serve` conectado, colar `tools/vfx/ReportVfxAssets.lua` na Command Bar. Cada asset sai como `LOADED`, `FAILED` (id errado, de outro criador ou moderado) ou `EMPTY`; a última linha é o veredito |
+| 5. Confirmar o carregamento (esperar alguns minutos depois do envio) | Studio | com o `rojo serve` conectado, colar `tools/vfx/ReportVfxAssets.lua` na Command Bar. Cada asset sai como `LOADED`, `FAILED` (id errado, de outro criador ou moderado) ou `EMPTY`; a última linha é o veredito |
 | 6. Durante o Play | Output | com `DevMode` ligado, cada textura que cai no substituto escreve uma vez `[DEBUG][VFX_TEXTURE_FALLBACK] ... texture=<nome>`. Se essa linha aparece, o que está na tela não é a arte |
 
 - O que o repositório consegue conferir sozinho: formato dos ids (spec `Config`), ids vazios ou repetidos, asset da biblioteca sem chave (`check_assets.py`, com `--strict` para falhar se houver algo não publicado). Se o id carrega de verdade só o Studio diz (passo 5).

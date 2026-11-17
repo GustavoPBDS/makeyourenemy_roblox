@@ -1,0 +1,165 @@
+{
+  "study": "Lightning (visual branch of Fire), VFX Lab implementation - experimental, not a skill",
+  "effect": "src/client/Vfx/Effects/LightningStudy (key LightningStudy[/A|B|C|B-on1|B-on3|C-amber|C-violet|B-low|C-low])",
+  "configKeys": "Config/VfxAssets.Textures, block 'Lightning study'; ids file tools/vfx/ids/LightningStudy.txt",
+  "fps": 24,
+  "tinting": "rim textures: white = palette colour, grey 0.16 = contour (multiplied by the colour); core textures: white, never tinted",
+  "textures": {
+    "LightningStudyBand": {
+      "file": "LightningStudyBand.png",
+      "size": [
+        512,
+        128
+      ],
+      "use": "Beam.Texture of every piece (rim layer)",
+      "TextureMode": "Wrap",
+      "TextureLength": 1.6,
+      "tint": "Beam.Color = palette rim",
+      "seamless": "U (left-right)",
+      "body": "V 0.07-0.93 with teeth out to 0.015 and 2 barbs out to 0.005; contour 4.5% of the height inside the edge"
+    },
+    "LightningStudyCore": {
+      "file": "LightningStudyCore.png",
+      "size": [
+        512,
+        64
+      ],
+      "use": "Beam.Texture of the white core over the thick parts (knots, landing, arcs)",
+      "TextureMode": "Wrap",
+      "TextureLength": 1.2,
+      "tint": "none (white)",
+      "seamless": "U (left-right)",
+      "ZOffset": "+0.05 over the band",
+      "width": "2 x half x intensity.core x 0.935 (Settings.CORE_TEXTURE_FIT)"
+    },
+    "LightningStudyCrackle": {
+      "file": "LightningStudyCrackle.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "cell": 256,
+      "use": "BillboardGui ImageLabel (rim layer) at the hand, ImageRectOffset per cell",
+      "tint": "ImageColor3 = palette rim",
+      "cells": {
+        "drawings": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "second drawing of each": [
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ]
+      },
+      "play": "frames 0-9: drawing min(7, frame*8/10); on 2s until frame 6 (alternating cell and cell+8), then on 1s",
+      "sizeStuds": 4.2,
+      "window": "2.6 studs of drawing in a cell (shown 1.6x bigger: read from the gameplay camera)"
+    },
+    "LightningStudyCrackleCore": {
+      "file": "LightningStudyCrackleCore.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "cell": 256,
+      "use": "same BillboardGui, core layer over the rim layer",
+      "tint": "none (white)",
+      "cells": "same as LightningStudyCrackle"
+    },
+    "LightningStudyShards": {
+      "file": "LightningStudyShards.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "cell": 256,
+      "use": "BillboardGui ImageLabel (rim layer) at the landing point",
+      "tint": "ImageColor3 = palette rim",
+      "cells": {
+        "expansion": [
+          0,
+          1,
+          2
+        ],
+        "break-up": [
+          3,
+          4,
+          5
+        ],
+        "empty": [
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ]
+      },
+      "play": "from the first pulse: cells 0,1,2,2,3,3,4,4,5,5 (24 fps); size x1.3 / x1.12 / x1.2 on the frame each pulse lands",
+      "sizeStuds": "7.0 x intensity impact (A 0.85, B 1.1, C 1.4)"
+    },
+    "LightningStudyShardsCore": {
+      "file": "LightningStudyShardsCore.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "cell": 256,
+      "use": "same BillboardGui, core layer",
+      "tint": "none (white)",
+      "cells": "same as LightningStudyShards"
+    },
+    "LightningStudySpark": {
+      "file": "LightningStudySpark.png",
+      "size": [
+        32,
+        128
+      ],
+      "use": "ParticleEmitter.Texture, Orientation VelocityParallel",
+      "tint": "Color white -> palette rim",
+      "burst": "High 16, Medium 10, Low none (pulse 1; half on pulse 3)"
+    },
+    "LightningStudyGlow": {
+      "file": "LightningStudyGlow.png",
+      "size": [
+        256,
+        256
+      ],
+      "use": "BillboardGui ImageLabel behind the charge and the impact",
+      "tint": "ImageColor3 = palette light",
+      "opacity": "at most 0.55 (it lights around the shape, it never draws it)"
+    }
+  }
+}

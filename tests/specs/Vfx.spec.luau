@@ -57,7 +57,7 @@ return function(T)
 			table.insert(ids, def.id)
 			T.eq(def.version, "v1")
 		end
-		T.eq(ids, { "BossAbility", "BossHit", "BossWindup", "Fireball", "PlayerHit", "Projectile" })
+		T.eq(ids, { "BossAbility", "BossHit", "BossWindup", "Fireball", "LightningStudy", "PlayerHit", "Projectile", "WaterHeal", "WaterStream" })
 		local byKey = {}
 		for _, entry in Vfx.entries() do
 			byKey[entry.key] = entry
@@ -372,5 +372,53 @@ return function(T)
 			T.ok(string.find(source, `Vfx.play("{kind}"`, 1, true), `fx.{kind} plays the "{kind}" effect`)
 		end
 		T.no(string.find(source, "Instance.new(\"Part\")", 1, true), "no effect geometry is built in Combat.client")
+	end)
+
+	T.test("Preload: each id asked once, a failure retried a limited number of times, then reported once", function()
+		local env = T.env()
+		env.boot({ ai = false })
+		env.makeLocalPlayer(1)
+		local Rules = env.shared("Config.GameConfig").Vfx.Preload
+		local textures = env.shared("Config.VfxAssets").Textures
+		textures.PreloadProbe = "rbxassetid://9503"
+		local Preload = env.client("Vfx.Preload")
+		local tasks = env.scheduler:pending()
+		env.world.config.failAssets = { ["rbxassetid://9501"] = true, ["rbxassetid://9503"] = true }
+		T.eq(Preload.ids({ "rbxassetid://9501", "rbxassetid://9502", "rbxassetid://9502", "", "rbxassetid://9503" }, "probe"), 3, "duplicates and empty ids skipped")
+		T.eq(Preload.status("rbxassetid://9502"), "loaded")
+		T.eq(Preload.status("rbxassetid://9501"), "pending", "failed once: waiting for the next attempt")
+		T.eq(Preload.ids({ "rbxassetid://9502", "rbxassetid://9501" }), 0, "never asked twice in a session")
+		env.world.config.failAssets = { ["rbxassetid://9503"] = true } -- 9501 is served now (late upload)
+		env.tick(Rules.RetrySeconds + 0.1)
+		T.eq(Preload.status("rbxassetid://9501"), "loaded", "the retry fetched it")
+		local total = 0
+		for attempt = 1, Rules.Attempts do
+			total += Rules.RetrySeconds * attempt
+		end
+		env.tick(total)
+		T.eq(Preload.status("rbxassetid://9503"), "failed", "gives up after the last attempt")
+		local failed = env.logs("VFX_ASSET_PRELOAD_FAILED")
+		T.eq(#failed, 1, "reported once")
+		T.ok(string.find(failed[1], "PreloadProbe", 1, true), "with its Config/VfxAssets key: " .. failed[1])
+		T.eq(env.scheduler:pending(), tasks, "no retry left behind")
+		T.eq(Preload.textures({ "PreloadProbe", "NoSuchKey" }), 0, "keys resolve through Config/VfxAssets; unpublished ones skipped")
+	end)
+
+	T.test("Preload at start: the active look's textures (SkillEffects) and, on request, the registry assets", function()
+		local env = T.env()
+		env.boot({ ai = false })
+		local catalog = env.shared("Config.VfxLooks")
+		catalog.Fireball = { active = "v2", approved = { "v1", "v2" } }
+		env.makeLocalPlayer(1)
+		local textures = env.shared("Config.VfxAssets").Textures
+		env.client("Vfx.SkillEffects")
+		local Preload = env.client("Vfx.Preload")
+		T.eq(Preload.status(textures.FireballV2Trail), "loaded", "Fireball v2 (active) fetched before the first cast")
+		local Vfx = env.client("Vfx")
+		T.ok(Vfx.preload("WaterStream") >= 0)
+		for _, id in Vfx.get("WaterStream").assets do
+			T.ok(Preload.status(id) ~= nil, "registry asset asked: " .. id)
+		end
+		T.eq(Vfx.preload("WaterStream"), 0, "the second call asks for nothing")
 	end)
 end
