@@ -131,6 +131,33 @@ Settings.FLOOR = { length = { 1.6, 3.0 }, width = 1.3, lift = 0.08 }
 Settings.RESIDUAL = { target = { 2, 3 }, length = { 0.5, 1.1 }, half = 0.35, handLength = 0.5 } -- half x intensity half
 Settings.OFFSET_SHARE = 0.055 -- the sideways reach never passes this share of the distance (short shots)
 
+-- Cost (2026-11-17, after the Studio stress runs). The art of a discharge that is near and alone is
+-- untouched (detail 3 = everything High draws). What it draws beyond that depends on its size on screen
+-- (LOD) and on its priority among the discharges running (CROWD): own discharge first, then nearest.
+Settings.JOINT_SHARE_ANGLE = 20 -- degrees: a joint turning less shares one Attachment (no overlap needed there)
+Settings.LOD = {
+	bandPixels = { [3] = 6, [2] = 3, [1] = 1.5 }, -- on-screen width of the band at which a discharge keeps detail 3 / 2 / 1
+	viewportFallback = 1080, -- px, when the camera has no ViewportSize
+}
+Settings.CROWD = { [3] = 3, [2] = 8, [1] = 16 } -- priority rank up to which a discharge keeps detail 3 / 2 / 1
+Settings.DETAIL = {
+	-- caps per detail level (the device's Settings.QUALITY still applies on top); thinCore: white core on the
+	-- thin arcs (small, surface, floor, charge); shoulders: the knots' shoulder vertices; smallEvery: frames
+	-- between two drawings of the small arcs
+	[3] = { smallShare = 1, secondaries = 3, forks = 2, crawl = 4, floor = 3, prepArcs = 3, sparks = 1, thinCore = true, shoulders = true, smallEvery = 1 },
+	[2] = { smallShare = 0.6, secondaries = 2, forks = 1, crawl = 3, floor = 2, prepArcs = 2, sparks = 0.6, thinCore = true, shoulders = true, smallEvery = 1 },
+	[1] = { smallShare = 0.35, secondaries = 2, forks = 0, crawl = 2, floor = 1, prepArcs = 1, sparks = 0.4, thinCore = false, shoulders = true, smallEvery = 2 },
+	[0] = { smallShare = 0, secondaries = 1, forks = 0, crawl = 1, floor = 0, prepArcs = 1, sparks = 0, thinCore = false, shoulders = false, smallEvery = 2 },
+}
+Settings.LIGHTS_MAX = 4 -- only the first discharges by priority light the scene (PointLights are costly)
+Settings.RANK_EVERY = 6 -- heartbeats between two rankings (camera distance, priority, detail)
+Settings.UPDATE_BUDGET_MS = 3 -- Lua ms per heartbeat; past it, the lower-priority discharges draw one heartbeat later
+Settings.RESERVE = { fromFrame = 4, pointsPerBeam = 0.7 } -- the charge creates the Beams the pulses need from this frame on
+Settings.ESTIMATE = { smallSegments = 2.5, crawlSegments = 7 } -- segments of a small arc / a surface arc (reserve)
+Settings.SHARED_RESERVE_MAX = 4000 -- idle Beams (and as many Attachments) kept between discharges
+Settings.DONATE_AFTER_BREAKUP = 1 -- frames after the break-up from which a discharge gives its idle instances away
+Settings.HEARTBEAT_SAMPLES = 6000 -- heartbeats kept for the p95 of the cost line
+
 Settings.REPORT_COST = true -- log LIGHTNING_STUDY_COST (update times, peak Beams) once per play
 
 return Settings

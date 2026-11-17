@@ -178,7 +178,8 @@ local LEG_PATH: PathOptions = { segments = { 2, 2 }, vTurns = { 0, 1 }, maxOffse
 local SMALL_PATH: PathOptions = { segments = { 2, 3 }, vTurns = { 0, 1 }, maxOffset = 0.5, steep = { 0.2, 0.7 }, snap = { 0.9, 1.5 } }
 
 -- A secondary discharge with a knot of its own, tapering to a point; it may fork into two legs.
-function Bolt.secondary(root: Vector3, direction: Vector3, length: number, half: number, rng: Random, fork: boolean): { Piece }
+-- shoulders = false (far / crowded discharges) keeps the knot without the shoulder vertices.
+function Bolt.secondary(root: Vector3, direction: Vector3, length: number, half: number, rng: Random, fork: boolean, shoulders: boolean?): { Piece }
 	local options = table.clone(SECONDARY_PATH)
 	options.maxOffset = length * 0.25
 	local points, turn = Bolt.path(root, root + unit(direction) * length, rng, options)
@@ -197,7 +198,9 @@ function Bolt.secondary(root: Vector3, direction: Vector3, length: number, half:
 		end
 		halves[best] = math.max(halves[best], half * 1.4)
 	end
-	points, halves = Bolt.localize(points, halves, 2)
+	if shoulders ~= false then
+		points, halves = Bolt.localize(points, halves, 2)
+	end
 	local pieces: { Piece } = { { points = points, halves = halves, level = 1 } }
 	if fork and n > 2 then
 		local base = points[#points - 1]
@@ -238,13 +241,16 @@ end
 
 local MAIN_PATH: PathOptions = { segments = { 5, 7 }, vTurns = { 1, 2 }, maxOffset = 1.4, steep = { 0.12, 0.5 }, snap = { 0.9, 1.5 }, earlyTurn = true }
 
--- One drawing of the discharge from a (hand) to b (where it lands).
+-- One drawing of the discharge from a (hand) to b (where it lands). caps: secondaries, forks, shoulders.
 function Bolt.discharge(a: Vector3, b: Vector3, settings: any, rng: Random, caps: any, maxOffset: number): { Piece }
 	local options = table.clone(MAIN_PATH)
 	options.maxOffset = maxOffset
 	local points, turn = Bolt.path(a, b, rng, options)
 	local halves = Bolt.widths(points, turn, settings, rng)
-	local mainPoints, mainHalves = Bolt.localize(points, halves, 1.6)
+	local mainPoints, mainHalves = points, halves
+	if caps.shoulders ~= false then
+		mainPoints, mainHalves = Bolt.localize(points, halves, 1.6)
+	end
 	local pieces: { Piece } = { { points = mainPoints, halves = mainHalves, level = 0 } }
 	local direction = unit(b - a)
 	local length = (b - a).Magnitude
@@ -264,7 +270,7 @@ function Bolt.discharge(a: Vector3, b: Vector3, settings: any, rng: Random, caps
 		local dir = unit(direction * math.cos(angle) + outward * math.sin(angle))
 		local secLength = length * rng:NextNumber(settings.secLength[1], settings.secLength[2])
 		local fork = j <= math.min(settings.forks, caps.forks)
-		for _, piece in Bolt.secondary(points[k], dir, secLength, math.max(halves[k] * 0.45, settings.half * 0.6), rng, fork) do
+		for _, piece in Bolt.secondary(points[k], dir, secLength, math.max(halves[k] * 0.45, settings.half * 0.6), rng, fork, caps.shoulders) do
 			table.insert(pieces, piece)
 		end
 	end
