@@ -63,6 +63,18 @@ return {
 		FireballV2BurnLick = "rbxassetid://119406175081952", -- 4x4 of 256: loose tongue near the clinging fire (OneShot particle)
 		FireballV2Trail = "rbxassetid://78042040786192", -- 512x128: ribbon of the two helix Trails (TextureMode Stretch)
 		FireballV2Fragment = "rbxassetid://129423824376446", -- 2x2 of 128: torn fragment (particle)
+
+		-- Lightning study (experimental, VFX Lab only; not a skill): assets/Lightning/publish/<key>.png,
+		-- layout in its manifest.json and docs/art-production/lightning/LAB_TEST.md. Drawn only by
+		-- Effects/LightningStudy, which never uses a stand-in (VFX_LOOK_NOT_READY while one is "").
+		LightningStudyBand = "", -- 512x128, white body + dark sawtooth contour; Beam Wrap, tinted by the palette
+		LightningStudyCore = "", -- 512x64, white core; Beam Wrap, never tinted
+		LightningStudyCrackle = "", -- 4x4 of 256: the charge's fragments, rim layer (tinted)
+		LightningStudyCrackleCore = "", -- 4x4 of 256: the same cells, white core layer
+		LightningStudyShards = "", -- 4x4 of 256: the impact's wedges and shards (cells 0-5), rim layer (tinted)
+		LightningStudyShardsCore = "", -- 4x4 of 256: the same cells, white core layer
+		LightningStudySpark = "", -- 32x128: straight spark (particle, VelocityParallel)
+		LightningStudyGlow = "", -- 256x256: soft white radial glow (tinted, low opacity)
 	},
 
 	-- Animations (sources in assets/Fireball/animation, built in Studio by tools/animations/*.lua).
