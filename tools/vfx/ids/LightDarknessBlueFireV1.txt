@@ -6,14 +6,14 @@
 # No mesh to import. Reused and already published: IceGlint (Light), LightningStudySpark (Darkness), EarthChips and EarthDust (Blue Fire).
 # Never put an id here that was not published by the owner of the game.
 
-LightStar=
-LightRay=
-LightBeam=
-LightRing=
-DarknessMass=
-DarknessTendril=
-DarknessFleck=
-BlueFireFlight=
-BlueFireTongue=
-BlueFireBurst=
-BlueFireTrail=
+LightStar=76535793922698
+LightRay=117110080747170
+LightBeam=112160097530271
+LightRing=71087471756547
+DarknessMass=71244805817701
+DarknessTendril=138419461395603
+DarknessFleck=120348368082455
+BlueFireFlight=106535712940698
+BlueFireTongue=89775987172727
+BlueFireBurst=78374960455567
+BlueFireTrail=77912956752485

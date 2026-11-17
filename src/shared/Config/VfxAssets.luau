@@ -134,23 +134,23 @@ return {
 		-- Light study V1 (experimental; gameplay branch): assets/Light/publish/<key>.png, manifest.json there; ids
 		-- file tools/vfx/ids/LightStudy.txt. Empty = not published: the Light kit draws that layer as nothing.
 		-- The kit also reuses IceGlint (sparkles, tinted pale yellow). Tones are baked (white / pale / gold / amber).
-		LightStar = "", -- 4x4 of 256 OneShot: four-point star opening in 1 drawing, holding, closing by thinning (facing)
-		LightRay = "", -- 512x64 tiling strip: thin ray, white core, gold and amber edges (Beam Wrap)
-		LightBeam = "", -- 512x128 tiling strip: beam body, white core with lens nodes, pale filaments, wrapped highlights
-		LightRing = "", -- 4x4 of 256 OneShot: thin ring with a refraction line breaking into arcs (flat or facing)
+		LightStar = "rbxassetid://76535793922698", -- 4x4 of 256 OneShot: four-point star opening in 1 drawing, holding, closing by thinning (facing)
+		LightRay = "rbxassetid://117110080747170", -- 512x64 tiling strip: thin ray, white core, gold and amber edges (Beam Wrap)
+		LightBeam = "rbxassetid://112160097530271", -- 512x128 tiling strip: beam body, white core with lens nodes, pale filaments, wrapped highlights
+		LightRing = "rbxassetid://71087471756547", -- 4x4 of 256 OneShot: thin ring with a refraction line breaking into arcs (flat or facing)
 		-- Blue Fire study V1 (experimental, a visual variation of Fire; gameplay branch): assets/BlueFire/publish/
 		-- <key>.png, manifest.json there; ids file tools/vfx/ids/BlueFireStudy.txt. Empty = not published: the Blue
 		-- Fire kit draws that layer as nothing. Reuses EarthChips (fragments) and EarthDust (soot), tinted.
-		BlueFireFlight = "", -- 8x8 of 128: flight body impostor, rows 0/45/90/135/180 x 12 drawings on 1s (Packed)
-		BlueFireTongue = "", -- 4x4 of 256 OneShot: a tongue born white-hot, licking, cooling (VelocityParallel)
-		BlueFireBurst = "", -- 4x4 of 256 OneShot: squeeze, three masses expanding, tearing, cooling to a cyan rim
-		BlueFireTrail = "", -- 512x128: combustion ribbon for the helix Trails (TextureMode Stretch)
+		BlueFireFlight = "rbxassetid://106535712940698", -- 8x8 of 128: flight body impostor, rows 0/45/90/135/180 x 12 drawings on 1s (Packed)
+		BlueFireTongue = "rbxassetid://89775987172727", -- 4x4 of 256 OneShot: a tongue born white-hot, licking, cooling (VelocityParallel)
+		BlueFireBurst = "rbxassetid://78374960455567", -- 4x4 of 256 OneShot: squeeze, three masses expanding, tearing, cooling to a cyan rim
+		BlueFireTrail = "rbxassetid://77912956752485", -- 512x128: combustion ribbon for the helix Trails (TextureMode Stretch)
 		-- Darkness library V1 (experimental; content branch): assets/Darkness/v1/publish/<key>.png, manifest.json
 		-- there; ids file tools/vfx/ids/DarknessV1.txt. Empty = not published: the Darkness kit draws that layer as
 		-- nothing. The kit also reuses LightningStudySpark (dark suction lines).
-		DarknessMass = "", -- 1024, 4x4 of 256: 5 torn lobes x (dilated rim, body band, eroded core), white masks (ImageLabel cells)
-		DarknessTendril = "", -- 64x128: profile across a tendril (core, band, rim), the same along it; colours baked (Beam)
-		DarknessFleck = "", -- 256, 2x2 of 128: dark fragments with a thin rim, colours baked (particle, one shape held)
+		DarknessMass = "rbxassetid://71244805817701", -- 1024, 4x4 of 256: 5 torn lobes x (dilated rim, body band, eroded core), white masks (ImageLabel cells)
+		DarknessTendril = "rbxassetid://138419461395603", -- 64x128: profile across a tendril (core, band, rim), the same along it; colours baked (Beam)
+		DarknessFleck = "rbxassetid://120348368082455", -- 256, 2x2 of 128: dark fragments with a thin rim, colours baked (particle, one shape held)
 	},
 
 	-- Animations (sources in assets/Fireball/animation, built in Studio by tools/animations/*.lua).
