@@ -119,6 +119,11 @@ return {
 		IceCrack2 = "rbxassetid://133414529456670", -- 512x512: second, denser crack drawing (crystal faces and the cracked ground)
 		IceGlint = "rbxassetid://86341488808269", -- 128x128: four-point star on a facet tip
 		IceStreak = "rbxassetid://105849851354542", -- 512x64 strip: the lance's cold streak (Trail, Stretch; U 0 = head)
+		-- Wind library V1 (experimental; content branch): assets/Wind/v1/publish/<key>.png, manifest.json there;
+		-- ids file tools/vfx/ids/WindV1.txt. Empty = not published: the Wind kit draws that layer as nothing.
+		-- The kit also reuses LightningStudySpark (streaks), EarthDust and EarthChips (dust, debris).
+		WindStrands = "", -- 512x64 tiling strip: broken white strands with sharp ends (Beam Wrap; Trail Stretch)
+		WindBand = "", -- 512x128 tiling strip: pale band, bright outer edge, torn serrated inner edge
 	},
 
 	-- Animations (sources in assets/Fireball/animation, built in Studio by tools/animations/*.lua).
