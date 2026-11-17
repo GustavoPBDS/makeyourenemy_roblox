@@ -1,0 +1,14 @@
+# Lava + Wind V1 (experimental): the 6 new images and their Config/VfxAssets.Textures keys.
+# 1. Publish each assets/Publish/LavaWindV1/<Key>.png with the game's creator.
+# 2. Paste the number after "=" (123456789 or rbxassetid://123456789). Leave a line empty to skip it.
+# 3. Run:  python -I -X utf8 tools/vfx/check_assets.py --set-file tools/vfx/ids/LavaWindV1.txt
+#    then: .tools\lune\lune.exe run tools/dev/check  and restart rojo serve
+# No mesh to import: Lava uses the 7 Earth meshes already in ReplicatedStorage.Assets.Vfx.Earth.
+# Never put an id here that was not published by the owner of the game.
+
+LavaRock=108021920188404
+LavaPool=78856698885087
+LavaSplash=96824270948495
+LavaCrack=86913388492069
+WindStrands=74457332790769
+WindBand=123235370830947

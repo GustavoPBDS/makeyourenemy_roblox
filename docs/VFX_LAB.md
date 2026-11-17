@@ -524,3 +524,39 @@ Publicar: `assets/Ice/v1/publish/` → `tools/vfx/ids/IceV1.txt` →
 | I6 | A no alvo e sem alvo (`targetMode = "None"`, parede) | crava, coroa de espinhos; sem alvo, quebra no fim do alcance |
 | I7 | Low / Medium / High | Low: menos cristais, sem trincas nem placas voando |
 | I8 | Custo e limpeza | `L.preset(10)` + `loop("IceStudy/C")`, `L.report()`; `stop()` em qualquer fase; nada sobra, `I.stats()` em zero |
+
+## 16. Lava experimental (kit e estudo V1, branch `gameplay`)
+
+Kit `src/client/Vfx/Lava/` (vertente visual de Earth: usa o kit Earth inteiro, inclusive o pool e o driver) e o
+demonstrador `LavaStudy/A|B|C` (projétil de magma, fluxo, erupção). Não são skills. Rochas = as 7 malhas do Earth com o
+atlas `LavaRock`; camadas `LavaPool`, `LavaSplash`, `LavaCrack`, mais `EarthDust` (cinza, vapor) e `EarthChips`
+(brasas, lascas). Enquanto faltar algo, `VFX_LAVA_NOT_READY`: não avaliar como arte. Publicar, comandos
+(`V = require(...Client.Vfx.Lava)`) e o que conferir (L1–L7): `docs/art-production/lava/STUDY_V1.md` seção 4.
+
+## 17. Wind experimental (kit e biblioteca V1, branch `content`)
+
+O kit está em `src/client/Vfx/Wind/` e o demonstrador é
+`WindStudy/A|B|C`: A lâmina, B corrente, C vórtice. Não são skills. Direção e técnicas: `docs/art-production/wind/STUDY_V1.md`.
+
+As fitas (lâmina, arcos, correntes, vórtice) dependem das chaves `WindStrands` e `WindBand`. Com elas vazias, as
+fitas não são desenhadas, aparece `VFX_WIND_NOT_READY` e só as partículas reaproveitadas aparecem (sem substitutos).
+Publicar: `assets/Wind/v1/publish/` → `tools/vfx/ids/WindV1.txt` →
+`python -I -X utf8 tools/vfx/check_assets.py --set-file tools/vfx/ids/WindV1.txt` → `check` → reiniciar o `rojo serve`.
+
+| Para | Comando (`L = _G.MYEVfxLab`) |
+|---|---|
+| Jogar | `L.play("WindStudy/A")`, `"WindStudy/B"`, `"WindStudy/C"` |
+| Ajuste ao vivo | `W = require(game.Players.LocalPlayer.PlayerScripts.Client.Vfx.Wind)`; `W.tune("A", { tilt = 30 })`; `W.reset()` |
+| Qualidade | `W.forceTier("Low" \| "Medium" \| "High")`; `W.forceTier(nil)` |
+| Beams vivos / reserva | `W.stats()` |
+
+| # | Conferir | Esperado |
+|---|---|---|
+| W1 | Ângulos (`Side`, `Gameplay`, de frente para o lançador, de cima) | nenhuma camada some inteira; a lâmina continua curva vista de trás |
+| W2 | Silhueta de A | crescente inclinado, pontas afiadas, borda clara, corpo pálido; ecos menores atrás |
+| W3 | Pressão | arcos parciais abrindo em degraus, linhas de concentração, poeira rala; nada fica |
+| W4 | B | faixa translúcida (nunca um tubo), fios girando em sentidos diferentes, riscos arrastados |
+| W5 | C | fitas em alturas diferentes, sem anel fechado nem cone; poeira girando; dissipa esticando |
+| W6 | Cores e fundo | branco, cinza e verde muito claro, sem neon; legível em piso claro e escuro |
+| W7 | Low / Medium / High | Low: menos fitas e segmentos, sem ecos nem riscos das pontas |
+| W8 | Custo e limpeza | `L.preset(10)` + `loop("WindStudy/C")`, `L.report()`; `stop()` em qualquer fase; `W.stats()` em zero |

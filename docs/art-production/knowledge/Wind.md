@@ -1,7 +1,7 @@
 # Wind
 
 Elemento do jogo: Wind (cortes, dano, mobilidade).
-**Aberto de fato em 2026-11-16**: folha W-RAM-05; Yoshida p. 175 (Y-A06). **Só texto**: guia Wind, notas de W-RAM-01, 02, 03, 06, 07. **Não aberto**: Y-A01, Y-A05, resto de Y-A06; demais folhas W-RAM.
+**Aberto de fato**: folha W-RAM-05, Yoshida p. 175 (Y-A06) em 2026-11-16; W-RAM-07, W-RAM-08, Yoshida p. 140 (Y-A01), p. 166–167 (Y-A05) em 2026-11-17. **Só texto**: guia Wind, notas de W-RAM-01, 02, 03, 06. **Não aberto**: resto de Y-A01, Y-A05 e Y-A06; demais folhas W-RAM.
 
 ## O que só o vento faz
 É **linha e espaço vazio**. Não tem corpo: desenha-se pela borda (um arco fino e brilhante) e pelo que arrasta. Aparece já em velocidade, corta e some afinando. É o estilo com menos tinta na tela.
@@ -13,6 +13,10 @@ Elemento do jogo: Wind (cortes, dano, mobilidade).
 - A magia de vento começa como um arco mínimo com alguns fios (crescente de ponta dupla). `[LIVRO p.175]`
 - Arcos de conjuração mudam de curvatura e alternam intensidade. `[NOTA W-RAM-01]`
 - No contato: lâmina + expansão de poeira quase circular e rala. `[NOTA W-RAM-06]`
+- Faixas largas brancas semitransparentes, de contorno rasgado em zigue-zague, cruzam a cena em profundidades diferentes. `[FOLHA W-RAM-07]`
+- Arcos finos cruzam o quadro em ângulos diferentes; no chão, cortes cruzados em X, fragmentos levantados e poeira. `[FOLHA W-RAM-08]`
+- Vento como linhas de concentração; curvá-las um pouco dá espessura. `[LIVRO p.140]`
+- No redemoinho, a capa é puxada, ondula e volta ao repouso; "a ondulação também importa". `[LIVRO p.166–167]`
 
 ## Decisões para o jogo (`[INF]`)
 - **Silhueta**: crescente (duas curvas que se encontram em pontas agudas), largura máxima a um terço do comprimento; borda interna serrilhada com 4 a 7 dentes desiguais.
@@ -37,3 +41,8 @@ Fumaça verde opaca; esfera ou disco que esconde o jogador; arco de espessura co
 - Aura de vento: 3 faixas brancas de baixa opacidade girando em velocidades diferentes, sumindo nas pontas.
 
 Asset: `assets/VfxLibrary` → `wind_crescent`.
+
+## Kit V1 (`docs/art-production/wind/STUDY_V1.md`), aprovado pelo dono no Studio em 2026-11-17 como experimental `[RBX]`; pendências (legibilidade de dia) na seção 6
+- Fitas = polilinhas de Beams `FaceCamera` com largura por vértice (pontas zero); a lâmina dobra as pontas para fora do plano para ler de trás. `[INF]`
+- Duas máscaras que se repetem (`WindStrands`, `WindBand`); riscos, poeira e detritos reaproveitam ids publicados de Lightning e Earth. `[INF]`
+- Pressão = 2 arcos parciais em planos diferentes + linhas de concentração; nunca anel fechado. `[INF]`

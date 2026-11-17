@@ -1,0 +1,11 @@
+# Wind library V1 (experimental): the 2 images and their Config/VfxAssets.Textures keys.
+# 1. Publish each assets/Wind/v1/publish/<Key>.png with the game's creator (docs/VFX_LAB.md, section 17).
+# 2. Paste the number after "=" (123456789 or rbxassetid://123456789). Leave a line empty to skip it.
+# 3. Run:  python -I -X utf8 tools/vfx/check_assets.py --set-file tools/vfx/ids/WindV1.txt
+#    then: .tools\lune\lune.exe run tools/dev/check  and restart rojo serve
+# Never put an id here that was not published by the owner of the game.
+# Blades, arcs and vortex ribbons are Beam polylines textured with these two strips: without them the WindStudy
+# draws only the reused particles (LightningStudySpark, EarthDust, EarthChips, already published).
+
+WindStrands=
+WindBand=

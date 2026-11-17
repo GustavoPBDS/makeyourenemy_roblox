@@ -8,7 +8,9 @@
 --   Rocks.missing()                   what is not there yet: mesh names and unpublished texture keys
 --   Rocks.ready()                     true when nothing is missing; else logs VFX_EARTH_NOT_READY once and
 --                                     the kit draws plain silhouettes (Parts): timing and scale only, never art
---   Rocks.take(name, size, color, parent) -> BasePart   largest dimension = size studs, anchored, no collision
+--   Rocks.take(name, size, color, parent, textureKey?, surface?) -> BasePart   largest dimension = size studs,
+--                                     anchored, no collision; textureKey defaults to EarthRock and surface to
+--                                     the mesh's own material (both set on every take: Lava shares the pool)
 --   Rocks.give(part)                  back to the shared reserve (unparented), destroyed past the cap
 --   Rocks.drain()                     destroys the reserve (the driver calls it when the last play ends)
 --   Rocks.stats                       created / reused / reserve / reservePeak, for the cost line
@@ -42,6 +44,7 @@ local templates: { [string]: any } = {}
 local free: { [string]: { BasePart } } = {}
 local unit: { [BasePart]: Vector3 } = setmetatable({}, { __mode = "k" }) :: any
 local kind: { [BasePart]: string } = setmetatable({}, { __mode = "k" }) :: any
+local material: { [BasePart]: Enum.Material } = setmetatable({}, { __mode = "k" }) :: any
 local warned = false
 
 local function template(name: string): BasePart?
@@ -79,12 +82,12 @@ function Rocks.ready(): boolean
 	return false
 end
 
-local function texture(): string
-	local id, custom = Library.texture("EarthRock")
+local function texture(key: string?): string
+	local id, custom = Library.texture(key or "EarthRock")
 	return if custom then id else ""
 end
 
-function Rocks.take(name: string, size: number, color: Color3, parent: Instance): BasePart
+function Rocks.take(name: string, size: number, color: Color3, parent: Instance, textureKey: string?, surface: Enum.Material?): BasePart
 	local list = free[name]
 	local part = list and table.remove(list)
 	if part then
@@ -110,14 +113,16 @@ function Rocks.take(name: string, size: number, color: Color3, parent: Instance)
 		made.CanTouch = false
 		made.Massless = true
 		kind[made] = name
+		material[made] = made.Material
 		Rocks.stats.created += 1
 		part = made
 	end
 	local base = unit[part] or Vector3.one
 	part.Size = base * (size / math.max(base.X, base.Y, base.Z))
 	part.Color = color
+	part.Material = surface or material[part] or part.Material
 	if part:IsA("MeshPart") then
-		(part :: any).TextureID = texture()
+		(part :: any).TextureID = texture(textureKey)
 	end
 	part.CastShadow = size >= 1.5
 	part.Transparency = 0

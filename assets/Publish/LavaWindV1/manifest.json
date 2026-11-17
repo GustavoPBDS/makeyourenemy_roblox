@@ -1,0 +1,83 @@
+{
+ "set": "LavaWindV1",
+ "note": "Lava study V1 (gameplay) + Wind library V1 (content), experimental, VFX Lab only; not skills. File name = Config/VfxAssets.Textures key. Only the 6 new textures: everything else they use is already published.",
+ "publish": [
+  "LavaCrack",
+  "LavaPool",
+  "LavaRock",
+  "LavaSplash",
+  "WindBand",
+  "WindStrands"
+ ],
+ "ids": "tools/vfx/ids/LavaWindV1.txt",
+ "textures": {
+  "LavaRock": {
+   "file": "LavaRock.png",
+   "size": [
+    1024,
+    1024
+   ],
+   "use": "TextureID of every Lava rock (the Earth meshes; same UVs as EarthRock)",
+   "mode": "straight alpha OVER the part Color: opaque dark crust plates, TRANSPARENT fissures (the Color shows: hot = yellow orange, cooled = dark red), red ring around fissures, contour on every edge",
+   "kit": "Lava (LavaStudy)"
+  },
+  "LavaPool": {
+   "file": "LavaPool.png",
+   "size": [
+    1024,
+    1024
+   ],
+   "use": "pools, the flow and residual lava (flat ParticleEmitter, VelocityPerpendicular, LightInfluence 0)",
+   "mode": "Grid4x4 OneShot over the lifetime (8 drawings on 2s): hot cells -> crust plates; colours baked, Color white",
+   "kit": "Lava (LavaStudy)"
+  },
+  "LavaSplash": {
+   "file": "LavaSplash.png",
+   "size": [
+    1024,
+    1024
+   ],
+   "use": "thick magma splashes and the eruption column (ParticleEmitter, LightInfluence 0)",
+   "mode": "Grid4x4 OneShot over the lifetime (8 drawings on 2s); colours baked, Color white",
+   "kit": "Lava (LavaStudy)"
+  },
+  "LavaCrack": {
+   "file": "LavaCrack.png",
+   "size": [
+    512,
+    512
+   ],
+   "use": "glowing ground crack (flat ParticleEmitter, LightInfluence 0)",
+   "mode": "colours baked, Color white",
+   "kit": "Lava (LavaStudy)"
+  },
+  "WindStrands": {
+   "file": "WindStrands.png",
+   "size": [
+    512,
+    64
+   ],
+   "use": "the inside of every thin wind line: blade edge and echoes, pressure arcs, vortex strands, the current's strand trails",
+   "mode": "Beam TextureMode Wrap (TextureLength 6, TextureSpeed for the flow) and Trail Stretch; white mask, tinted",
+   "kit": "Wind (WindStudy)"
+  },
+  "WindBand": {
+   "file": "WindBand.png",
+   "size": [
+    512,
+    128
+   ],
+   "use": "the inside of a broad pale band: blade body, the current's band, vortex bands",
+   "mode": "Beam Wrap / Trail Stretch; top = outer bright edge, bottom = torn inner edge; white mask, tinted",
+   "kit": "Wind (WindStudy)"
+  }
+ },
+ "reused": {
+  "meshes": "no new mesh: Lava uses the 7 Earth meshes already in the place (ReplicatedStorage.Assets.Vfx.Earth, assets/Publish/EarthIceV1/IMPORT_MESHES.md)",
+  "textures": "EarthDust, EarthChips (Lava, Wind), LightningStudySpark (Wind): already published"
+ },
+ "sources": {
+  "Lava": "assets/Lava/publish/manifest.json",
+  "Wind": "assets/Wind/v1/publish/manifest.json"
+ }
+}

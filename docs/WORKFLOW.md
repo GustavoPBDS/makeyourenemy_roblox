@@ -138,6 +138,9 @@ Push e publicação no Roblox: **não feitos** (dependem do dono).
 fast-forward das outras três). Próximos estilos: **Lava** na `gameplay` (`knowledge/Lava.md`, vertente de Earth) e
 **Vento** na `content` (`knowledge/Wind.md`).
 
+**Etapa seguinte (2026-11-17, terceira):** Lava + Vento entraram na `main` do mesmo modo. Próximos estilos: **Luz** na
+`gameplay` (`knowledge/Light.md`) e **Escuridão** na `content` (`knowledge/Darkness.md`).
+
 **Sincronizar as duas a partir da mesma base** (cada sessão na sua worktree, depois do merge da `integration` na
 `main`; seção 6):
 
