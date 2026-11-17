@@ -153,7 +153,7 @@ return function(T)
 		T.ok(swapped >= 3, "WaterFlow1..4 swapped at 12/s")
 		local lip = nil
 		for _, beam in findAll(head, "Beam") do
-			if beam.Texture == ids.WaterCurl then
+			if beam.Texture == ids.WaterCurl and beam.Name ~= "WaterNose" then
 				lip = beam
 			end
 		end
@@ -392,39 +392,90 @@ return function(T)
 		assertClean(env, player, parent, model, base, "after tuning")
 	end)
 
-	T.test("front of the mass: camera-facing round drops locked to the head, every tier, off with head.size = 0", function()
+	T.test("front of the mass: off / reduced (nose ribbons) / intermediate (+2 small drops), per preset, every tier", function()
 		local env, player, Vfx, parent, model, base, ids = scene(true)
 		local Presets = env.client("Vfx.Water.WaterPresets")
 		local Water = env.client("Vfx.Water")
-		local function front(tier: string)
-			local handle = Vfx.play("WaterStream/B", streamCtx(parent, model, { tier = tier }))
-			env.tick(Presets.B.formation + 0.1)
-			local found = findAll(parent:FindFirstChild("WaterHead"), "ParticleEmitter", "WaterFront")
-			return handle, found[1], #found
+		local function front(key: string, tier: string?)
+			local handle = Vfx.play(key, streamCtx(parent, model, { tier = tier or "High" }))
+			env.tick(Presets.B.formation + 0.15)
+			local head = parent:FindFirstChild("WaterHead")
+			return handle, head, findAll(head, "Beam", "WaterNose"), findAll(head, "ParticleEmitter", "WaterFront")
 		end
-		for _, tier in { "High", "Low" } do
-			local handle, mass, count = front(tier)
-			T.eq(count, 1, tier .. ": one front emitter")
-			T.eq(mass.Texture, ids.WaterDropRound, "reuses the published round drop (no new texture)")
-			T.eq(mass.LockedToPart, true, "the drops travel with the head instead of trailing behind it")
-			T.ok(mass.Orientation == nil or mass.Orientation == env.globals.Enum.ParticleOrientation.FacingCamera, "faces the camera: a body from every angle")
-			T.eq(mass.Enabled, true, "drawing in flight")
-			T.eq(mass.Rate, Presets.B.head.rate, tier .. ": the body's front is not thinned by the quality tier")
-			T.ok(mass.Parent.Position.Z > 0, "sits just behind the head, inside the body's nose")
+		local function finish(handle)
 			handle.stop()
 			env.advance(5)
 		end
-		T.eq(Water.tune("B", { head = { size = 0 } }), true)
-		local handle, _, count = front("High")
-		T.eq(count, 0, "head.size = 0 turns it off (before/after comparison in the lab)")
-		handle.stop()
-		Water.reset("B")
+
+		-- off: the first version (lip and foam only)
+		local handle, _, noses, drops = front("WaterStream/B-head-off")
+		T.eq(#noses, 0, "off: no nose")
+		T.eq(#drops, 0, "off: no drop")
+		finish(handle)
+
+		-- reduced (the plain preset): nose ribbons only, no camera-facing ball
+		for _, key in { "WaterStream/B", "WaterStream/B-head-reduced" } do
+			handle, _, noses, drops = front(key)
+			T.eq(#noses, Presets.B.head.nose.ribbons, key .. ": nose ribbons")
+			T.eq(#drops, 0, key .. ": no drop at all")
+			finish(handle)
+		end
+		handle, _, noses = front("WaterStream/B", "Low")
+		T.eq(#noses, Presets.B.head.nose.ribbons, "Low too: the nose is the body itself")
+		finish(handle)
+
+		-- the ribbons run from a tip ahead of the head to a ring inside the body, never a closed ball
+		handle, _, noses = front("WaterStream/B")
+		local nose = Presets.B.head.nose
+		local tip = noses[1].Attachment0
+		T.eq(noses[1].Texture, ids.WaterCurl, "reuses the published WaterCurl (no new texture)")
+		T.eq(noses[1].FaceCamera, true, "facing the camera: seen from the front they close the head")
+		T.ok(tip.Position.Z < 0, "the tip is just ahead of the head")
+		local angles = {}
+		for _, beam in noses do
+			T.eq(beam.Attachment0, tip, "all ribbons share the tip")
+			local rim = beam.Attachment1.Position
+			T.ok(rim.Z > 0, "they join the body behind the head")
+			T.ok(beam.Width1 > beam.Width0, "narrow at the tip, wide where they join the body")
+			table.insert(angles, math.atan2(rim.Y, rim.X))
+		end
+		T.ok(math.abs(angles[1] - angles[2]) > 1, "spread around the body")
+		local before = noses[1].Attachment1.Position
+		env.tick(0.1)
+		T.ok((noses[1].Attachment1.Position - before).Magnitude > 0.01, "the ring turns with the flow")
+		finish(handle)
+
+		-- intermediate: ribbons + 2 small, off-centre drops (old single drop was 0.95 of the width)
+		handle, _, noses, drops = front("WaterStream/B-head-mid")
+		T.eq(#noses, nose.ribbons)
+		T.eq(#drops, 2, "two drops, not one ball")
+		T.ok(Presets.B.head.cluster.sizes[1] <= 0.95 * 0.5, "at least 50% smaller than the first front")
+		T.ok((drops[1].Parent.Position - drops[2].Parent.Position).Magnitude > 0.1, "off-centre from each other")
+		for _, drop in drops do
+			T.eq(drop.Texture, ids.WaterDropRound)
+			T.eq(drop.LockedToPart, true)
+			T.eq(drop.Rate, Presets.B.head.cluster.rate)
+		end
+		finish(handle)
+
+		-- A / B / C noses differ in shape and motion, not only in size
+		local A, B, C = Presets.A.head.nose, Presets.B.head.nose, Presets.C.head.nose
+		T.ok(A.length > B.length and B.length > C.length, "A long and pointed, C blunt")
+		T.ok(A.spin > B.spin and B.spin > C.spin, "A spins fast, C slow")
+		T.ok(C.flat < 1 and C.ribbons > B.ribbons, "C: a flatter, wider front")
+		T.ok(Presets.A.sway < Presets.B.sway and Presets.A.breatheRate > Presets.B.breatheRate, "A taut and quick")
+		T.ok(Presets.C.heave > Presets.B.heave and Presets.C.breatheRate < Presets.B.breatheRate, "C heaves slowly like a wave")
+
+		-- the mode can be tuned live, and the nose leaves with the current
+		T.eq(Water.tune("C", { head = { mode = "intermediate" } }), true)
 		local wide = Vfx.play("WaterStream/C", streamCtx(parent, model))
-		env.tick(Presets.C.formation + 0.1)
-		T.eq(#findAll(parent:FindFirstChild("WaterHead"), "ParticleEmitter", "WaterFront"), 1, "C too")
+		env.tick(Presets.C.formation + 0.15)
+		T.eq(#findAll(parent:FindFirstChild("WaterHead"), "ParticleEmitter", "WaterFront"), 2, "tuned C: intermediate")
+		T.eq(#findAll(parent:FindFirstChild("WaterHead"), "Beam", "WaterNose"), C.ribbons)
 		env.tick(5)
 		T.no(parent:FindFirstChild("WaterHead"), "gone with the current")
 		wide.stop()
+		Water.reset("C")
 		env.advance(10)
 		assertClean(env, player, parent, model, base, "after the front checks")
 	end)

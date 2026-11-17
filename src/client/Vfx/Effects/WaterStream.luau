@@ -2,6 +2,8 @@
 -- Water library V1 in the VFX Lab. NOT a skill: no ability, no damage, no range; it only throws water from
 -- the caster toward the lab target (or ahead, presets' demoRange) and splashes on what it meets.
 -- Variants = kit presets: A fine and concentrated, B voluminous (owner's main), C wide, wave-like.
+-- Front of the mass to compare in the Studio (2026-11-17): "<preset>-head-off" (no front, the first version),
+-- "<preset>-head-reduced" (nose ribbons; = the plain preset) and "<preset>-head-mid" (ribbons + 2 small drops).
 --
 -- ctx: parent, origin (caster root), direction (unit), anchor (point to throw at when there is a target),
 --      targets ({ BasePart }: the first one is the target; none = thrown ahead to the preset's demoRange), model (target model, left out of the raycasts: reaching the target is
@@ -13,10 +15,15 @@ local Water = require(script.Parent.Parent.Water)
 local HAND = Vector3.new(0, 0.6, 0) -- studs above the root where the water leaves
 local HAND_AHEAD = 1.6 -- studs ahead of the root
 
+local HEADS = { off = "off", reduced = "reduced", mid = "intermediate" }
+
 local variants = {}
 for _, name in { "A", "B", "C" } do
 	local preset = Water.preset(name) :: any
 	variants[name] = { label = preset.label, preset = name }
+	for suffix, mode in HEADS do
+		variants[name .. "-head-" .. suffix] = { label = preset.label .. ", front " .. mode, preset = name, water = { head = { mode = mode } } }
+	end
 end
 local default = Water.preset("B") :: any
 

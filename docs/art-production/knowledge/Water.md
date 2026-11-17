@@ -94,8 +94,11 @@ redondas**, nunca farpas, e cai.
   - noite: textura sem iluminação e `Brightness` 1,3, nunca emissão;
   - reflexo final da cura: `Trail` curta subindo em volta do personagem, luz só a partir de Medium.
   - **frente da massa**: um `Trail` visto pela ponta vira linha. De frente, a cabeça lia oca (só o meio arco sobre o
-    vazio). Visto pelo dono no Studio em 2026-11-17 `[STUDIO]`. Solução: gotas redondas voltadas para a câmera e
-    presas à cabeça (`LockedToPart`), em todos os tiers `[INF]`; o resultado ainda não foi visto no Studio.
+    vazio). Visto pelo dono no Studio em 2026-11-17 `[STUDIO]`.
+  - Uma gota grande e redonda voltada para a câmera (0,95 da largura) dominava o efeito: "água-viva", "bola azul com
+    uma cauda" `[STUDIO]`. Rejeitada.
+  - Em teste: um nariz de fitas curtas, voltadas para a câmera, da ponta até dentro do corpo, girando devagar. Opção:
+    2 gotas pequenas fora do centro. Ainda não visto no Studio `[INF]`.
   - espuma sem `LockedToPart` fica para trás a 34 studs/s: não serve de volume da cabeça `[INF]`.
   - Uma biblioteca serve todas as variações, e só os presets mudam. `[INF]`
 

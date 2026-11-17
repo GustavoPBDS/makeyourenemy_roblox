@@ -5,7 +5,10 @@
 --              The head sways and heaves (the Trail carries the wave down the body) and breathes (width).
 --   film       second Trail on attachments orbiting the head (reflections wound around the body)
 --   lip        half an arc (curved Beam, WaterCurl) over the head: a crest, never a ring or a tube mouth
---   front      camera-facing WaterDropRound locked to the head: the mass reads full from every angle
+--   front      preset.head.mode: "off" | "reduced" | "intermediate". Nose: short WaterCurl ribbons from a tip
+--              just ahead of the head back into the body, turning slowly (facing the camera, so seen from
+--              the front they close the head; seen from the side they taper the body into a nose).
+--              "intermediate" adds a small, uneven cluster of 2 WaterDropRound locked inside the nose.
 --   foam/drops emitters on the head (foam irregular masses; drops shed with gravity)
 --   crest      (C) a Beam standing on the current behind the head
 --   impact     WaterSplash on the first surface or the target; nothing when it simply runs out
@@ -27,7 +30,10 @@ local HISTORY = 0.6 -- share of lag behind the head where the crest ends
 local TARGET_MARGIN = 0.5 -- studs added to half the width when the head reaches the target
 local TARGET_SURFACE = 0.8 -- studs in front of the target's centre where the water lands on it
 local DROP_FILL = 0.5 -- share of the WaterDropRound frame the drawn drop fills (manifest: 128 px image)
-local HEAD_BEHIND = 0.1 -- the front mass sits this share of width behind the head, inside the body's nose
+-- Where the 2 cluster drops sit inside the nose (share of width; +z = behind the head): off-centre, so the
+-- pair never reads as one round ball.
+local CLUSTER_AT = { Vector3.new(0.12, 0.06, 0.12), Vector3.new(-0.1, -0.07, 0.3) }
+local HEAD_MODES = { off = true, reduced = true, intermediate = true }
 
 local Current = {}
 
@@ -185,28 +191,55 @@ function Current.play(params: { [string]: any }): number
 	end
 
 	local emitters: { ParticleEmitter } = {}
-	-- front of the mass: the body Trail faces the camera but collapses to a line when seen end-on, so from the
-	-- front the head was only the lip's arch over nothing. Camera-facing drops locked to the head keep a body
-	-- there from every angle. Every tier: it is the body itself (about 4 particles), so its rate is not scaled.
-	local headSize = preset.head and preset.head.size or 0
-	if headSize > 0 and Common.ready("head", { "WaterDropRound" }) then
-		local size = W * headSize / DROP_FILL
-		local mass = Particles.emitter(Particles.attachment(head, Vector3.new(0, 0, W * HEAD_BEHIND)), {
-			texture = "WaterDropRound",
-			Name = "WaterFront",
-			LockedToPart = true,
-			Speed = range(0, 0.6),
-			SpreadAngle = Vector2.new(180, 180),
-			Lifetime = range(preset.head.life[1], preset.head.life[2]),
-			Size = ns({ { 0, size * 0.85 }, { 0.5, size }, { 1, size * 0.9 } }),
-			Transparency = ns({ { 0, 1 }, { 0.2, preset.transparency }, { 0.75, preset.transparency + 0.1 }, { 1, 1 } }),
-			Rotation = range(-20, 20),
-			RotSpeed = range(-40, 40),
-			Brightness = brightness,
-			Enabled = false,
-		}) :: ParticleEmitter
-		mass.Rate = preset.head.rate
-		table.insert(emitters, mass)
+	-- front of the mass (every tier: it is the body itself, a few Beams and particles)
+	local headPreset = preset.head or {}
+	local mode = if HEAD_MODES[headPreset.mode] then headPreset.mode else "off"
+	local nose = headPreset.nose
+	local noseTip: Attachment? = nil
+	local noseRims: { Attachment } = {}
+	local noseBeams: { Beam } = {}
+	if mode ~= "off" and nose and Common.ready("curl", Common.TEXTURES.curl) then
+		noseTip = Particles.attachment(head, Vector3.new(0, 0, -W * nose.ahead))
+		for index = 1, nose.ribbons do
+			local rim = Particles.attachment(head, Vector3.new(0, 0, W * nose.length))
+			noseRims[index] = rim
+			noseBeams[index] = Common.beam(noseTip :: Attachment, rim, {
+				Name = "WaterNose",
+				Texture = (textureOf("WaterCurl")),
+				TextureMode = Enum.TextureMode.Wrap,
+				TextureLength = W * 0.8,
+				TextureSpeed = nose.speed, -- the water runs from the tip back into the body
+				Segments = 4,
+				Width0 = W * nose.width0,
+				Width1 = W * nose.width1,
+				Color = ColorSequence.new(preset.color),
+				Transparency = ns(preset.transparency),
+				Enabled = false,
+			})
+		end
+	end
+	local cluster = headPreset.cluster
+	if mode == "intermediate" and cluster and Common.ready("head", { "WaterDropRound" }) then
+		for index, share in cluster.sizes do
+			local at = CLUSTER_AT[index] or Vector3.zero
+			local size = W * share / DROP_FILL
+			local drop = Particles.emitter(Particles.attachment(head, at * W), {
+				texture = "WaterDropRound",
+				Name = "WaterFront",
+				LockedToPart = true,
+				Speed = range(0, 0.4),
+				SpreadAngle = Vector2.new(180, 180),
+				Lifetime = range(cluster.life[1], cluster.life[2]),
+				Size = ns({ { 0, size * 0.8 }, { 0.5, size }, { 1, size * 0.85 } }),
+				Transparency = ns({ { 0, 1 }, { 0.25, preset.transparency + 0.05 }, { 0.75, preset.transparency + 0.15 }, { 1, 1 } }),
+				Rotation = range(-45, 45),
+				RotSpeed = range(-60, 60),
+				Brightness = brightness,
+				Enabled = false,
+			}) :: ParticleEmitter
+			drop.Rate = cluster.rate -- not thinned by the quality tier: two small drops are the body's front
+			table.insert(emitters, drop)
+		end
 	end
 	if tier.foam and Common.ready("foam", Common.TEXTURES.foam) then
 		table.insert(emitters, Particles.emitter(head, {
@@ -248,6 +281,9 @@ function Current.play(params: { [string]: any }): number
 				(item :: any).Enabled = on
 			end
 		end
+		for _, beam in noseBeams do
+			beam.Enabled = on
+		end
 	end
 
 	-- 3. flight: path, wave, breathing, redraws, the raycast and the impact
@@ -261,6 +297,9 @@ function Current.play(params: { [string]: any }): number
 			if item then
 				(item :: any).Enabled = false
 			end
+		end
+		for _, beam in noseBeams do
+			beam.Enabled = false
 		end
 		if film then
 			film.Enabled = false
@@ -331,6 +370,20 @@ function Current.play(params: { [string]: any }): number
 		if lip then
 			lip.CurveSize0 = W * preset.lip.height
 			lip.CurveSize1 = -W * preset.lip.height
+		end
+		-- nose: ribbons from the tip to a ring inside the body, turning with the flow; the ring breathes with
+		-- the head and is flatter than round on a wide current (nose.flat)
+		if noseTip and nose then
+			noseTip.Position = Vector3.new(0, 0, -W * nose.ahead)
+			local radius = half * nose.rim
+			local spin = TAU * nose.spin * t
+			for index, rim in noseRims do
+				local angle = spin + (index - 1) * TAU / #noseRims
+				rim.Position = Vector3.new(math.cos(angle) * radius, math.sin(angle) * radius * nose.flat, W * nose.length)
+			end
+			for _, beam in noseBeams do
+				beam.Width1 = W * nose.width1 * breath
+			end
 		end
 		if crest and crestTail then
 			table.insert(history, { t = t, p = position })

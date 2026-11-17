@@ -8,7 +8,7 @@
 --   _G.MYEVfxSuite.list()                       suites and their steps
 --   _G.MYEVfxSuite.readiness()                  which textures are still empty, and which ids fail to load now
 --   _G.MYEVfxSuite.tour("Lightning")            plays every variant once, one after the other ("Lightning" |
---                                               "Water" | "Heal" | "Fireball" | "All"; optional gap in seconds)
+--                                               "Water" | "WaterHeads" | "Heal" | "Fireball" | "All"; optional gap)
 --   _G.MYEVfxSuite.run("stress")                one suite: "stress" | "mixed" | "lightning" | "heavy" | "cleanup" | "all"
 --                                               ("lightning": C x20 High with / without LOD / without the shared
 --                                               reserve, and C x50 High optimized)
@@ -408,7 +408,7 @@ function M.list()
 			say(string.format("  %d. %s", index, step.label))
 		end
 	end
-	say("tour groups: Lightning, Water, Heal, Fireball, All")
+	say("tour groups: Lightning, Water, WaterHeads, Heal, Fireball, All")
 end
 
 local function begin(work)
@@ -461,7 +461,8 @@ end
 
 local TOURS = {
 	Lightning = "^LightningStudy",
-	Water = "^WaterStream/",
+	Water = "^WaterStream/[ABC]$",
+	WaterHeads = "^WaterStream/[ABC]%-head%-", -- the three fronts (off, reduced, mid) of A, B and C
 	Heal = "^WaterHeal/",
 	Fireball = "^Fireball/",
 }
@@ -469,7 +470,7 @@ local TOURS = {
 function M.tour(group, gap)
 	local patterns = if group == "All" then { TOURS.Fireball, TOURS.Lightning, TOURS.Water, TOURS.Heal } elseif TOURS[group] then { TOURS[group] } else nil
 	if not patterns then
-		say("unknown tour '" .. tostring(group) .. "': Lightning, Water, Heal, Fireball or All")
+		say("unknown tour '" .. tostring(group) .. "': Lightning, Water, WaterHeads, Heal, Fireball or All")
 		return false
 	end
 	local keys = {}

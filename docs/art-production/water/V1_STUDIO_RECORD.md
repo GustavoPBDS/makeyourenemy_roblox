@@ -69,3 +69,45 @@ sem `WaterFoam` e o corpo sem `WaterFilm`. Isso agravou a frente vazia, mas não
 ## 6. Pendente (TESTE MANUAL)
 Repetir as rodadas com `ASSET_LOAD_FAILED` e conferir a frente da corrente de vários ângulos
 (`docs/VFX_LAB.md` 13.6).
+
+## 7. Segunda rodada (2026-11-17, à tarde)
+**Dono:**
+- "Todas as texturas da Water e da Healing agora carregam corretamente." Isso confirma a seção 2: a falha era
+  temporária.
+- "a correção artística exagerou no tamanho e na presença da cabeça do projétil. O resultado parece uma água-viva ou
+  uma bola azul com uma cauda". Pediu um meio-termo entre as duas versões.
+
+**Lightning, as "cinco falhas":**
+- A única textura da Lightning com falha nos relatórios é `LightningStudyCrackle` (93221227516410).
+- O `x5` das linhas "Lightning C x10" da `cleanup` e da `heavy` era o mesmo id contado uma vez por instância que o
+  usava. O lab antigo pré-carregava instância por instância, e cada descarga desenha a carga em vários `ImageLabel`.
+- Conferido de novo nesta rodada: tipo Image, moderação Completed, e a miniatura é a folha 4×4 dos fragmentos.
+- O lab atual conta cada id uma vez por rodada e lista as falhas por chave. Se `Crackle` voltar a falhar, a linha
+  `LOAD FAILED` dirá.
+
+**Correção (Luau, sem textura nova):** `head.mode` por preset, com três modos.
+
+| Modo | O que desenha | Variante no lab |
+|---|---|---|
+| `off` | nada além do meio arco e da espuma (primeira versão) | `WaterStream/<A\|B\|C>-head-off` |
+| `reduced` (padrão) | nariz: 3 fitas curtas de `WaterCurl` (4 na C) | `…-head-reduced` = `WaterStream/<A\|B\|C>` |
+| `intermediate` | o nariz mais um aglomerado de 2 gotas `WaterDropRound` pequenas e fora do centro | `…-head-mid` |
+
+- **Nariz (`reduced`):**
+  - as fitas saem de uma ponta logo à frente da cabeça e entram no corpo atrás dela;
+  - um anel que gira devagar e respira com a cabeça;
+  - fitas voltadas para a câmera: de frente fecham a cabeça, de lado afinam o corpo num nariz;
+  - fluxo da ponta para o corpo (`TextureSpeed`).
+- **Aglomerado (`intermediate`):** gotas com 0,45 e 0,32 da largura, contra 0,95 da gota única anterior (redução
+  de 53% e 66%).
+- **A/B/C** diferem no movimento e no volume, não só no tamanho:
+
+| Preset | Movimento | Nariz |
+|---|---|---|
+| A | tenso e rápido: balanço 0,12, respiração 3,4/s | longo e pontudo, gira a 1,3 volta/s |
+| B | pesado e rolando; continua a referência | igual à referência |
+| C | onda lenta: sobe e desce 0,2, respiração 1,6/s | curto, achatado (0,55), 4 fitas, gira a 0,25 volta/s |
+
+- Fica igual: corpo, película, meio arco, espuma, gotas, crista, impacto, escorrimento, poça, dissipação e toda a
+  Healing.
+- **TESTE MANUAL:** os números são técnicos e iniciais. A escolha do modo e os ajustes são do dono, no Studio.

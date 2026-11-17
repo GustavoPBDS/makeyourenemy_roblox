@@ -477,3 +477,13 @@ Ordem: carregamento → arte (Water e raio) → desempenho. O diagnóstico e as 
     indicação, **não é tempo de GPU nem de renderização**, porque os dois percentis vêm de amostras diferentes;
   - contagens: Beams alocadas e ativas, por descarga, attachments, instâncias, simultâneas, criadas e reaproveitadas
     (pico da reserva), adiadas e o detalhe (3/2/1/0).
+
+### 13.8 Frente da Water: três modos para comparar (2026-11-17, segunda rodada)
+- `Su.tour("WaterHeads", 3)` toca A, B e C com a frente `off`, `reduced` e `mid`, nessa ordem.
+- Chaves soltas: `WaterStream/B-head-off`, `WaterStream/B-head-reduced` e `WaterStream/B-head-mid`. O mesmo vale
+  para A e C. `WaterStream/B` = `reduced`.
+- Ajuste ao vivo:
+  - `W.tune("B", { head = { mode = "intermediate" } })` muda o modo;
+  - `W.tune("B", { head = { nose = { width1 = 0.4 } } })` muda um número do nariz;
+  - `W.reset("B")` volta ao padrão.
+- Registro: `docs/art-production/water/V1_STUDIO_RECORD.md` seção 7.

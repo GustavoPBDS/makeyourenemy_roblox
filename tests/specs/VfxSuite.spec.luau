@@ -15,6 +15,9 @@ return function(T)
 		"LightningStudy/B-on1", "LightningStudy/B-on3", "LightningStudy/C-amber", "LightningStudy/C-violet",
 		"LightningStudy/B-low", "LightningStudy/C-low",
 		"WaterStream/A", "WaterStream/B", "WaterStream/C",
+		"WaterStream/A-head-off", "WaterStream/A-head-reduced", "WaterStream/A-head-mid",
+		"WaterStream/B-head-off", "WaterStream/B-head-reduced", "WaterStream/B-head-mid",
+		"WaterStream/C-head-off", "WaterStream/C-head-reduced", "WaterStream/C-head-mid",
 		"WaterHeal/H1", "WaterHeal/H2",
 	}
 
@@ -235,6 +238,15 @@ return function(T)
 			T.ok(string.find(text, "now: " .. key, 1, true), key .. " toured")
 		end
 		T.ok(string.find(text, "tour done: 3", 1, true))
+		T.no(string.find(text, "now: WaterStream/B-head", 1, true), "the Water tour plays the three presets only")
+		local fromHeads = #env.output
+		T.eq(suite.tour("WaterHeads", 0.5), true)
+		env.tick(60, 1 / 20)
+		local heads = lines(env, fromHeads)
+		for _, key in { "WaterStream/B-head-off", "WaterStream/B-head-reduced", "WaterStream/B-head-mid" } do
+			T.ok(string.find(heads, "now: " .. key, 1, true), key .. " toured")
+		end
+		T.ok(string.find(heads, "tour done: 9", 1, true), "A, B and C with the three fronts")
 		T.eq(suite.tour("Lightning", 0.5), true)
 		env.tick(0.3, 1 / 20)
 		suite.stop()
