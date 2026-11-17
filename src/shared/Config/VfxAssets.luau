@@ -138,6 +138,13 @@ return {
 		LightRay = "", -- 512x64 tiling strip: thin ray, white core, gold and amber edges (Beam Wrap)
 		LightBeam = "", -- 512x128 tiling strip: beam body, white core with lens nodes, pale filaments, wrapped highlights
 		LightRing = "", -- 4x4 of 256 OneShot: thin ring with a refraction line breaking into arcs (flat or facing)
+		-- Blue Fire study V1 (experimental, a visual variation of Fire; gameplay branch): assets/BlueFire/publish/
+		-- <key>.png, manifest.json there; ids file tools/vfx/ids/BlueFireStudy.txt. Empty = not published: the Blue
+		-- Fire kit draws that layer as nothing. Reuses EarthChips (fragments) and EarthDust (soot), tinted.
+		BlueFireFlight = "", -- 8x8 of 128: flight body impostor, rows 0/45/90/135/180 x 12 drawings on 1s (Packed)
+		BlueFireTongue = "", -- 4x4 of 256 OneShot: a tongue born white-hot, licking, cooling (VelocityParallel)
+		BlueFireBurst = "", -- 4x4 of 256 OneShot: squeeze, three masses expanding, tearing, cooling to a cyan rim
+		BlueFireTrail = "", -- 512x128: combustion ribbon for the helix Trails (TextureMode Stretch)
 	},
 
 	-- Animations (sources in assets/Fireball/animation, built in Studio by tools/animations/*.lua).
