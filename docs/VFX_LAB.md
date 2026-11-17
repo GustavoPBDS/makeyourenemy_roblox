@@ -444,3 +444,12 @@ Copiar do Output as linhas `[VFXSUITE]` e o bloco do relatório do lab para o re
 As duas declaram os ids publicados em `assets` (o lab os pré-carrega antes da medição). O texto do `check_assets.py`
 para as chaves `LightningStudy*` vazias diz "layer is skipped", mas as `Beam`s aparecem chapadas (nota acima).
 Nenhum dos dois foi mudado no comportamento artístico.
+
+### 13.6 Primeira rodada no Studio (2026-11-17) e reteste
+Registro completo: `docs/art-production/water/V1_STUDIO_RECORD.md`.
+- Os 5 ids com `ASSET_LOAD_FAILED` estão certos: são do tipo Image, pertencem ao dono e têm moderação Completed.
+  A falha parece temporária, logo depois do envio. Nenhum id foi trocado.
+- A frente oca da corrente agora tem a camada `front` (`WaterDropRound` voltada para a câmera, presa à cabeça). Para
+  comparar: `W.tune("B", { head = { size = 0 } })` desliga; `W.reset("B")` volta.
+- Relatório: uma linha por asset que falhou, com a chave; `load failed (this run)` em cada rodada; `LOAD FAILED
+  <chaves>` em cada linha do roteiro; `Su.readiness()` carrega cada id e lista o que falhar.

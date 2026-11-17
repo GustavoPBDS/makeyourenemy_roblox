@@ -50,6 +50,10 @@ local function stream(label: string, values: { [string]: any }): { [string]: any
 		film = { width = 0.42, radius = 0.3, transparency = 0.45, turnsPerSecond = 3.2, lag = 0.9 }, -- reflection layer (share of width / lag)
 		lip = { length = 0.6, height = 0.45, width = 0.26 }, -- crest on the head (share of width): half an arc, never a ring
 		foam = { size = 0.42, rate = 14 },
+		-- Front of the mass (Studio 2026-11-17: seen from the front the head read hollow, because the body Trail
+		-- collapses when viewed end-on): WaterDropRound particles facing the camera, locked to the head.
+		-- size = visible diameter (share of width); 0 = off (to compare in the lab).
+		head = { size = 0.95, life = { 0.14, 0.22 }, rate = 24 },
 		crest = false, -- wave crest standing on the current (C)
 		crestHeight = 0.55,
 		drops = { shed = 10, size = { 0.18, 0.32 } }, -- fragmentation in flight
@@ -100,6 +104,7 @@ Presets.C = stream("C - wide, wave-like", {
 	arc = 0.8,
 	curve = 0.6,
 	crest = true,
+	head = { size = 0.8 }, -- the crest already stands on the front of the wide current
 	breathe = 0.12,
 	drops = { shed = 13, size = { 0.2, 0.36 } },
 	impact = { scale = 1.45, sheets = 8, thrown = 24, floorDrops = 13 },

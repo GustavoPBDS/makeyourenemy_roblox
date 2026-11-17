@@ -5,6 +5,7 @@
 --              The head sways and heaves (the Trail carries the wave down the body) and breathes (width).
 --   film       second Trail on attachments orbiting the head (reflections wound around the body)
 --   lip        half an arc (curved Beam, WaterCurl) over the head: a crest, never a ring or a tube mouth
+--   front      camera-facing WaterDropRound locked to the head: the mass reads full from every angle
 --   foam/drops emitters on the head (foam irregular masses; drops shed with gravity)
 --   crest      (C) a Beam standing on the current behind the head
 --   impact     WaterSplash on the first surface or the target; nothing when it simply runs out
@@ -25,6 +26,8 @@ local FLOOR_PROBE = 40 -- studs looked down for a floor under an impact
 local HISTORY = 0.6 -- share of lag behind the head where the crest ends
 local TARGET_MARGIN = 0.5 -- studs added to half the width when the head reaches the target
 local TARGET_SURFACE = 0.8 -- studs in front of the target's centre where the water lands on it
+local DROP_FILL = 0.5 -- share of the WaterDropRound frame the drawn drop fills (manifest: 128 px image)
+local HEAD_BEHIND = 0.1 -- the front mass sits this share of width behind the head, inside the body's nose
 
 local Current = {}
 
@@ -182,6 +185,29 @@ function Current.play(params: { [string]: any }): number
 	end
 
 	local emitters: { ParticleEmitter } = {}
+	-- front of the mass: the body Trail faces the camera but collapses to a line when seen end-on, so from the
+	-- front the head was only the lip's arch over nothing. Camera-facing drops locked to the head keep a body
+	-- there from every angle. Every tier: it is the body itself (about 4 particles), so its rate is not scaled.
+	local headSize = preset.head and preset.head.size or 0
+	if headSize > 0 and Common.ready("head", { "WaterDropRound" }) then
+		local size = W * headSize / DROP_FILL
+		local mass = Particles.emitter(Particles.attachment(head, Vector3.new(0, 0, W * HEAD_BEHIND)), {
+			texture = "WaterDropRound",
+			Name = "WaterFront",
+			LockedToPart = true,
+			Speed = range(0, 0.6),
+			SpreadAngle = Vector2.new(180, 180),
+			Lifetime = range(preset.head.life[1], preset.head.life[2]),
+			Size = ns({ { 0, size * 0.85 }, { 0.5, size }, { 1, size * 0.9 } }),
+			Transparency = ns({ { 0, 1 }, { 0.2, preset.transparency }, { 0.75, preset.transparency + 0.1 }, { 1, 1 } }),
+			Rotation = range(-20, 20),
+			RotSpeed = range(-40, 40),
+			Brightness = brightness,
+			Enabled = false,
+		}) :: ParticleEmitter
+		mass.Rate = preset.head.rate
+		table.insert(emitters, mass)
+	end
 	if tier.foam and Common.ready("foam", Common.TEXTURES.foam) then
 		table.insert(emitters, Particles.emitter(head, {
 			texture = "WaterFoam",

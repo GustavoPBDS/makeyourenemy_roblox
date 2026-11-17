@@ -6,7 +6,7 @@
 -- Use (Studio, Play, Command Bar in the CLIENT view, AFTER pasting MYEVfxLab.lua):
 --   paste this file, then
 --   _G.MYEVfxSuite.list()                       suites and their steps
---   _G.MYEVfxSuite.readiness()                  which Config/VfxAssets textures are still empty
+--   _G.MYEVfxSuite.readiness()                  which textures are still empty, and which ids fail to load now
 --   _G.MYEVfxSuite.tour("Lightning")            plays every variant once, one after the other ("Lightning" |
 --                                               "Water" | "Heal" | "Fireball" | "All"; optional gap in seconds)
 --   _G.MYEVfxSuite.run("stress")                one suite: "stress" | "mixed" | "heavy" | "cleanup" | "all"
@@ -45,6 +45,7 @@ local function optional(parent, name)
 end
 local Water = optional(vfxFolder, "Water")
 local Lightning = vfxFolder:FindFirstChild("Effects") and optional(vfxFolder.Effects, "LightningStudy")
+local ContentProvider = game:GetService("ContentProvider")
 local VfxAssets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("VfxAssets"))
 
 local function say(text)
@@ -148,6 +149,25 @@ local function warningCounts()
 	return counts
 end
 
+-- Per asset: how many failed loads the lab has recorded so far (ASSET_LOAD_FAILED subjects).
+local function loadFailures()
+	local counts = {}
+	local entry = L.warnings.ASSET_LOAD_FAILED
+	for contentId, item in (entry and entry.subjects) or {} do
+		counts[contentId] = item.count
+	end
+	return counts
+end
+
+local function keyOf(contentId)
+	for key, id in VfxAssets.Textures or {} do
+		if id == contentId then
+			return key
+		end
+	end
+	return contentId
+end
+
 local function fmt(value, digits)
 	return if type(value) == "number" then string.format("%." .. (digits or 1) .. "f", value) else "n/a"
 end
@@ -172,6 +192,7 @@ local function runStep(step)
 	setQuality(step.quality)
 	lab.set({ count = step.count or 1, interval = step.interval or 1.5 })
 	local before = warningCounts()
+	local failedBefore = loadFailures()
 	local historyBefore = #L.history
 	local started = os.clock()
 	if step.interrupt then
@@ -197,9 +218,16 @@ local function runStep(step)
 		end
 	end
 	table.sort(newWarnings)
+	local failed = {}
+	for contentId, count in loadFailures() do
+		if count > (failedBefore[contentId] or 0) then
+			table.insert(failed, keyOf(contentId))
+		end
+	end
+	table.sort(failed)
 	local run = if #L.history > historyBefore then L.history[#L.history] else nil
 	local tiers = if step.quality then "Water/Lightning " .. step.quality .. ", Fireball device" else "device"
-	local row = rowOf(step, run, newWarnings, settled) .. " | quality " .. tiers
+	local row = rowOf(step, run, newWarnings, settled) .. (if #failed > 0 then " | LOAD FAILED " .. table.concat(failed, ", ") else "") .. " | quality " .. tiers
 	table.insert(M.last, row)
 	say(row)
 	task.wait(PAUSE * TIME)
@@ -209,22 +237,40 @@ function M.readiness()
 	local groups = {}
 	if Lightning and Lightning.schedule then
 		local settings = optional(vfxFolder.Effects.LightningStudy, "Settings")
-		local empty = {}
+		local empty, ids = {}, {}
 		for _, key in (settings and settings.TEXTURES) or {} do
-			if (VfxAssets.Textures[key] or "") == "" then
-				table.insert(empty, key)
-			end
+			local id = VfxAssets.Textures[key] or ""
+			table.insert(if id == "" then empty else ids, if id == "" then key else id)
 		end
-		table.insert(groups, { "LightningStudy", empty, "Beams drawn as flat silhouettes; charge, impact, glow and sparks skipped (VFX_LOOK_NOT_READY)" })
+		table.insert(groups, { "LightningStudy", empty, "Beams drawn as flat silhouettes; charge, impact, glow and sparks skipped (VFX_LOOK_NOT_READY)", ids })
 	end
 	if Water then
-		table.insert(groups, { "WaterStream", Water.missing("Stream"), "the layers without an id are not drawn (VFX_WATER_NOT_READY per stage)" })
-		table.insert(groups, { "WaterHeal", Water.missing("Heal"), "the layers without an id are not drawn (VFX_WATER_NOT_READY per stage)" })
+		table.insert(groups, { "WaterStream", Water.missing("Stream"), "the layers without an id are not drawn (VFX_WATER_NOT_READY per stage)", Water.published("Stream") })
+		table.insert(groups, { "WaterHeal", Water.missing("Heal"), "the layers without an id are not drawn (VFX_WATER_NOT_READY per stage)", Water.published("Heal") })
 	end
 	local ready = true
 	for _, group in groups do
+		-- Does each published id really load here and now? (an id can be right and still fail for a while
+		-- after the upload: Studio 2026-11-17, "No asset content representation found")
+		local failed = {}
+		if #group[4] > 0 then
+			pcall(function()
+				ContentProvider:PreloadAsync(group[4], function(contentId, status)
+					if status == Enum.AssetFetchStatus.Failure then
+						table.insert(failed, keyOf(contentId) .. " " .. tostring(contentId))
+					end
+				end)
+			end)
+		end
+		table.sort(failed)
+		if #failed > 0 then
+			ready = false
+			say(string.format("%s: %d texture(s) FAILED to load now: %s. Repeat Su.readiness() in a few minutes; if it persists, run tools/vfx/ReportVfxAssets.lua", group[1], #failed, table.concat(failed, ", ")))
+		end
 		if #group[2] == 0 then
-			say(group[1] .. ": every texture has an id (confirm they load: tools/vfx/ReportVfxAssets.lua)")
+			if #failed == 0 then
+				say(group[1] .. ": every texture has an id and loaded (" .. #group[4] .. ")")
+			end
 		else
 			ready = false
 			say(string.format("%s: NOT READY for an art review - %d empty: %s. Meanwhile: %s", group[1], #group[2], table.concat(group[2], ", "), group[3]))

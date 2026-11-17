@@ -93,6 +93,10 @@ redondas**, nunca farpas, e cai.
   - lâminas do impacto como `Beam`s com 3 estágios de textura trocados pela idade;
   - noite: textura sem iluminação e `Brightness` 1,3, nunca emissão;
   - reflexo final da cura: `Trail` curta subindo em volta do personagem, luz só a partir de Medium.
+  - **frente da massa**: um `Trail` visto pela ponta vira linha. De frente, a cabeça lia oca (só o meio arco sobre o
+    vazio). Visto pelo dono no Studio em 2026-11-17 `[STUDIO]`. Solução: gotas redondas voltadas para a câmera e
+    presas à cabeça (`LockedToPart`), em todos os tiers `[INF]`; o resultado ainda não foi visto no Studio.
+  - espuma sem `LockedToPart` fica para trás a 34 studs/s: não serve de volume da cabeça `[INF]`.
   - Uma biblioteca serve todas as variações, e só os presets mudam. `[INF]`
 
 ## Erros comuns

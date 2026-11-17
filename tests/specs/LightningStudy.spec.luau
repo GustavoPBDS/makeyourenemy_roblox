@@ -86,7 +86,13 @@ return function(T)
 		for _, key in require_settings(env).TEXTURES do
 			T.eq(type(textures[key]), "string", "Config/VfxAssets has the key " .. key)
 		end
-		T.eq(def.assets, {}, "only published ids are declared (none yet)")
+		local published = {}
+		for _, key in require_settings(env).TEXTURES do
+			if textures[key] ~= "" then
+				table.insert(published, textures[key])
+			end
+		end
+		T.eq(def.assets, published, "only published ids are declared")
 		local abilities = env.shared("Config.Abilities")
 		T.eq(abilities.Lightning, nil, "no Lightning ability")
 		T.eq(abilities.LightningStudy, nil)
@@ -231,6 +237,10 @@ return function(T)
 
 	T.test("no stand-ins: unpublished textures draw flat silhouettes only and say so once", function()
 		local env, _, Vfx, parent = client()
+		local textures = env.shared("Config.VfxAssets").Textures
+		for _, key in require_settings(env).TEXTURES do
+			textures[key] = "" -- unpublished, whatever Config/VfxAssets holds today
+		end
 		Vfx.play("LightningStudy", ctxFor(parent, { quality = "High" }))
 		Vfx.play("LightningStudy", ctxFor(parent, { quality = "High" }))
 		T.eq(#env.logs("VFX_LOOK_NOT_READY"), 1, "said once")

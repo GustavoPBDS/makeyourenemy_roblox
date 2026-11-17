@@ -183,15 +183,58 @@ local function connect(signal, callback)
 	return connection
 end
 
-local function warning(code, detail)
+-- `subject` (optional) keeps one line per thing inside a code (ASSET_LOAD_FAILED: one per asset), so the
+-- report never hides which assets failed behind one count; each new subject is announced once.
+local function warning(code, detail, subject, effect)
 	local entry = L.warnings[code]
 	if not entry then
 		entry = { count = 0 }
 		L.warnings[code] = entry
-		say("WARNING " .. code .. ": " .. detail)
+		if subject == nil then
+			say("WARNING " .. code .. ": " .. detail)
+		end
 	end
 	entry.count += 1
 	entry.detail = detail
+	if subject ~= nil then
+		entry.subjects = entry.subjects or {}
+		local item = entry.subjects[subject]
+		if not item then
+			item = { count = 0, detail = detail, effects = {} }
+			entry.subjects[subject] = item
+			say("WARNING " .. code .. ": " .. detail)
+		end
+		item.count += 1
+		if effect and not table.find(item.effects, effect) then
+			table.insert(item.effects, effect)
+		end
+	end
+end
+
+-- Config/VfxAssets key of a content id ("WaterFoam"), or nil.
+local function assetKeyOf(contentId)
+	for _, group in VfxAssets or {} do
+		if type(group) == "table" then
+			for key, id in group do
+				if id == contentId then
+					return key
+				end
+			end
+		end
+	end
+	return nil
+end
+
+-- A failed load (PreloadAsync, or the engine's own Output line), recorded on the run that asked for it.
+local function assetFailed(run, contentId, how)
+	contentId = tostring(contentId)
+	local key = assetKeyOf(contentId)
+	local name = if key then key .. " " .. contentId else contentId
+	if run then
+		run.loadFailed = run.loadFailed or {}
+		run.loadFailed[name] = (run.loadFailed[name] or 0) + 1
+	end
+	warning("ASSET_LOAD_FAILED", name .. " did not load (" .. how .. ")", contentId, run and run.key)
 end
 
 local function memoryMb()
@@ -687,6 +730,7 @@ end
 local function auditAssets(run)
 	local checks = { { "ParticleEmitter", "Texture" }, { "Beam", "Texture" }, { "Trail", "Texture" }, { "Decal", "Texture" }, { "Texture", "Texture" }, { "ImageLabel", "Image" }, { "MeshPart", "MeshId" }, { "SpecialMesh", "MeshId" } }
 	local toPreload = {}
+	local queued = {} -- one load per content id per run (the same texture on 50 emitters is one asset)
 	for _, item in L.effects:GetDescendants() do
 		for _, check in checks do
 			local className, property = check[1], check[2]
@@ -709,7 +753,10 @@ local function auditAssets(run)
 				elseif not isAssetId(id) then
 					warning("ASSET_ID_UNSET", where .. "." .. property .. " = " .. tostring(id))
 				else
-					table.insert(toPreload, item)
+					if not queued[id] then
+						queued[id] = true
+						table.insert(toPreload, item)
+					end
 				end
 			end
 		end
@@ -726,7 +773,10 @@ local function auditAssets(run)
 	end
 	for _, id in run.entry.def.assets or {} do
 		if isAssetId(id) then
-			table.insert(toPreload, id)
+			if not queued[id] then
+				queued[id] = true
+				table.insert(toPreload, id)
+			end
 		else
 			warning("ASSET_ID_UNSET", run.key .. " declares asset " .. tostring(id))
 		end
@@ -736,7 +786,7 @@ local function auditAssets(run)
 			local ok, problem = pcall(function()
 				ContentProvider:PreloadAsync(toPreload, function(contentId, status)
 					if status == Enum.AssetFetchStatus.Failure then
-						warning("ASSET_LOAD_FAILED", run.key .. " could not load " .. tostring(contentId))
+						assetFailed(run, contentId, "PreloadAsync Failure, " .. run.key)
 					end
 				end)
 			end)
@@ -1105,6 +1155,14 @@ local function report()
 			table.sort(classes)
 			table.insert(lines, "     peak by class: " .. table.concat(classes, ", "))
 		end
+		if run.loadFailed then
+			local failed = {}
+			for name, amount in run.loadFailed do
+				table.insert(failed, name .. " x" .. amount)
+			end
+			table.sort(failed)
+			table.insert(lines, "     load failed (this run): " .. table.concat(failed, ", "))
+		end
 		for _, note in run.notes do
 			table.insert(lines, "     note: " .. note)
 		end
@@ -1121,7 +1179,22 @@ local function report()
 	table.sort(codes)
 	table.insert(lines, "warnings: " .. (if #codes == 0 then "none" else ""))
 	for _, code in codes do
-		table.insert(lines, string.format("  %s x%d: %s", code, L.warnings[code].count, L.warnings[code].detail))
+		local entry = L.warnings[code]
+		if entry.subjects then
+			local subjects = {}
+			for subject, item in entry.subjects do
+				table.insert(subjects, { subject = subject, item = item })
+			end
+			table.sort(subjects, function(a, b)
+				return a.item.detail < b.item.detail
+			end)
+			table.insert(lines, string.format("  %s x%d, %d distinct:", code, entry.count, #subjects))
+			for _, row in subjects do
+				table.insert(lines, string.format("     %s | x%d | effects: %s", row.item.detail, row.item.count, if #row.item.effects > 0 then table.concat(row.item.effects, ", ") else "none open"))
+			end
+		else
+			table.insert(lines, string.format("  %s x%d: %s", code, entry.count, entry.detail))
+		end
 	end
 	local problems = Vfx.problems()
 	if #problems > 0 then
@@ -1870,6 +1943,17 @@ if not OPTIONS.headless then
 	L.ui = buildUi()
 end
 connect(RunService.Heartbeat, onHeartbeat)
+-- The engine's own load errors ("ContentId: rbxassetid://N failed due to: ..."): they also cover textures
+-- that a PreloadAsync reported as fine and then failed to draw. Recorded on the open run, by asset.
+connect(game:GetService("LogService").MessageOut, function(message, messageType)
+	if messageType == Enum.MessageType.MessageOutput or string.find(message, TAG, 1, true) then
+		return
+	end
+	local contentId, reason = string.match(message, "(rbxassetid://%d+) failed due to: (.+)$")
+	if contentId then
+		assetFailed(L.run, contentId, "engine: " .. reason)
+	end
+end)
 if L.ui then
 	task.spawn(function()
 		while L.running do

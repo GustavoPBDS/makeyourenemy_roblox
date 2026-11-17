@@ -105,6 +105,16 @@ return function(T)
 		T.no(bare.globals._G.MYEVfxSuite, "nothing published without the lab")
 
 		local env, lab = start()
+		-- every experimental key gets a test id; WaterFoam's fails to load (Studio 2026-11-17)
+		local textures = env.shared("Config.VfxAssets").Textures
+		local index = 0
+		for key in textures do
+			if string.match(key, "^LightningStudy") or string.match(key, "^Water") or string.match(key, "^Heal") then
+				index += 1
+				textures[key] = "rbxassetid://" .. (9300 + index)
+			end
+		end
+		env.world.config.failAssets = { [textures.WaterFoam] = true }
 		lab.set({ distance = 33, count = 2 })
 		env.runFile(SUITE)
 		local suite = env.globals._G.MYEVfxSuite
@@ -128,7 +138,18 @@ return function(T)
 			T.no(string.find(row, "no run recorded", 1, true), row)
 		end
 		local text = lines(env, from)
-		T.ok(string.find(text, "NOT READY for an art review", 1, true), "readiness says the textures are empty")
+		T.ok(string.find(text, "WaterStream: 1 texture(s) FAILED to load now: WaterFoam " .. textures.WaterFoam, 1, true), "readiness names the asset that fails to load")
+		T.ok(string.find(text, "WaterHeal: every texture has an id and loaded (7)", 1, true))
+		T.ok(string.find(text, "LightningStudy: every texture has an id and loaded (8)", 1, true))
+		local failedRows = 0
+		for _, row in suite.last do
+			if string.find(row, "LOAD FAILED WaterFoam", 1, true) then
+				failedRows += 1
+				T.ok(string.find(row, "Water B", 1, true) or string.find(row, "Mixed", 1, true), "only steps that draw the foam: " .. row)
+			end
+		end
+		T.ok(failedRows > 0, "each row names the asset that failed in that step")
+		T.ok(string.find(text, "LOAD FAILED WaterFoam", 1, true))
 		T.ok(string.find(text, "VFXLAB", 1, true), "the lab report is printed at the end")
 		T.eq(lab.settings.distance, 33, "stage settings restored")
 		T.eq(lab.settings.count, 2, "count restored")

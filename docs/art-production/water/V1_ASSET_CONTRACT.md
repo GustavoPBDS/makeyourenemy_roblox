@@ -62,7 +62,7 @@ Nesse caso, publicar a invertida na **mesma chave**.
 | `init` (`Vfx.Water`) | API: `current`, `heal`, `preset`, `tune` / `reset`, `forceTier`, `missing`, `duration` |
 | `WaterPresets` | todos os números artísticos (A/B/C, H1/H2, regras de qualidade, noite); nunca editado por código |
 | `WaterCommon` | prontidão das texturas (`VFX_WATER_NOT_READY` uma vez por etapa, sem substituto), suportes, `Beam` padrão, noite |
-| `WaterCurrent` | formação na mão, corpo (`Trail`), película, meio arco, espuma, gotas, crista (C), raycast, impacto |
+| `WaterCurrent` | formação na mão, corpo (`Trail`), frente da massa (`WaterDropRound` voltada para a câmera, presa à cabeça; `integration`, 2026-11-17), película, meio arco, espuma, gotas, crista (C), raycast, impacto |
 | `WaterSplash` | lâminas ao longo da superfície, jatos refletidos, escorridos, jatos e poça no chão, gotas |
 | `WaterHealing` | correntes que chegam pelo chão e envolvem sem hélice (nunca dentro do corpo), onda baixa (H2), poça, contas, reflexo final |
 
