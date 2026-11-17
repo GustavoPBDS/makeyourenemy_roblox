@@ -786,6 +786,11 @@ function Fake.new(scheduler, cloud)
 		Raycast = function(_, origin, direction, params)
 			return if world.config.raycast then world.config.raycast(origin, direction, params) else nil
 		end,
+		BulkMoveTo = function(_, parts, cframes)
+			for index, part in parts do
+				part.CFrame = cframes[index]
+			end
+		end,
 	}
 
 	methods.RunService = {

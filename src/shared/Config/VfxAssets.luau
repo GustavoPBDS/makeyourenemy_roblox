@@ -102,6 +102,14 @@ return {
 		HealFlow4 = "rbxassetid://126279091005052", -- drawing 4 of 4
 		HealPuddle = "rbxassetid://86859757911606", -- 4x4 of 256: water gathering at the feet
 		HealGlint = "rbxassetid://96500469152178", -- 256x64 strip: H2 closing reflection
+
+		-- Earth kit, study V1 (experimental, VFX Lab only; not a skill): assets/Earth/publish/<key>.png, layout
+		-- in its manifest.json. The rock meshes are not ids: EarthRocks.glb imported into
+		-- ReplicatedStorage.Assets.Vfx.Earth. Empty = not published: the kit draws plain silhouettes and says so.
+		EarthRock = "", -- 1024 atlas: TextureID of every Earth rock mesh, straight alpha over the part Color
+		EarthDust = "", -- 4x4 of 256 OneShot: dust lumps in two tones (white mask, tinted)
+		EarthChips = "", -- 2x2 of 128 Random: small angular chips (grey mask, tinted)
+		EarthCrack = "", -- 512: radial crack, colours baked (Decal)
 	},
 
 	-- Animations (sources in assets/Fireball/animation, built in Studio by tools/animations/*.lua).
