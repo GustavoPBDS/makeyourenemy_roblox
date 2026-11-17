@@ -102,6 +102,30 @@ Detalhes em `fireball/ITERATION_C.md`, `methods/IMPACTS_AND_EXPLOSIONS.md` e `PR
 | Brilho | `LightEmission` ≤ 0,3 nas massas desenhadas (cor chapada); aditivo só em brasas e num clarão de 2 quadros | cor chapada é a identidade; aditivo sobre arena clara vira mancha |
 | Partículas | só brasas (poucas, seguindo o fluxo, caindo) e um fio de fumaça escura | o resto é desenho |
 
+## Fogo Azul (variação visual, estudo V1, 2026-11-17)
+
+**Aberto**: folhas FS-10 e FS-05, Yoshida p. 52 (Y-F09). Kit e decisões: `bluefire/STUDY_V1.md`.
+
+- **Observado**:
+  - o azul aparece em lascas finas e angulosas, com núcleo branco e borda ciano, em volta de um contato claro;
+  - depois vêm massas escuras de contorno luminoso, que se quebram. `[FOLHA FS-10]`
+- **Observado**: línguas longas e chicoteadas, de borda serrilhada, saem de um ponto. `[FOLHA FS-05]`
+- **Observado**: o sopro começa curto e vira uma corrente estreita na origem, com a frente rasgada e bifurcada.
+  `[LIVRO p.52]`
+- **Decisão**: o mesmo kit de massas da V2 (`mye_mass`/`fire_c2`) desenha o Fogo Azul, sob um perfil próprio, sem recolorir. `[INF]`
+  - O perfil: lobos mais finos, entalhes mais fundos, línguas frias mordendo a face quente, compressão mais forte.
+  - Os valores ficam invertidos: núcleo branco-azulado, corpo azul-celeste, face ciano-pálido e borda azul profundo.
+  - Sem amarelo nem preto.
+- **Decisão**: o voo é desenhado "no 1" (24/s); a concentração pulsa, com as batidas acelerando. `[INF]`
+- **Decisão**: a dissipação esfria para azul-marinho com contorno ciano e se abre em buracos; não vira fumaça cinza. `[INF]`
+- **Imagens da V2**: não servem tingidas, porque têm amarelo, vermelho e preto assados.
+  - O tingimento só serve em máscara branca ou cinza (`EarthChips`, `EarthDust`).
+- **Leitura** `[RENDER assets/BlueFire/preview]`:
+  - o azul profundo da borda segura o piso claro, e à noite o ciano lê forte;
+  - as camadas jovens puxam para branco-ciano, um risco de "massa branca" na corrente.
+- **Erros a evitar** (do pedido do dono): gelo (facetas, ciano liso sem lobos), água (escorrer), eletricidade azul
+  (traço serrilhado fino) e neon (aditivo empilhado).
+
 ## Implementação no Roblox
 - **Como a V2 aprovada faz** `[RBX]`: corpo em voo, carga, impacto e fogo preso usam `Vfx/Impostor` (folha por ângulo, célula por desenho, tempo em quadros de 24 fps). `ParticleEmitter` fica só com fragmentos e línguas. As linhas abaixo descrevem a abordagem anterior por partícula e servem de registro.
 - Corpo em voo e chama da queimadura: `ParticleEmitter` com flipbook `Grid4x4`, `FlipbookMode.Loop`, `FlipbookFramerate` 12, `FlipbookStartRandom` ligado para chamas múltiplas e desligado para o corpo único.
