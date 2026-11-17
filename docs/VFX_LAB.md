@@ -560,3 +560,32 @@ Publicar: `assets/Wind/v1/publish/` → `tools/vfx/ids/WindV1.txt` →
 | W6 | Cores e fundo | branco, cinza e verde muito claro, sem neon; legível em piso claro e escuro |
 | W7 | Low / Medium / High | Low: menos fitas e segmentos, sem ecos nem riscos das pontas |
 | W8 | Custo e limpeza | `L.preset(10)` + `loop("WindStudy/C")`, `L.report()`; `stop()` em qualquer fase; `W.stats()` em zero |
+
+## 18. Light experimental (kit e estudo V1, branch `gameplay`)
+
+O kit está em `src/client/Vfx/Light/` e o demonstrador é `LightStudy/A|B|C`: A é o projétil, B o feixe e C a
+expansão. Não são skills. Direção e técnicas: `docs/art-production/light/STUDY_V1.md`.
+
+Raios, feixe, estrelas e anéis dependem de `LightStar`, `LightRay`, `LightBeam` e `LightRing`. Com elas vazias,
+nada disso é desenhado, aparece `VFX_LIGHT_NOT_READY` e só as centelhas (`IceGlint`) aparecem.
+
+Publicar: `assets/Light/publish/` → `tools/vfx/ids/LightStudy.txt` →
+`python -I -X utf8 tools/vfx/check_assets.py --set-file tools/vfx/ids/LightStudy.txt` → `check` → reiniciar o `rojo serve`.
+
+| Para | Comando (`L = _G.MYEVfxLab`) |
+|---|---|
+| Jogar | `L.play("LightStudy/A")`, `"LightStudy/B"`, `"LightStudy/C"` |
+| Ajuste ao vivo | `G = require(game.Players.LocalPlayer.PlayerScripts.Client.Vfx.Light)`; `G.tune("B", { beam = { hold = 2 } })`; `G.reset()` |
+| Qualidade | `G.forceTier("Low" \| "Medium" \| "High")`; `G.forceTier(nil)` |
+| Beams, luzes, reserva | `G.stats()` |
+
+| # | Conferir | Esperado |
+|---|---|---|
+| L1 | Concentração (A, B, C) | raios finos curvos fechando no ponto, um arco que fecha girando, a estrela no fim; nada de esfera de glow |
+| L2 | A | ponto rápido com rastro afilado e 2 rastros finos enrolados; impacto: estrela de pé, anel no plano da superfície, raios curtos |
+| L3 | B | o feixe mostra o interior (núcleo com nós viajando, filamentos, destaques diagonais) e não parece um laser liso; hélices e pulsos correndo |
+| L4 | Impacto de B | luz jogada para um lado (o reflexo), não uma explosão; o feixe fecha afinando e termina em centelhas esparsas |
+| L5 | C | clarão curto (nunca tela branca), raios longos e curtos, 2 ondas no chão que se quebram em arcos, centelhas subindo |
+| L6 | Dia e noite | `LightEmission` 0,2: o âmbar segura o contorno no piso claro; nenhum bloom; não lembra o Lightning |
+| L7 | Low / Medium / High | Low: menos raios e segmentos, sem ecos, hélices, segunda onda nem `PointLight` |
+| L8 | Custo e limpeza | `L.preset(10)` + `loop("LightStudy/C")`, `L.report()`; no máximo 4 `PointLight` vivas; `stop()` em qualquer fase; `G.stats()` em zero |
