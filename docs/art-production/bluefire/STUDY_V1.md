@@ -85,3 +85,27 @@ Sem ids, corpo, línguas, erupção e rastros não aparecem (`VFX_BLUEFIRE_NOT_R
 - **Prévias**: são montagens com as células reais, não capturas.
   - Em B, os sprites foram girados à mão; o jogo os alinha pela velocidade.
   - Em A, a erupção do impacto ficou cortada na borda da imagem.
+
+## 6. Studio (dono, 2026-11-17, `integration`): kit experimental V1, resultado artístico abaixo do esperado
+Ids das 4 texturas publicados (`assets/Publish/LightDarknessBlueFireV1/`, 76 ids no total).
+
+`BlueFireStudy/B` ×10 (`MYEVfxLab`):
+
+| Casts | Quadro médio / p95 | FPS mín. |
+|---|---|---|
+| 150 | 16,7 / 18,1 ms | 37 |
+
+**Limites destes números:**
+- uma execução, num computador só (o do dono), no Studio;
+- os trechos enviados **não comprovam a limpeza residual**: não trazem a linha de sobras do relatório;
+- nada medido em celular nem no cliente publicado;
+- o trecho não traz Lua, Beams nem instâncias.
+
+**Pendências (não resolvidas):**
+1. Algumas chamas parecem placas sobrepostas e massas desconectadas.
+2. Em certos momentos lembra água ou gelo.
+3. Continuidade, agressividade, combustão e silhuetas.
+4. Rastro: eliminar a aparência de sequência de bolinhas.
+5. Preservar a identidade cromática azul.
+
+Backlog central: `docs/art-production/BACKLOG.md`.

@@ -141,6 +141,11 @@ fast-forward das outras três). Próximos estilos: **Lava** na `gameplay` (`know
 **Etapa seguinte (2026-11-17, terceira):** Lava + Vento entraram na `main` do mesmo modo. Próximos estilos: **Luz** na
 `gameplay` (`knowledge/Light.md`) e **Escuridão** na `content` (`knowledge/Darkness.md`).
 
+**Etapa seguinte (2026-11-17, quarta, última da produção inicial):** Luz + Fogo Azul (`gameplay`) e Escuridão
+(`content`) entraram na `main` do mesmo modo (`--no-ff` da `integration`, fast-forward das outras três; 76 ids, 370
+testes). Com isso estão concluídos os **dez kits visuais V1** da biblioteca elemental. Não há estilo seguinte agendado:
+refinamentos em `docs/art-production/BACKLOG.md`, e qualquer nova produção depende de um pedido do dono.
+
 **Sincronizar as duas a partir da mesma base** (cada sessão na sua worktree, depois do merge da `integration` na
 `main`; seção 6):
 

@@ -79,3 +79,25 @@ a um, perde densidade. Os pedaços caem para dentro, nunca para fora.
   - `LightningStudySpark` pode ler elétrica demais mesmo tingida.
 - Custo previsto em High (pico): A ~60 Beams + ~55 rótulos; B ~110 Beams + ~70 rótulos; C ~110 Beams + ~100 rótulos.
   Low corta lóbulos, tendões, galhos, satélites e partículas.
+
+## 6. Studio (dono, 2026-11-17, `integration`): kit experimental V1, com refinamento pendente
+Ids das 3 texturas publicados (`assets/Publish/LightDarknessBlueFireV1/`, 76 ids no total).
+
+`DarknessStudy/C` ×10 (`MYEVfxLab`):
+
+| Casts | Quadro médio / p95 | FPS mín. |
+|---|---|---|
+| 150 | 16,7 / 18,9 ms | 26 |
+
+**Limites destes números:**
+- uma execução, num computador só (o do dono), no Studio;
+- os trechos enviados **não comprovam a limpeza residual**: não trazem a linha de sobras do relatório;
+- nada medido em celular nem no cliente publicado;
+- o trecho não traz Lua, Beams nem instâncias.
+
+**Pendências (não resolvidas):**
+1. Alguns efeitos somem ao mudar o ângulo da câmera: investigar orientação das fitas e das Beams, camadas e LOD.
+2. Leitura em ambientes noturnos.
+3. Continuidade, profundidade e presença das massas sombrias.
+
+Backlog central: `docs/art-production/BACKLOG.md`.

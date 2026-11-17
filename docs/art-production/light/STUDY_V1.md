@@ -73,3 +73,22 @@ Sem ids, nada de fita, estrela ou anel é desenhado (`VFX_LIGHT_NOT_READY`): nã
 - **Partículas que já existem**: as estrelas usam `Lifetime` fixo por emissor. Mudar `tune` de tamanho ou vida
   cria outro emissor na play seguinte, sem efeito nas partículas vivas.
 - **Chave antiga**: `LightFlash` (biblioteca `light_flash`, vazia) continua em `VfxAssets` e não é usada por este kit.
+
+## 6. Studio (dono, 2026-11-17, `integration`): aprovada artisticamente como kit experimental V1
+Ids das 4 texturas publicados (`assets/Publish/LightDarknessBlueFireV1/`, 76 ids no total).
+
+`LightStudy/C` ×10 (`MYEVfxLab`):
+
+| Casts | Quadro médio / p95 | FPS mín. |
+|---|---|---|
+| 130 | 16,7 / 18,1 ms | 30 |
+
+**Limites destes números:**
+- uma execução, num computador só (o do dono), no Studio;
+- os trechos enviados **não comprovam a limpeza residual**: não trazem a linha de sobras do relatório;
+- nada medido em celular nem no cliente publicado;
+- o trecho não traz Lua, Beams nem instâncias.
+
+**Decisão do dono:** preservar a aparência atual. Nenhuma pendência artística.
+
+Backlog central: `docs/art-production/BACKLOG.md`.
