@@ -560,3 +560,33 @@ Publicar: `assets/Wind/v1/publish/` → `tools/vfx/ids/WindV1.txt` →
 | W6 | Cores e fundo | branco, cinza e verde muito claro, sem neon; legível em piso claro e escuro |
 | W7 | Low / Medium / High | Low: menos fitas e segmentos, sem ecos nem riscos das pontas |
 | W8 | Custo e limpeza | `L.preset(10)` + `loop("WindStudy/C")`, `L.report()`; `stop()` em qualquer fase; `W.stats()` em zero |
+
+## 19. Darkness experimental (kit e biblioteca V1, branch `content`)
+
+O kit está em `src/client/Vfx/Darkness/` e o demonstrador é `DarknessStudy/A|B|C`: A projétil de sombra, B corrente de
+sombra, C vórtice de sombra. Não são skills; a absorção é só visual. Direção e técnicas: `docs/art-production/darkness/STUDY_V1.md`.
+
+Massas e manchas dependem de `DarknessMass`; tendões, correntes e espirais de `DarknessTendril`; fragmentos de
+`DarknessFleck`. Com uma chave vazia, aquela camada não é desenhada e aparece `VFX_DARKNESS_NOT_READY` (sem
+substitutos). As linhas de sucção reaproveitam `LightningStudySpark`. Publicar: `assets/Darkness/v1/publish/` →
+`tools/vfx/ids/DarknessV1.txt` → `python -I -X utf8 tools/vfx/check_assets.py --set-file tools/vfx/ids/DarknessV1.txt`
+→ `check` → reiniciar o `rojo serve`.
+
+| Para | Comando (`L = _G.MYEVfxLab`) |
+|---|---|
+| Jogar | `L.play("DarknessStudy/A")`, `"DarknessStudy/B"`, `"DarknessStudy/C"` |
+| Ajuste ao vivo | `D = require(game.Players.LocalPlayer.PlayerScripts.Client.Vfx.Darkness)`; `D.tune("C", { core = { radius = 1.5 } })`; `D.tune("A", { colors = { rim = Color3.fromRGB(150, 110, 210) } })`; `D.reset()` |
+| Qualidade | `D.forceTier("Low" \| "Medium" \| "High")`; `D.forceTier(nil)` |
+| Rótulos e Beams vivos / reservas | `D.stats()` |
+
+| # | Conferir | Esperado |
+|---|---|---|
+| D1 | Ângulos (`Side`, `Gameplay`, de frente para o lançador, de cima) | as massas leem iguais de qualquer lado; manchas legíveis de cima e de lado; tendões não somem inteiros |
+| D2 | Silhueta | uma massa só, assimétrica, de borda rasgada; orla fina só por fora, faixa violeta por dentro, núcleo quase preto; nunca uma esfera |
+| D3 | A | junta na mão em degraus com fragmentos sugados, pausa, voa com a traseira arrastada e tendões; abre, mancha, retrai em degraus |
+| D4 | B | tendões em caminhos curvos diferentes pelo chão, galhos que brotam e recolhem, espiral em volta do alvo; ao soltar, escorrem para o alvo |
+| D5 | C | poça girando, espirais e massas pequenas engolidas (o núcleo pulsa), compressão com orla mais clara, explosão curta, desfaz em lóbulos para dentro |
+| D6 | Cores e fundo | preto, cinza muito escuro, violeta profundo; sem Neon nem luz; legível em piso claro de dia e em mapa escuro; não parece fogo roxo, fumaça nem raio recolorido |
+| D7 | Ordenação | tendões atrás das massas, manchas sem disputar com o piso, nenhum corte reto nas manchas |
+| D8 | Low / Medium / High | Low: menos lóbulos, tendões, satélites e partículas, sem galhos nem linhas |
+| D9 | Custo e limpeza | `L.preset(10)` + `loop("DarknessStudy/C")`, `L.report()`; `stop()` em qualquer fase; `D.stats()` em zero |
