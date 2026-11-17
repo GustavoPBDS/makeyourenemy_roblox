@@ -71,3 +71,23 @@ e detritos. Nunca um anel fechado nem simétrico.
 - Custo previsto em High:
   - A: ~30 Beams;
   - C: ~50 Beams, mais 3 emissores de poeira e 1 de detritos.
+
+## 6. Studio (dono, 2026-11-17, `integration`): aprovado como kit experimental V1, com refinamento artístico pendente
+Ids das 2 texturas publicados (`assets/Publish/LavaWindV1/`).
+
+`WindStudy/C` ×10 (`MYEVfxLab`):
+
+| Casts | Quadro médio / p95 | FPS mín. |
+|---|---|---|
+| 190 | 16,8 / 19,0 ms | 27 |
+
+**Limites destes números:**
+- uma execução, num computador só (o do dono), no Studio;
+- os trechos enviados **não comprovam a limpeza residual**: não trazem a linha de sobras do relatório;
+- nada medido em celular nem no cliente publicado.
+- O trecho não traz Lua, Beams nem instâncias.
+
+**Pendências para o refinamento artístico (não resolvidas):**
+1. Legibilidade, principalmente de dia.
+2. Investigar transparência, contraste, LOD e carregamento das fitas.
+3. Leitura das lâminas e correntes sem transformar o vento em massa sólida.

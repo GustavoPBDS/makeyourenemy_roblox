@@ -6,9 +6,9 @@
 # No mesh to import: Lava uses the 7 Earth meshes already in ReplicatedStorage.Assets.Vfx.Earth.
 # Never put an id here that was not published by the owner of the game.
 
-LavaRock=
-LavaPool=
-LavaSplash=
-LavaCrack=
-WindStrands=
-WindBand=
+LavaRock=108021920188404
+LavaPool=78856698885087
+LavaSplash=96824270948495
+LavaCrack=86913388492069
+WindStrands=74457332790769
+WindBand=123235370830947

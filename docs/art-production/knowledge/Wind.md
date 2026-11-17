@@ -42,7 +42,7 @@ Fumaça verde opaca; esfera ou disco que esconde o jogador; arco de espessura co
 
 Asset: `assets/VfxLibrary` → `wind_crescent`.
 
-## Kit V1 (`docs/art-production/wind/STUDY_V1.md`, `[HARNESS]`, ainda sem `[RBX]`)
+## Kit V1 (`docs/art-production/wind/STUDY_V1.md`), aprovado pelo dono no Studio em 2026-11-17 como experimental `[RBX]`; pendências (legibilidade de dia) na seção 6
 - Fitas = polilinhas de Beams `FaceCamera` com largura por vértice (pontas zero); a lâmina dobra as pontas para fora do plano para ler de trás. `[INF]`
 - Duas máscaras que se repetem (`WindStrands`, `WindBand`); riscos, poeira e detritos reaproveitam ids publicados de Lightning e Earth. `[INF]`
 - Pressão = 2 arcos parciais em planos diferentes + linhas de concentração; nunca anel fechado. `[INF]`

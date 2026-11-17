@@ -122,15 +122,15 @@ return {
 		-- Lava kit, study V1 (experimental, VFX Lab only; a visual branch of Earth, not a skill):
 		-- assets/Lava/publish/<key>.png, manifest.json there; ids file tools/vfx/ids/LavaStudy.txt. No new mesh:
 		-- the Earth rocks. Empty = not published: that layer is not drawn and the kit says VFX_LAVA_NOT_READY.
-		LavaRock = "", -- 1024 atlas, Earth UV layout: TextureID of the Lava rocks, opaque crust, fissures see-through to the part Color
-		LavaPool = "", -- 4x4 of 256 OneShot: a lobe of lava from above cooling to crust (flat particle), colours baked
-		LavaSplash = "", -- 4x4 of 256 OneShot: thick magma clumps (crown of tongues and drops), colours baked
-		LavaCrack = "", -- 512: glowing radial crack (flat particle), colours baked
+		LavaRock = "rbxassetid://108021920188404", -- 1024 atlas, Earth UV layout: TextureID of the Lava rocks, opaque crust, fissures see-through to the part Color
+		LavaPool = "rbxassetid://78856698885087", -- 4x4 of 256 OneShot: a lobe of lava from above cooling to crust (flat particle), colours baked
+		LavaSplash = "rbxassetid://96824270948495", -- 4x4 of 256 OneShot: thick magma clumps (crown of tongues and drops), colours baked
+		LavaCrack = "rbxassetid://86913388492069", -- 512: glowing radial crack (flat particle), colours baked
 		-- Wind library V1 (experimental; content branch): assets/Wind/v1/publish/<key>.png, manifest.json there;
 		-- ids file tools/vfx/ids/WindV1.txt. Empty = not published: the Wind kit draws that layer as nothing.
 		-- The kit also reuses LightningStudySpark (streaks), EarthDust and EarthChips (dust, debris).
-		WindStrands = "", -- 512x64 tiling strip: broken white strands with sharp ends (Beam Wrap; Trail Stretch)
-		WindBand = "", -- 512x128 tiling strip: pale band, bright outer edge, torn serrated inner edge
+		WindStrands = "rbxassetid://74457332790769", -- 512x64 tiling strip: broken white strands with sharp ends (Beam Wrap; Trail Stretch)
+		WindBand = "rbxassetid://123235370830947", -- 512x128 tiling strip: pale band, bright outer edge, torn serrated inner edge
 	},
 
 	-- Animations (sources in assets/Fireball/animation, built in Studio by tools/animations/*.lua).

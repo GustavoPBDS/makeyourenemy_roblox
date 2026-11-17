@@ -46,3 +46,5 @@ Decisões do kit e o que conferir no Studio: `docs/art-production/lava/STUDY_V1.
 - Projétil de magma: mesh de gota com crosta + pingos atrás + `lava_splat` aderindo à superfície do impacto.
 
 Asset: `assets/VfxLibrary` → `lava_splat`.
+
+- **Kit V1 aprovado pelo dono no Studio em 2026-11-17** como experimental, com refinamento artístico pendente (principal: identidade própria, distinta da Terra) `[RBX]`. Números e pendências em `lava/STUDY_V1.md` seção 6.

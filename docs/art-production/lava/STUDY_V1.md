@@ -85,3 +85,28 @@ Compartilhados fora da pasta: `Config/VfxAssets` (bloco `Lava*`), `tests/specs/V
   - `SmoothPlastic` com `Color` quente pode ficar apagado no escuro (L2);
   - partícula `VelocityPerpendicular` colada na parede (o Ice só a usou no chão) (L3).
 - Harness: 11 testes de Lava (ciclo de vida, pool compartilhado, parede, `stop()`, calor, luzes, ajuste). Não mede tempo nem aparência.
+
+## 6. Studio (dono, 2026-11-17, `integration`): aprovado como kit experimental V1, com refinamento artístico pendente
+Ids das 4 texturas publicados (`assets/Publish/LavaWindV1/`). Usa as 7 malhas da Terra já presentes no place.
+
+`LavaStudy/C` ×10 (`MYEVfxLab`):
+
+| Casts | Quadro médio / p95 | FPS mín. | Lua p95 / máx. | Pico de Parts | Criados / reaproveitados | Efeitos ativos (pico) | Atualizações adiadas |
+|---|---|---|---|---|---|---|---|
+| 160 | 16,7 / 18,1 ms | 15 | 2,10 / 5,74 ms | 225 | 251 / 1020 | 50 | 486 |
+
+**Limites destes números:**
+- uma execução, num computador só (o do dono), no Studio;
+- os trechos enviados **não comprovam a limpeza residual**: não trazem a linha de sobras do relatório;
+- nada medido em celular nem no cliente publicado.
+- O FPS mínimo de 15, com p95 baixo, indica picos isolados, mas a causa não foi isolada nos trechos enviados.
+
+**Pendências para o refinamento artístico (não resolvidas):**
+1. Identidade própria: hoje parece Terra demais, mesmo compartilhando malhas e infraestrutura.
+2. Gotas de magma: silhueta, proporção, trajetória, deformação e dissipação estranhas.
+3. Sensação de viscosidade e de massa parcialmente derretida.
+4. Volume visual do fluxo.
+5. Contraste entre a crosta escura e as fissuras incandescentes.
+6. Respingos e fumaça vulcânica.
+7. Impactos de Lava distintos dos de Terra.
+8. Leitura do resfriamento e da solidificação.
