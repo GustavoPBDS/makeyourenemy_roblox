@@ -77,7 +77,7 @@ redondas**, nunca farpas, e cai.
 - **Partículas**: só gotas (redondas, ou em gota longa quando rápidas), de tamanhos variados, com gravidade; espuma em tufos.
 - **Cura**: mesma água mais clara; converge, sobe, mais lenta; contas que sobem. Sem verde, sem estrela, sem brilho. `[RENDER]`
 
-## Implementação no Roblox (recomendação; nada visto no Studio)
+## Implementação no Roblox (kit V1 validado no Studio pelo dono em 2026-11-17; técnica geral em `docs/ART_PIPELINE.md` 6)
 - **Corpo de corrente = `Trail` da cabeça** (`Lifetime` = comprimento ÷ velocidade, `FaceCamera`, textura em `Stretch`, afinando por `WidthScale`). O `Trail` já nasce preso à mão e se acumula no ponto de impacto: a continuidade vem de graça. `[INF]`, modelado no mock-up `[RENDER]`
 - **Película em hélice**: segundo `Trail` com anexos girando (regra da Fireball: voltas/s ≥ 0,5 / `Lifetime`).
 - **Crista da cabeça e cortina**: `Beam` curvo (`CurveSize`) com `TextureSpeed`.
@@ -88,7 +88,7 @@ redondas**, nunca farpas, e cai.
 - **Gotas**: partículas com `Acceleration` (2 desenhos).
 - **Não** usar o impostor por ângulo no corpo de uma corrente (a fita já resolve). Talvez numa massa compacta que paira.
 - Translucidez: `Transparency` 0,15–0,35 no corpo, borda, riscos e espuma opacos. Sem `LightEmission` (vira neon). Sem refração: "molhado" vem do desenho.
-- **Kit V1** (código; aparência não vista no Studio):
+- **Kit V1** (`[STUDIO]`: direção aprovada, H2 em especial):
   - cabeça com meio arco em `Beam` curvo, nunca anel (o anel lia como boca de tubo, apontado pelo dono);
   - lâminas do impacto como `Beam`s com 3 estágios de textura trocados pela idade;
   - noite: textura sem iluminação e `Brightness` 1,3, nunca emissão;
@@ -97,8 +97,11 @@ redondas**, nunca farpas, e cai.
     vazio). Visto pelo dono no Studio em 2026-11-17 `[STUDIO]`.
   - Uma gota grande e redonda voltada para a câmera (0,95 da largura) dominava o efeito: "água-viva", "bola azul com
     uma cauda" `[STUDIO]`. Rejeitada.
-  - Em teste: um nariz de fitas curtas, voltadas para a câmera, da ponta até dentro do corpo, girando devagar. Opção:
-    2 gotas pequenas fora do centro. Ainda não visto no Studio `[INF]`.
+  - **Aprovado (`head-mid`, padrão de A/B/C)** `[STUDIO]`:
+    - nariz de fitas curtas `WaterCurl`, voltadas para a câmera, da ponta até dentro do corpo, girando devagar;
+    - duas gotas pequenas fora do centro (0,45 e 0,32 da largura).
+  - Os modos `off` e `reduced` ficam no kit para reuso.
+  - A/B/C se distinguem pelo movimento: A tenso e rápido, B pesado e rolando, C onda lenta de frente achatada.
   - espuma sem `LockedToPart` fica para trás a 34 studs/s: não serve de volume da cabeça `[INF]`.
   - Uma biblioteca serve todas as variações, e só os presets mudam. `[INF]`
 

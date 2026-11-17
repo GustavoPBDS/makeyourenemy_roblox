@@ -1939,6 +1939,9 @@ local function stopLab()
 end
 
 initStage()
+if Vfx.preload then
+	Vfx.preload() -- every registered effect's assets, with limited retries (Vfx/Preload), before the first run
+end
 if not OPTIONS.headless then
 	L.ui = buildUi()
 end

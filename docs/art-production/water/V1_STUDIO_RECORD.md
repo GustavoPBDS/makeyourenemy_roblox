@@ -111,3 +111,34 @@ Repetir as rodadas com `ASSET_LOAD_FAILED` e conferir a frente da corrente de v�
 - Fica igual: corpo, película, meio arco, espuma, gotas, crista, impacto, escorrimento, poça, dissipação e toda a
   Healing.
 - **TESTE MANUAL:** os números são técnicos e iniciais. A escolha do modo e os ajustes são do dono, no Studio.
+
+## 8. Encerramento da etapa (2026-11-17)
+**Dono:**
+- "Aprovo artisticamente o head-mid da Water." Ele virou o padrão de A, B e C; `off` e `reduced` ficam para reuso.
+- "Os resultados dos testes de Lightning, Water, Healing, Mixed, Stress, Cleanup e Heavy são suficientemente
+  satisfatórios para encerrarmos esta etapa."
+
+**Registro das medições:**
+- As medições de stress da Water (relatórios de 14:18 a 14:22) usaram o modo **reduced**.
+- O **head-mid** foi aprovado artisticamente e testado individualmente, sem nova rodada de stress.
+- A diferença de custo é de 2 partículas presas por corrente.
+
+| Etapa | p95 / máx. (ms) | fps mín. | Pico de instâncias | Sobras |
+|---|---|---|---|---|
+| Water B ×20 High | 18,1 / 25,1 | 40 | 3080 | 0 |
+| Water B ×50 High | 18,4 / 55,0 | 18 | 7700 | 0 |
+| Heal H2 ×20 High | 18,1 / 19,2 | 52 | 1000 | 0 |
+| Mixed ×15 High | 22,0 / 40,8 | 25 | 6248 | 0 |
+| Cleanup (10 interrupções) | — | — | — | 0 em todas |
+
+Lightning: `docs/art-production/lightning/PERFORMANCE.md` seção 8.
+
+**Carregamento:**
+- A primeira etapa de Heal da sessão teve `LOAD FAILED HealFlow2, HealFlow3, HealFlow4, HealGlint, HealPuddle`. O
+  Output também registrou `HealGlint` "No asset content representation found".
+- A etapa seguinte (Heal ×20) carregou tudo.
+- Mesmo padrão das rodadas anteriores: falha temporária na primeira busca.
+- Correção:
+  - `Vfx/Preload` busca os ids antes do uso, com até 3 tentativas espaçadas (`GameConfig.Vfx.Preload`);
+  - o lab chama `Vfx.preload()` ao abrir;
+  - os looks oficiais pré-carregam a versão ativa no início do jogo.

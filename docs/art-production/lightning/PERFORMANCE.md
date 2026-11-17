@@ -133,3 +133,21 @@ Mesmo palco e mesmos passos do Suite, na pasta `MakeYourEnemy-Integration` depoi
 - **Reparentar**: mudar o `Parent` de `Beam`s ao passar para a reserva tem custo na engine. Se `created` cair e o p95 não, comparar com `sharedReserve = false`.
 - **Juntas compartilhadas**: abaixo de 20° não há extensão. Conferir no "Juntas e emendas" do `LAB_TEST.md` (`camera = "Side"`, `timeScale = 0.25`).
 - **LOD**: o limiar em pixels usa `ViewportSize` e `FieldOfView` da câmera; em telas pequenas (celular), o detalhe cai mais cedo, de propósito.
+
+## 8. Remedição no Studio (dono, 2026-11-17, `integration`, todas as otimizações)
+Encerrada como satisfatória pelo dono.
+
+| Etapa | Antes: p95 / máx. (ms), fps mín., Beams no pico | Depois: p95 / máx. (ms), fps mín., Beams no pico | Lua p95 (driver) |
+|---|---|---|---|
+| C ×5 High | 20,9 / 64,8, 15, 1824 | 18,0 / 19,0, 53, 799 | 3,95 ms |
+| C ×20 High | 79,7 / 144,5, 7, 7069 | 18,9 / 53,9, 19, 1847 | 8,50 ms |
+| C ×20 Low | 20,1 / 64,8, 15, 1775 | 18,1 / 19,1, 52, 725 | 4,90 ms |
+| C ×50 High | 300,6 / 340,7, 3, 17177 | 32,2 / 58,3, 17, 2554 | 19,90 ms |
+
+- As colunas Antes / Depois mostram o tempo total de quadro medido pelo lab, as instâncias e a sobra. A sobra foi 0
+  em todas as etapas.
+- "Lua p95" é o driver da Lightning, medido pelo estudo.
+- O resto do quadro (renderização, física, outros scripts, motor) não é medido pelo Lua. A diferença entre quadro e
+  Lua é só uma indicação.
+- A comparação com e sem LOD e reserva (`Su.run("lightning")`) não foi rodada; o dono encerrou a etapa sem ela.
+- O aviso de carregamento de `LightningStudyCrackle` (seção 6) não voltou a aparecer.

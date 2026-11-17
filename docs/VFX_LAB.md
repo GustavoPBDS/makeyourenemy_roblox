@@ -481,7 +481,8 @@ Ordem: carregamento → arte (Water e raio) → desempenho. O diagnóstico e as 
 ### 13.8 Frente da Water: três modos para comparar (2026-11-17, segunda rodada)
 - `Su.tour("WaterHeads", 3)` toca A, B e C com a frente `off`, `reduced` e `mid`, nessa ordem.
 - Chaves soltas: `WaterStream/B-head-off`, `WaterStream/B-head-reduced` e `WaterStream/B-head-mid`. O mesmo vale
-  para A e C. `WaterStream/B` = `reduced`.
+  para A e C. `WaterStream/B` = `mid`, aprovado pelo dono e padrão desde o encerramento da etapa.
+- O lab chama `Vfx.preload()` ao abrir (pré-carga com tentativas, `Vfx/Preload`).
 - Ajuste ao vivo:
   - `W.tune("B", { head = { mode = "intermediate" } })` muda o modo;
   - `W.tune("B", { head = { nose = { width1 = 0.4 } } })` muda um número do nariz;

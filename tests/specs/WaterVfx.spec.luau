@@ -413,15 +413,18 @@ return function(T)
 		T.eq(#drops, 0, "off: no drop")
 		finish(handle)
 
-		-- reduced (the plain preset): nose ribbons only, no camera-facing ball
-		for _, key in { "WaterStream/B", "WaterStream/B-head-reduced" } do
-			handle, _, noses, drops = front(key)
-			T.eq(#noses, Presets.B.head.nose.ribbons, key .. ": nose ribbons")
-			T.eq(#drops, 0, key .. ": no drop at all")
-			finish(handle)
+		-- reduced: nose ribbons only, no camera-facing ball
+		handle, _, noses, drops = front("WaterStream/B-head-reduced")
+		T.eq(#noses, Presets.B.head.nose.ribbons, "reduced: nose ribbons")
+		T.eq(#drops, 0, "reduced: no drop at all")
+		finish(handle)
+		-- intermediate is the default of A, B and C (approved in the Studio)
+		for _, name in { "A", "B", "C" } do
+			T.eq(Presets[name].head.mode, "intermediate", name .. ": intermediate by default")
 		end
-		handle, _, noses = front("WaterStream/B", "Low")
+		handle, _, noses, drops = front("WaterStream/B", "Low")
 		T.eq(#noses, Presets.B.head.nose.ribbons, "Low too: the nose is the body itself")
+		T.eq(#drops, 2, "the plain preset draws the intermediate front")
 		finish(handle)
 
 		-- the ribbons run from a tip ahead of the head to a ring inside the body, never a closed ball
@@ -467,10 +470,10 @@ return function(T)
 		T.ok(Presets.C.heave > Presets.B.heave and Presets.C.breatheRate < Presets.B.breatheRate, "C heaves slowly like a wave")
 
 		-- the mode can be tuned live, and the nose leaves with the current
-		T.eq(Water.tune("C", { head = { mode = "intermediate" } }), true)
+		T.eq(Water.tune("C", { head = { mode = "reduced" } }), true)
 		local wide = Vfx.play("WaterStream/C", streamCtx(parent, model))
 		env.tick(Presets.C.formation + 0.15)
-		T.eq(#findAll(parent:FindFirstChild("WaterHead"), "ParticleEmitter", "WaterFront"), 2, "tuned C: intermediate")
+		T.eq(#findAll(parent:FindFirstChild("WaterHead"), "ParticleEmitter", "WaterFront"), 0, "tuned C: reduced")
 		T.eq(#findAll(parent:FindFirstChild("WaterHead"), "Beam", "WaterNose"), C.ribbons)
 		env.tick(5)
 		T.no(parent:FindFirstChild("WaterHead"), "gone with the current")

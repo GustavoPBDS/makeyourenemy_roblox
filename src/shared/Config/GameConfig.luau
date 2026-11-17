@@ -71,6 +71,9 @@ return {
 		LowUpTo = 3,
 		MediumUpTo = 6,
 		ImpactGrace = 0.3, -- seconds a projectile visual waits at the end of its path for the server's impact
+		-- client/Vfx/Preload: a published id that fails to load is tried again, up to Attempts in all,
+		-- RetrySeconds x attempt apart (an upload can take minutes to be served), then reported once.
+		Preload = { Attempts = 3, RetrySeconds = 8 },
 		AimTurnTime = 0.25, -- seconds the caster keeps facing the aim after the throw
 		SoundMinDistance = 12, -- studs at which a skill sound starts to fade
 		SoundMaxDistance = 140,

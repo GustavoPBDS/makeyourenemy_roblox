@@ -35,6 +35,7 @@ local Rules = require(Config:WaitForChild("GameConfig")).Vfx
 local Cues = require(script.Parent.Cues)
 local LookVersions = require(script.Parent.LookVersions)
 local Particles = require(script.Parent.Particles)
+local Preload = require(script.Parent.Preload)
 local ProjectileVisual = require(script.Parent.ProjectileVisual)
 local Quality = require(script.Parent.Quality)
 local Scope = require(script.Parent.Scope)
@@ -60,10 +61,18 @@ local function getLook(id: any, version: any)
 		looks[id] = if module and module:IsA("ModuleScript") then require(module) else false
 	end
 	local found = looks[id]
-	if found and LookVersions.isSet(found) then
-		return (found.get(if type(version) == "string" then version else nil))
+	local look = if found and LookVersions.isSet(found) then found.get(if type(version) == "string" then version else nil) else found or nil
+	if look then
+		Preload.textures(look.textures, id) -- once per id (Preload skips what it already asked for)
 	end
-	return found or nil
+	return look
+end
+
+-- At start: the textures of every look's active version, so the first cast already has them.
+for _, module in script.Parent.Looks:GetChildren() do
+	if module:IsA("ModuleScript") then
+		getLook(module.Name)
+	end
 end
 
 -- The part a skill is cast from and where the palm is on it.

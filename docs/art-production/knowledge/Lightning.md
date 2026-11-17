@@ -91,7 +91,7 @@ Não é um elemento do jogo: é a linguagem de eletricidade dentro de Fire. Leia
   Nada de estrela regular nem de tela branca. `[RENDER]`
 - **Dissipação**: o canal afina e some; 2–3 arcos curtos no alvo e 1 na mão piscam e somem.
 
-## Implementação no Roblox (proposta; nada `[RBX]`; a versão de Lab está em `LAB_TEST.md`)
+## Implementação no Roblox (Lab validado no Studio em 2026-11-17 `[STUDIO]`: `LAB_TEST.md`, desempenho em `PERFORMANCE.md`; técnica geral em `docs/ART_PIPELINE.md` 6)
 - **Canal e ramos**: `Beam`s encadeadas, uma por trecho.
   - `Segments` 1, `FaceCamera`, `Width0`/`Width1` = espessuras dos vértices.
   - `LightningBand` em `Stretch`, `LightEmission` 0, `LightInfluence` 0.

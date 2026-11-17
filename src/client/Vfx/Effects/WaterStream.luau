@@ -3,7 +3,8 @@
 -- the caster toward the lab target (or ahead, presets' demoRange) and splashes on what it meets.
 -- Variants = kit presets: A fine and concentrated, B voluminous (owner's main), C wide, wave-like.
 -- Front of the mass to compare in the Studio (2026-11-17): "<preset>-head-off" (no front, the first version),
--- "<preset>-head-reduced" (nose ribbons; = the plain preset) and "<preset>-head-mid" (ribbons + 2 small drops).
+-- "<preset>-head-reduced" (nose ribbons) and "<preset>-head-mid" (ribbons + 2 small drops; = the plain preset,
+-- approved by the owner on 2026-11-17).
 --
 -- ctx: parent, origin (caster root), direction (unit), anchor (point to throw at when there is a target),
 --      targets ({ BasePart }: the first one is the target; none = thrown ahead to the preset's demoRange), model (target model, left out of the raycasts: reaching the target is
