@@ -1,0 +1,32 @@
+{
+ "library": "Wind",
+ "version": "v1",
+ "source": "docs/art-production/wind/STUDY_V1.md (references W-RAM-05, W-RAM-07, W-RAM-08, Yoshida p.140, p.166-167; original drawings)",
+ "colours": "white masks (straight alpha); the kit tints them (WindPresets Common.colors)",
+ "geometry": "no texture: blades, arcs and vortex ribbons are Beam polylines built by src/client/Vfx/Wind/WindRibbon.luau",
+ "reused": {
+  "LightningStudySpark": "streaks and concentration lines",
+  "EarthDust": "thin dust",
+  "EarthChips": "debris"
+ },
+ "textures": {
+  "WindStrands": {
+   "file": "WindStrands.png",
+   "size": [
+    512,
+    64
+   ],
+   "use": "the inside of every thin wind line: blade edge and echoes, pressure arcs, vortex strands, the current's strand trails",
+   "mode": "Beam TextureMode Wrap (TextureLength 6, TextureSpeed for the flow) and Trail Stretch; white mask, tinted"
+  },
+  "WindBand": {
+   "file": "WindBand.png",
+   "size": [
+    512,
+    128
+   ],
+   "use": "the inside of a broad pale band: blade body, the current's band, vortex bands",
+   "mode": "Beam Wrap / Trail Stretch; top = outer bright edge, bottom = torn inner edge; white mask, tinted"
+  }
+ }
+}

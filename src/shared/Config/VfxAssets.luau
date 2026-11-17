@@ -126,6 +126,11 @@ return {
 		LavaPool = "", -- 4x4 of 256 OneShot: a lobe of lava from above cooling to crust (flat particle), colours baked
 		LavaSplash = "", -- 4x4 of 256 OneShot: thick magma clumps (crown of tongues and drops), colours baked
 		LavaCrack = "", -- 512: glowing radial crack (flat particle), colours baked
+		-- Wind library V1 (experimental; content branch): assets/Wind/v1/publish/<key>.png, manifest.json there;
+		-- ids file tools/vfx/ids/WindV1.txt. Empty = not published: the Wind kit draws that layer as nothing.
+		-- The kit also reuses LightningStudySpark (streaks), EarthDust and EarthChips (dust, debris).
+		WindStrands = "", -- 512x64 tiling strip: broken white strands with sharp ends (Beam Wrap; Trail Stretch)
+		WindBand = "", -- 512x128 tiling strip: pale band, bright outer edge, torn serrated inner edge
 	},
 
 	-- Animations (sources in assets/Fireball/animation, built in Studio by tools/animations/*.lua).
