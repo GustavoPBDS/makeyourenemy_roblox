@@ -100,3 +100,32 @@ Mudança compartilhada fora da pasta: `tests/harness/Fake.luau` ganhou `Workspac
 - **[INF] a confirmar (E1)**: o alpha da `TextureID` de uma MeshPart deixa a `Color` aparecer por baixo.
 - O `Highlight` tem limite de 31 por cliente para tudo; o kit usa no máximo 4.
 - Harness: 11 testes de ciclo de vida, pool, LOD, qualidade, parede e `stop()`. Não mede tempo nem aparência.
+
+## 6. Studio (dono, 2026-11-17, `integration`): aprovado como kit visual V1 reutilizável
+Ids das 4 texturas publicados e as 7 malhas importadas.
+
+`EarthStudy/C` ×10 (`MYEVfxLab`):
+
+| Casts | Quadro médio / p95 | FPS mín. | Lua p95 / máx. | Pico de Parts | Criados / reaproveitados | Efeitos ativos (pico) |
+|---|---|---|---|---|---|---|
+| 130 | 16,7 / 18,3 ms | 29 | 2,58 / 6,09 ms | 421 | 463 / 3205 | 28 |
+
+**Limites destes números:**
+- uma execução, num computador só (o do dono), no Studio;
+- os trechos enviados **não comprovam a limpeza residual** (não trazem a linha de sobras do relatório);
+- nada medido em celular nem no cliente publicado.
+
+**Malhas fora do Rojo.** As 7 MeshParts ficam em `ReplicatedStorage.Assets.Vfx.Earth`, importadas à mão a partir de
+`EarthRocks.glb`. Os nomes e a hierarquia estão em `assets/Publish/EarthIceV1/IMPORT_MESHES.md`:
+- `RockChunk1`, `RockChunk2`, `RockChunk3`;
+- `RockSpike1`, `RockSpike2`;
+- `RockPillar`, `RockSlab`.
+
+Elas existem só no place salvo. O Rojo não as cria nem as apaga, porque `Assets` está fora do `default.project.json`.
+Um place novo, ou uma cópia sem elas, precisa reimportá-las. Sem as malhas, o kit desenha silhuetas lisas e avisa
+`VFX_EARTH_NOT_READY`.
+
+**Pendências para refinamento futuro (não resolvidas):**
+1. A fumaça do `EarthStudy/A` deixa de aparecer com a câmera longe do jogador: investigar LOD, emissão e visibilidade.
+2. Contraste das rochas em cenários escuros.
+3. Refinamento artístico dos impactos.

@@ -27,7 +27,7 @@ Não é um elemento do jogo: é a cristalização dentro de Water. Ler `Water.md
 - **Massa**: rígida e opaca no miolo; translucidez só nas bordas.
 
 ## Implementação no Roblox
-- **Kit V1** (`docs/art-production/ice/STUDY_V1.md`, `[HARNESS]`, ainda sem `[RBX]`):
+- **Kit V1**, aprovado pelo dono no Studio em 2026-11-17 como base reutilizável `[RBX]` (`docs/art-production/ice/STUDY_V1.md`, seção 6: custo e pendências):
   - cristais de placas triangulares (2 `WedgePart`s por triângulo), um tom chapado por face pela luz desenhada;
   - crescimento em degraus;
   - trincas por `Decal`;

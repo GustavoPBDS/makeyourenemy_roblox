@@ -91,3 +91,23 @@ e também gera as prévias `assets/Ice/v1/preview_textures.png` e `preview_scene
   - `SmoothPlastic` com brilho especular parecendo plástico (alternativa: `Ice.tune("B", { material = "Glass" })`);
   - `Decal` cobrindo o retângulo da cunha em vez do triângulo;
   - custo de C ×10.
+
+## 6. Studio (dono, 2026-11-17, `integration`): aprovado como kit visual V1 reutilizável
+Ids das 7 texturas publicados.
+
+`IceStudy/C` ×10 (`MYEVfxLab`):
+
+| Casts | Quadro médio / p95 | FPS mín. | Observação |
+|---|---|---|---|
+| 150 | 18,3 / 30,9 ms | 17 | aviso `PERF_DEGRADATION` |
+
+**Limites destes números:**
+- uma execução, num computador só (o do dono), no Studio;
+- os trechos enviados **não comprovam a limpeza residual** (não trazem a linha de sobras do relatório);
+- nada medido em celular nem no cliente publicado.
+- O trecho não traz Lua, instâncias nem a contagem de placas: a causa do p95 não foi isolada.
+- A hipótese é a quantidade de placas (10 por cristal, 18 cristais por C).
+
+**Pendências para refinamento futuro (não resolvidas):**
+1. Menos placas geométricas sob carga alta (orçamento ou detalhe por cópia).
+2. Refinar facetas, fragmentação e brilhos.

@@ -10,16 +10,16 @@
 # Never put an id here that was not published by the owner of the game.
 
 # Earth (EarthStudy A/B/C)
-EarthRock=
-EarthDust=
-EarthChips=
-EarthCrack=
+EarthRock=127304317287524
+EarthDust=79164555904751
+EarthChips=136709501445542
+EarthCrack=79999276070936
 
 # Ice (IceStudy A/B/C)
-IceShard=
-IceMist=
-IceFrost=
-IceCrack1=
-IceCrack2=
-IceGlint=
-IceStreak=
+IceShard=108205431716541
+IceMist=101406190864136
+IceFrost=114779396663960
+IceCrack1=94579088808873
+IceCrack2=133414529456670
+IceGlint=86341488808269
+IceStreak=105849851354542

@@ -134,6 +134,10 @@ Push e publicação no Roblox: **não feitos** (dependem do dono).
 `gameplay` (`knowledge/Earth.md`) e **Gelo** na `content` (`knowledge/Ice.md`). Mesmas regras de compartilhados
 (`docs/WORK_IN_PROGRESS.md`). Push e publicação: não feitos.
 
+**Etapa seguinte (2026-11-17, segunda):** Terra + Gelo entraram na `main` do mesmo modo (`--no-ff` da `integration`,
+fast-forward das outras três). Próximos estilos: **Lava** na `gameplay` (`knowledge/Lava.md`, vertente de Earth) e
+**Vento** na `content` (`knowledge/Wind.md`).
+
 **Sincronizar as duas a partir da mesma base** (cada sessão na sua worktree, depois do merge da `integration` na
 `main`; seção 6):
 

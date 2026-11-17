@@ -47,3 +47,5 @@ Cubos idênticos subindo ao mesmo tempo; rocha que surge instantânea sem anteci
 - Impacto de terra: leque de fragmentos + `dust_puff` + `shock_burst` rente ao chão.
 
 Assets: `assets/VfxLibrary` → `dust_puff`, `shock_burst`.
+
+- **Kit V1 aprovado pelo dono no Studio em 2026-11-17** como base reutilizável `[RBX]`. Números e pendências em `earth/STUDY_V1.md` seção 6.
