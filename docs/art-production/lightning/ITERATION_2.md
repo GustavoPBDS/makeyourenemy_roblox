@@ -1,8 +1,9 @@
 # Lightning — iteração 2: formas de luz angulosas em vez de cabo
 
-**Status (2026-11-16)**: estudo isolado para a avaliação do dono. A direção da iteração 1 não foi aprovada: parecia um cabo elétrico luminoso ou uma mangueira ligando o conjurador ao alvo.
+**Status (2026-11-16)**: **direção artística preliminar aprovada pelo dono** para validação no Roblox (seção 10). A iteração 1 não foi aprovada: parecia um cabo elétrico luminoso ou uma mangueira ligando o conjurador ao alvo.
 - A iteração 1 está preservada: `assets/Lightning/prototype/lightning.py`, `demo.py`, `out/`, `assets/Lightning/study/`.
-- Nada no runtime, em `Config`, no lab, na Fireball nem em Water. **Nada visto no Roblox.**
+- Esta iteração fica **congelada como está** (gerador, prévias, texturas de estudo): sem terceira rodada de renders externos.
+- A continuação é a implementação experimental no VFX Lab: `LAB_TEST.md`. **Nada visto no Roblox ainda.**
 
 Marcas de evidência como em `knowledge/README.md`.
 
@@ -156,3 +157,23 @@ A decisão é do dono.
 - As estrelas de 4 pontas nos nós foram escritas (`flare_pieces`) **e não usadas** no demonstrador: num teste rápido, viravam clichê de "brilho". Ficam para o Lab, se o dono quiser.
 - Um golpe (semente 11), um alvo, 26 studs. A cor ciano é só a do estudo: a cor é parâmetro.
 - O halo somado do mock-up é mais macio que o de um billboard do Roblox, e não há bloom.
+
+## 10. Avaliação do dono (2026-11-16) e o que foi feito com ela
+**Decisão**: direção preliminar aprovada, para validar no Roblox. Sem terceira rodada de renders externos.
+
+**Preferências** (viram os padrões do Lab):
+- **A**: descargas menores, precisas, secundárias;
+- **B**: configuração inicial de uma skill comum (padrão do efeito);
+- **C**: a favorita, para descargas de alta intensidade;
+- **exposição no 2** como configuração inicial (padrão do efeito).
+
+**Problemas menores registrados** e como a implementação do Lab trata cada um (só código e texturas; **o resultado é `TESTE MANUAL`**, ninguém viu ainda):
+
+| Problema | Tratamento (`src/client/Vfx/Effects/LightningStudy/`) |
+|---|---|
+| Pontas dos segmentos retas e cortadas | Toda ponta livre (ramo, perna, arco pequeno, arco de superfície) termina com largura 0 (`Bolt.luau`). Nas juntas, cada `Beam` passa um pouco do vértice (`JOINT_OVERLAP`), o que fecha o lado de fora da virada e deixa uma farpa curta |
+| Nós parecem triângulos artificiais | `Bolt.localize` põe um **ombro** (82% do nó) colado a cada lado do nó antes do fio: o nó vira um losango curto de lados quebrados, não um triângulo comprido |
+| Preparação pequena na câmera de gameplay | Flipbook da carga com 4,2 studs (era 2,6), arcos em volta da mão até 1,2 stud, brilho local crescente e um nó na mão nos últimos quadros |
+| Trecho inicial do canal reto demais | O primeiro trecho tem 5–10% do caminho e o vértice seguinte é sempre uma virada em V (`earlyTurn`) |
+| Impacto poderia ter mais força | Explosão 7 studs × intensidade (era 6,4), um "chute" de tamanho no quadro em que cada pulso chega (×1,3 / ×1,12 / ×1,2), faíscas no pulso 1 e no 3, luz do alvo em pulsos |
+

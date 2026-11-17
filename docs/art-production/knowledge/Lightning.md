@@ -1,6 +1,8 @@
 # Lightning (vertente visual de Fire)
 
-Não é um elemento do jogo: é a linguagem de eletricidade dentro de Fire. Leia também `Fire.md` só se a skill misturar chama e raio. Estudo e demonstrador: `docs/art-production/lightning/STUDY.md` (iteração 1, não aprovada: lia como cabo) e **`ITERATION_2.md` (atual)**.
+Não é um elemento do jogo: é a linguagem de eletricidade dentro de Fire. Leia também `Fire.md` só se a skill misturar chama e raio. Estudo e demonstrador: `docs/art-production/lightning/STUDY.md` (iteração 1, não aprovada: lia como cabo), **`ITERATION_2.md` (direção preliminar aprovada pelo dono em 2026-11-16)** e **`LAB_TEST.md` (implementação experimental no VFX Lab, `Effects/LightningStudy`; nada `[RBX]` até o teste do dono)**.
+
+> **Preferências do dono (2026-11-16)**: A = descargas menores, precisas, secundárias; **B = início de uma skill comum**; **C = a favorita**, alta intensidade; **exposição no 2** para começar. Problemas menores a corrigir no Lab (não em renders): pontas retas e cortadas, nós como triângulos, preparação pequena na câmera de gameplay, início do canal reto demais, impacto com pouca força. Tratamento de cada um: `ITERATION_2.md` seção 10.
 
 > **Iteração 2 (2026-11-16)** substitui as decisões de forma e de tempo da iteração 1 que estão abaixo:
 > - **Silhueta**: formas de luz **angulosas**, com borda em serra e farpas, juntas em mitra, sem pontas redondas.
@@ -89,7 +91,7 @@ Não é um elemento do jogo: é a linguagem de eletricidade dentro de Fire. Leia
   Nada de estrela regular nem de tela branca. `[RENDER]`
 - **Dissipação**: o canal afina e some; 2–3 arcos curtos no alvo e 1 na mão piscam e somem.
 
-## Implementação no Roblox (proposta; nada `[RBX]`)
+## Implementação no Roblox (proposta; nada `[RBX]`; a versão de Lab está em `LAB_TEST.md`)
 - **Canal e ramos**: `Beam`s encadeadas, uma por trecho.
   - `Segments` 1, `FaceCamera`, `Width0`/`Width1` = espessuras dos vértices.
   - `LightningBand` em `Stretch`, `LightEmission` 0, `LightInfluence` 0.
