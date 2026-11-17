@@ -102,6 +102,15 @@ return {
 		HealFlow4 = "rbxassetid://126279091005052", -- drawing 4 of 4
 		HealPuddle = "rbxassetid://86859757911606", -- 4x4 of 256: water gathering at the feet
 		HealGlint = "rbxassetid://96500469152178", -- 256x64 strip: H2 closing reflection
+		-- Ice library V1 (experimental; content branch): assets/Ice/v1/publish/<key>.png, manifest.json there;
+		-- ids file tools/vfx/ids/IceV1.txt. Empty = not published: the Ice kit draws that layer as nothing.
+		IceShard = "", -- 256x256, 2x2 cells: four angular fragments (particle, random cell held)
+		IceMist = "", -- 256x256: cold mist in round lobes, two tones
+		IceFrost = "", -- 1024x1024: frost patch seen from above (flat particle, grows in steps)
+		IceCrack1 = "", -- 512x512: first crack drawing (Decal on crystal faces)
+		IceCrack2 = "", -- 512x512: second, denser crack drawing (crystal faces and the cracked ground)
+		IceGlint = "", -- 128x128: four-point star on a facet tip
+		IceStreak = "", -- 512x64 strip: the lance's cold streak (Trail, Stretch; U 0 = head)
 	},
 
 	-- Animations (sources in assets/Fireball/animation, built in Studio by tools/animations/*.lua).
