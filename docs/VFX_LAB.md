@@ -307,3 +307,61 @@ inventado aqui.
 - Tremor da luz da queima e o fim dela: fórmula do mock-up (`scene_c.py`), já que o contrato só diz "tremor lento".
 - Luzes e fragmentos seguem a regra de qualidade do kit: luzes a partir de Medium; Low também tira os fragmentos
   (`ITERATION_C.md`).
+
+## 12. Water experimental (kit e biblioteca V1, branch `content`)
+
+Kit reutilizável `src/client/Vfx/Water/` e dois demonstradores no registro: `WaterStream/A|B|C` (corrente
+ofensiva; B é a principal) e `WaterHeal/H1|H2` (cura; H2 é a principal). Não são skills e não definem dano, cura,
+alcance ou cooldown. O lab é o mesmo: não há versionamento nem `Config/VfxLooks` para eles. Contrato e biblioteca:
+`docs/art-production/water/V1_ASSET_CONTRACT.md`.
+
+**Sem substitutos.** Enquanto uma das 22 chaves `Water*`/`Heal*` estiver vazia em `Config/VfxAssets`, a camada que
+depende dela não é desenhada e o Output mostra `VFX_WATER_NOT_READY` (uma vez por etapa). Sem os ids publicados, nada
+é avaliado como arte.
+
+**Publicar e configurar:**
+1. Publicar as 22 imagens de `assets/Water/v1/publish/` pelo criador do jogo (Asset Manager → Bulk Import). As cópias
+   `publish/reference/*_reversed.png` só se uma fita aparecer invertida (seção 5 do contrato).
+2. Copiar os ids para `tools/vfx/ids/WaterV1.txt`.
+3. `python -I -X utf8 tools/vfx/check_assets.py --set-file tools/vfx/ids/WaterV1.txt`
+4. `.tools\lune\lune.exe run tools/dev/check`, reiniciar o `rojo serve` da worktree `content` e, no Studio, colar
+   `tools/vfx/ReportVfxAssets.lua`.
+
+**Testar os dois demonstradores** (Play, Command Bar na visão Client, colar `tools/vfxlab/MYEVfxLab.lua`;
+`L = _G.MYEVfxLab`):
+
+| Para | Comando |
+|---|---|
+| Corrente principal contra o alvo | `L.play("WaterStream/B")` (A e C: `"WaterStream/A"`, `"WaterStream/C"`) |
+| Parede (escorridos → poça) | `L.set({ scenario = "Closed", targetMode = "None", distance = 40 })` e `L.play("WaterStream/B")` |
+| Chão | `L.set({ targetMode = "None", pitch = 20 })` |
+| Cura principal / discreta | `L.play("WaterHeal/H2")` / `L.play("WaterHeal/H1")` (em volta do seu personagem) |
+| Ajuste ao vivo (só este cliente, nada salvo) | `W = require(game.Players.LocalPlayer.PlayerScripts.Client.Vfx.Water)`; `W.tune("B", { width = 2.8, impact = { sheets = 8 } })`; `W.reset()` |
+| Qualidade | `W.forceTier("Low")` / `"Medium"` / `"High"`; `W.forceTier(nil)` volta ao nível gráfico do jogador |
+| Dia e noite | `L.set({ lighting = "Night" })` / `"Day"`; fundos `background = "Dark"` / `"Light"` |
+| Câmeras | `L.set({ camera = "Gameplay" \| "Side" \| "Front" \| "Top" })` |
+| Estresse e limpeza | `L.preset(10)`, `L.loop("WaterStream/B")` por 30 s, `L.stop()`, `L.report()`; depois `preset(20)` e `WaterHeal/H2` |
+| Sair | `L.stopLab()` |
+
+**Validação no Roblox** (anotar OK, ajuste ou falha em cada item):
+
+| # | Item | Como ver | Esperado |
+|---|---|---|---|
+| W1 | Orientação da textura nas `Trail`s | `camera = "Side"`, `WaterStream/B` | cabeça grossa na frente, cauda afinando atrás; senão, cópias `_reversed` |
+| W2 | Troca dos desenhos a 12/s | `timeScale` não vale aqui: gravar a tela e avançar quadro a quadro | o corpo muda de desenho ~12×/s sem piscar nem pular de lugar |
+| W3 | Estiramento em distâncias diferentes | `distance` 10, 20, 40 | o corpo mantém a proporção (comprimento = velocidade × `lag`), sem riscos esticados demais |
+| W4 | Cabeça do projétil | `Side`, `Front`, `Gameplay` | meio arco por cima, nunca anel ou boca de tubo |
+| W5 | Continuidade e costuras entre `Beam`s | parede, `camera = "Front"` | lâminas sem emenda visível com o corpo; meio arco sem corte |
+| W6 | Ordem das superfícies translúcidas | `Side` e `Gameplay`; isolar com `tune` (`film = { transparency = 1 }`) | corpo, película, lâminas e partículas sem piscar de ordem |
+| W7 | Paredes, chão e personagens | parede, chão, alvo | lâminas ao longo da face e no sentido do fluxo; escorridos até o chão; poça deitada no chão; no alvo, nada atravessa o corpo |
+| W8 | Leitura na câmera de jogo | `Gameplay`, `distance` 20–30 | a corrente se lê como água, não como luz ou gelo |
+| W9 | Dia e noite | `lighting` Day / Night, fundos Dark e Light | contraste à noite sem neon (sem halo aditivo) |
+| W10 | Qualidade Low, Medium, High | `W.forceTier(...)` | Low sem película, espuma e luz; Medium e High completos |
+| W11 | Vários efeitos simultâneos | `preset(10)` e `preset(20)` + `loop`, `report()` | FPS e instâncias estáveis; nada acumula |
+| W12 | Limpeza | `stop()` no meio do voo, no impacto e na poça; `stopLab()` | nada sobra em `Workspace.VfxLab` nem no personagem |
+| W13 | Cura H2 | `Side` e `Gameplay` | correntes chegam pelo chão e envolvem sem atravessar o corpo; pontas em gancho; reflexo suave no fim |
+| W14 | Jatos refletidos | parede de lado | jatos inclinados ao longo do fluxo refletido; se girados 90°: `tune("B", { impact = { jetRotation = 90 } })` |
+
+O harness (`tests/specs/WaterVfx.spec.luau`) prova ordem das etapas, presets, qualidade, `tune`, regra da noite,
+ausência de substitutos e limpeza total. **Não prova** aparência, orientação, ordem de desenho, física nem desempenho
+real: isso é a tabela acima.

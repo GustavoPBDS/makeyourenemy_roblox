@@ -75,6 +75,33 @@ return {
 		LightningStudyShardsCore = "", -- 4x4 of 256: the same cells, white core layer
 		LightningStudySpark = "", -- 32x128: straight spark (particle, VelocityParallel)
 		LightningStudyGlow = "", -- 256x256: soft white radial glow (tinted, low opacity)
+
+		-- Water library V1 (experimental, iteration 2b; content branch): assets/Water/v1/publish/<key>.png,
+		-- layout in assets/Water/v1/publish/manifest.json, contract docs/art-production/water/V1_ASSET_CONTRACT.md.
+		-- ONE library for every Water look (kit src/client/Vfx/Water): A/B/C and H1/H2 share these images.
+		-- Empty = not published yet: the kit draws nothing for that layer (no stand-in). Never invent ids.
+		WaterFlow1 = "", -- 1024x192 strip: body of a current, drawing 1 of 4 (Trail Stretch, head at U 0)
+		WaterFlow2 = "", -- drawing 2 of 4
+		WaterFlow3 = "", -- drawing 3 of 4
+		WaterFlow4 = "", -- drawing 4 of 4
+		WaterFilm = "", -- 1024x128 strip: thin film wound around the body
+		WaterCurl = "", -- 512x128 tiling strip: crest over the head, water winding up in the hand
+		WaterCrest = "", -- 1024x224 strip: wave crest standing on a wide current (C)
+		WaterSheet1 = "", -- 512x160: impact sheet, intact (Beam, root at U 0)
+		WaterSheet2 = "", -- impact sheet with slits opening
+		WaterSheet3 = "", -- impact sheet torn
+		WaterJets = "", -- 4x4 of 256: jets thrown out of a contact and up from the floor
+		WaterPuddle = "", -- 4x4 of 256: puddle from above, spreads, retracts, splits
+		WaterDropMoving = "", -- 128: fast drop, head at +x
+		WaterDropRound = "", -- 128: slow or falling drop (healing tints it turquoise)
+		WaterPiece = "", -- 128: torn piece of film
+		WaterFoam = "", -- 256: irregular foam mass
+		HealFlow1 = "", -- 1024x128 strip: healing current, drawing 1 of 4
+		HealFlow2 = "", -- drawing 2 of 4
+		HealFlow3 = "", -- drawing 3 of 4
+		HealFlow4 = "", -- drawing 4 of 4
+		HealPuddle = "", -- 4x4 of 256: water gathering at the feet
+		HealGlint = "", -- 256x64 strip: H2 closing reflection
 	},
 
 	-- Animations (sources in assets/Fireball/animation, built in Studio by tools/animations/*.lua).

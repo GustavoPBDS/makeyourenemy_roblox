@@ -36,3 +36,20 @@ Onda tingida de azul claro; gelo redondo ou mole; agulhas todas iguais e paralel
 - Projétil de gelo: mesh de estilhaço girando + rastro curto de névoa + `ice_spikes` pequeno no impacto.
 
 Asset: `assets/VfxLibrary` → `ice_spikes` (e `dust_puff` para a névoa).
+
+## Técnicas de Water que servem ao Ice (registradas em 2026-11-16; produção de gelo **não iniciada**)
+Vindas do estudo de Water (`water/STUDY_V1.md`). Tudo `[INF]` para o gelo; o que tem `[RENDER]` foi visto só na água.
+- **Mesma trajetória, outra textura**: a corrente de água é um `Trail` da cabeça. Para Frozen Tide, a frente de
+  cristalização pode correr ao longo dela: trocar a fita líquida por uma de gelo (facetas, aresta dura, sem rolar), da
+  mão para a ponta. A forma do gesto (o arco, a crista enrolada) fica, e só o material muda. A curvatura congela,
+  como pede o REVIEW da Katara (KA-12).
+- **Película → placa**: a coroa e o respingo de água são uma película contínua (polígono preenchido). No gelo, o mesmo
+  contorno vira placas de aresta reta e trincas. Nada de vieiras ou bordas que ondulam.
+- **Anel no chão (decalque deitado)**: serve para a geada que avança rente ao chão (névoa em gomos + trincas), na mesma
+  técnica de partícula deitada. `[RENDER]` (só a água)
+- **Contas → estilhaços**: onde a água se parte em contas redondas que caem, o gelo se parte em estilhaços angulosos
+  que giram. Mesmas trajetórias balísticas (`water_kit.ballistic`), outro desenho.
+- **Não herdar**: rolagem de textura, pulsos de largura, borda ondulada e película em hélice. O gelo é o único estilo
+  rígido: parado, não se mexe.
+- **Onda em anel** (`Beam`s de lado fixo): uma parede de água que congela pode trocar a textura `Wave` por uma de gelo
+  e, quando a forma precisa ficar no mundo, por uma mesh sólida (ver "Implementação no Roblox" acima).

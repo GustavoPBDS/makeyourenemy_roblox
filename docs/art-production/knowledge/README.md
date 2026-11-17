@@ -6,7 +6,7 @@ O que as referências ensinam, já traduzido em decisões para o jogo. Uma sess�
 |---|---|---|---|
 | Fire | Fire | `Fire.md` | livro p. 4, 21, 22; folhas FS-12, FS-13; clipe FS-12; gravação da V1 |
 | Lightning | Fire (vertente) | `Lightning.md` | livro p. 186–193, 249–255; quadros consecutivos de LT-01, LT-02, LT-03, LT-04, LT-05, LT-06, LT-07, LT-08, LD-13; folhas LT-01..08, LD-13; demonstradores em `../lightning/` (iteração 2 atual) |
-| Water | Water | `Water.md` | livro p. 126; folha KA-10 |
+| Water | Water | `Water.md` | livro cap. 2 inteiro (p. 86–138) e p. 312–320; folhas KA-07, 09, 10, 11, 13, 15; clipes KA-13 e KA-11 em quadros consecutivos; demonstrador em `water/STUDY_V1.md` |
 | Ice | Water (vertente) | `Ice.md` | folha KA-05 (o livro não trata de gelo) |
 | Earth | Earth | `Earth.md` | livro p. 266; folha EL-02 |
 | Lava | Earth (vertente) | `Lava.md` | folha EL-15 |
