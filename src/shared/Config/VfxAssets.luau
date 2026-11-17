@@ -145,6 +145,12 @@ return {
 		BlueFireTongue = "", -- 4x4 of 256 OneShot: a tongue born white-hot, licking, cooling (VelocityParallel)
 		BlueFireBurst = "", -- 4x4 of 256 OneShot: squeeze, three masses expanding, tearing, cooling to a cyan rim
 		BlueFireTrail = "", -- 512x128: combustion ribbon for the helix Trails (TextureMode Stretch)
+		-- Darkness library V1 (experimental; content branch): assets/Darkness/v1/publish/<key>.png, manifest.json
+		-- there; ids file tools/vfx/ids/DarknessV1.txt. Empty = not published: the Darkness kit draws that layer as
+		-- nothing. The kit also reuses LightningStudySpark (dark suction lines).
+		DarknessMass = "", -- 1024, 4x4 of 256: 5 torn lobes x (dilated rim, body band, eroded core), white masks (ImageLabel cells)
+		DarknessTendril = "", -- 64x128: profile across a tendril (core, band, rim), the same along it; colours baked (Beam)
+		DarknessFleck = "", -- 256, 2x2 of 128: dark fragments with a thin rim, colours baked (particle, one shape held)
 	},
 
 	-- Animations (sources in assets/Fireball/animation, built in Studio by tools/animations/*.lua).

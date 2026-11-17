@@ -57,7 +57,7 @@ return function(T)
 			table.insert(ids, def.id)
 			T.eq(def.version, "v1")
 		end
-		T.eq(ids, { "BlueFireStudy", "BossAbility", "BossHit", "BossWindup", "EarthStudy", "Fireball", "IceStudy", "LavaStudy", "LightStudy", "LightningStudy", "PlayerHit", "Projectile", "WaterHeal", "WaterStream", "WindStudy" })
+		T.eq(ids, { "BlueFireStudy", "BossAbility", "BossHit", "BossWindup", "DarknessStudy", "EarthStudy", "Fireball", "IceStudy", "LavaStudy", "LightStudy", "LightningStudy", "PlayerHit", "Projectile", "WaterHeal", "WaterStream", "WindStudy" })
 		local byKey = {}
 		for _, entry in Vfx.entries() do
 			byKey[entry.key] = entry
