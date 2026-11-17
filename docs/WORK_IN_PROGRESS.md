@@ -2,16 +2,17 @@
 
 Cada sessão registra aqui a tarefa que está fazendo, na própria branch, e remove a linha quando a tarefa entra na `main`. Conflitos neste arquivo: manter as linhas das duas branches.
 
-**Base comum (2026-11-17):** `main`, `gameplay`, `content` e `integration` no mesmo commit, o merge `--no-ff` da
-`integration` na `main` que encerrou a etapa **Lightning + Water** (`docs/WORKFLOW.md` seção 8). Saíram desta tabela, por
-terem entrado na `main`: Lightning (`gameplay`: estudo, otimização e medição), Water (`content`: kit e demonstradores
-`WaterStream`/`WaterHeal`, `head-mid` padrão) e a validação integrada (`integration`: Suite, pré-carga `Vfx/Preload`,
-48 ids publicados = 18 da Fireball + 30 de Lightning/Water). Registros: `docs/art-production/lightning/PERFORMANCE.md` 8,
-`docs/art-production/water/V1_STUDIO_RECORD.md` 8. Técnicas reutilizáveis: `docs/ART_PIPELINE.md` 6. Os demonstradores
-continuam experimentais (não são skills).
+**Base comum (2026-11-17, segunda):** `main`, `gameplay`, `content` e `integration` no mesmo commit, o merge `--no-ff`
+da `integration` na `main` que encerrou a etapa **Terra + Gelo**. Saíram desta tabela, por terem entrado na `main`:
+- Terra (`gameplay`): kit `Vfx/Earth`, `EarthStudy`, 7 malhas;
+- Gelo (`content`): kit `Vfx/Ice`, `IceStudy`, `Vfx/KitTuning`;
+- a validação integrada (`integration`): `assets/Publish/EarthIceV1/`, 11 ids.
+
+Pendências de refinamento: `docs/art-production/earth/STUDY_V1.md` 6 e `ice/STUDY_V1.md` 6. As 7 malhas da Terra
+vivem só no place, em `ReplicatedStorage.Assets.Vfx.Earth`.
 
 | Branch | Tarefa | Arquivos / áreas principais | Depende de | Mudanças feitas no Studio |
 |---|---|---|---|---|
-| `gameplay` | **Terra** (Earth), produção artística pelo ArtPipeline. **A iniciar**; registrar `base = main@<hash>` antes do primeiro commit. Começar por `knowledge/Earth.md` e pelas técnicas de `ART_PIPELINE.md` 6 | `docs/art-production/earth/`, `knowledge/Earth.md`, `assets/Earth/`, kit/efeitos próprios em pasta só desta sessão. **Compartilhados (coordenar com `content`)**: bloco próprio no fim de `Config/VfxAssets.Textures`, lista de ids de `tests/specs/Vfx.spec.luau` ("every shipped effect registers", união ordenada), uma seção própria em `docs/VFX_LAB.md` | Skills de Earth ainda não definidas pelo dono (`Config/Abilities` só com definição dele) | nenhuma |
-| `content` | **Gelo** (Ice, vertente visual de Water), produção artística pelo ArtPipeline. **A iniciar**; registrar `base = main@<hash>` antes do primeiro commit. Começar por `knowledge/Ice.md` (e `Water.md` quando houver fase líquida) | `docs/art-production/ice/`, `knowledge/Ice.md`, `assets/Ice/`, kit/efeitos próprios em pasta só desta sessão. **Compartilhados (coordenar com `gameplay`)**: os mesmos três pontos da linha acima | Skills de Ice ainda não definidas pelo dono | nenhuma |
+| `gameplay` | **Lava** (vertente visual de Earth), produção artística pelo ArtPipeline. **A iniciar**; registrar `base = main@<hash>` antes do primeiro commit. Começar por `knowledge/Lava.md` e `Earth.md`; reaproveitar o kit `Vfx/Earth` e `Vfx/KitTuning` sem alterar o que foi aprovado | `docs/art-production/lava/`, `knowledge/Lava.md`, `assets/Lava/`, kit/efeitos próprios em pasta só desta sessão. **Compartilhados (coordenar com `content`)**: bloco próprio no fim de `Config/VfxAssets.Textures`, lista de ids de `tests/specs/Vfx.spec.luau` (união ordenada), uma seção própria em `docs/VFX_LAB.md` (a próxima livre: 16 ou 17) | Skills de Lava ainda não definidas pelo dono | `Assets.Vfx.Earth` (7 malhas, já no place) |
+| `content` | **Vento** (Wind), produção artística pelo ArtPipeline. **A iniciar**; registrar `base = main@<hash>` antes do primeiro commit. Começar por `knowledge/Wind.md`; presets e ajuste ao vivo por `Vfx/KitTuning` | `docs/art-production/wind/`, `knowledge/Wind.md`, `assets/Wind/`, kit/efeitos próprios em pasta só desta sessão. **Compartilhados (coordenar com `gameplay`)**: os mesmos três pontos da linha acima | Skills de Wind ainda não definidas pelo dono | nenhuma |
 | content | Central HUB Art Pass V1 (entregue, aguardando avaliação visual; nada aplicado ao mapa) | `assets/Hub/*`, `tools/InstallHubArt.lua` | — | nenhuma |

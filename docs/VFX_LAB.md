@@ -11,7 +11,7 @@ no servidor e não dispara remote algum.
 | Peça | Onde | O que é |
 |---|---|---|
 | Registro de efeitos | `src/client/Vfx/init.luau` | `Vfx.register / get / list / entries / play / problems`. Único runtime de VFX do jogo |
-| Efeitos | `src/client/Vfx/Effects/<Nome>.luau` | Um módulo por efeito (contrato na seção 7). Hoje: `BossHit`, `PlayerHit`, `BossWindup`, `Projectile` (arquivo `EnergyBlastProjectile`), `BossAbility` (8 variantes, uma por habilidade de boss), `Fireball` (adaptador `FireballSkill`) e `LightningStudy` (estudo experimental, pasta `Effects/LightningStudy/`: o `init.luau` é o efeito, os filhos são módulos dele; não é skill, `docs/art-production/lightning/LAB_TEST.md`). O nome do arquivo não pode repetir o de um módulo do servidor (o scanner indexa por nome) |
+| Efeitos | `src/client/Vfx/Effects/<Nome>.luau` | Um módulo por efeito (contrato na seção 7). Hoje: `BossHit`, `PlayerHit`, `BossWindup`, `Projectile` (arquivo `EnergyBlastProjectile`), `BossAbility` (8 variantes, uma por habilidade de boss), `Fireball` (adaptador `FireballSkill`) e `LightningStudy` (estudo experimental, pasta `Effects/LightningStudy/`: o `init.luau` é o efeito, os filhos são módulos dele; não é skill, `docs/art-production/lightning/LAB_TEST.md`), `EarthStudy` (estudo experimental do kit `Vfx/Earth`, variantes A/B/C; não é skill, `docs/art-production/earth/STUDY_V1.md`). O nome do arquivo não pode repetir o de um módulo do servidor (o scanner indexa por nome) |
 | Adaptador de looks | `src/client/Vfx/Effects/FireballSkill.luau` | Registra `Fireball` com uma variante por versão do look (`Fireball/v1`, `Fireball/v2`…) e reproduz a sequência do servidor pelos mesmos handlers de `SkillEffects` (`docs/VFX_LAB_INTEGRATION.md` 11.4) |
 | Versões dos looks | `src/shared/Config/VfxLooks.luau`, `src/client/Vfx/Looks/<id>/v<n>.luau`, `Vfx/LookVersions.luau` | Qual versão o jogo mostra (ativa / aprovada / experimental); o lab toca qualquer uma pelo nome |
 | Impostor | `src/client/Vfx/Impostor.luau` | Sprite multidirecional animado (peça do kit; contrato em `docs/VFX_LAB_INTEGRATION.md` 11.5) |
@@ -488,3 +488,39 @@ Ordem: carregamento → arte (Water e raio) → desempenho. O diagnóstico e as 
   - `W.tune("B", { head = { nose = { width1 = 0.4 } } })` muda um número do nariz;
   - `W.reset("B")` volta ao padrão.
 - Registro: `docs/art-production/water/V1_STUDIO_RECORD.md` seção 7.
+
+## 14. Earth experimental (kit e estudo V1, branch `gameplay`)
+
+Kit reutilizável `src/client/Vfx/Earth/` e o demonstrador `EarthStudy/A|B|C` (projétil, elevação com impacto, erupção).
+Não são skills. Rochas = 7 malhas importadas em `ReplicatedStorage.Assets.Vfx.Earth` (sem id) com o atlas `EarthRock`;
+camadas `EarthDust`, `EarthChips`, `EarthCrack`. Enquanto faltar algo, `VFX_EARTH_NOT_READY` e silhuetas lisas: não
+avaliar como arte. Importar, publicar, comandos e o que conferir: `docs/art-production/earth/STUDY_V1.md` seção 4.
+
+## 15. Ice experimental (kit e biblioteca V1, branch `content`)
+
+Kit `src/client/Vfx/Ice/` e o demonstrador `IceStudy/A|B|C` (A lança, B cristais erguidos até o alvo, C área
+congelando). Não são skills. Direção e técnicas: `docs/art-production/ice/STUDY_V1.md`.
+
+Os cristais são geometria e aparecem mesmo sem ids. Névoa, estilhaços, geada, trincas, estrelas e rastro dependem
+das 7 chaves `Ice*`: vazias, não são desenhados e aparece `VFX_ICE_NOT_READY` (sem substitutos).
+Publicar: `assets/Ice/v1/publish/` → `tools/vfx/ids/IceV1.txt` →
+`python -I -X utf8 tools/vfx/check_assets.py --set-file tools/vfx/ids/IceV1.txt` → `check` → reiniciar o `rojo serve`.
+
+| Para | Comando (`L = _G.MYEVfxLab`) |
+|---|---|
+| Jogar | `L.play("IceStudy/A")`, `"IceStudy/B"`, `"IceStudy/C"` |
+| Ajuste ao vivo | `I = require(game.Players.LocalPlayer.PlayerScripts.Client.Vfx.Ice)`; `I.tune("B", { cluster = { count = 9 } })`; `I.reset()` |
+| Material | `I.tune("B", { material = "Glass" })` (padrão `SmoothPlastic`) |
+| Qualidade | `I.forceTier("Low" \| "Medium" \| "High")`; `I.forceTier(nil)` |
+| Placas vivas / reserva | `I.stats()` |
+
+| # | Conferir | Esperado |
+|---|---|---|
+| I1 | Facetas (`Side`, `Gameplay`, dia e noite) | faces claras e escuras legíveis, faceta branca estreita, sem aparência de plástico nem neon |
+| I2 | Emendas | sem fresta entre as duas cunhas de cada triângulo |
+| I3 | Crescimento | em degraus (5 desenhos), parado depois; nada ondula |
+| I4 | Trincas | aparecem nas faces claras (não fora delas) em 2 desenhos antes da quebra |
+| I5 | Quebra | placas voam girando e somem; estilhaços e névoa; clarão curto só em High |
+| I6 | A no alvo e sem alvo (`targetMode = "None"`, parede) | crava, coroa de espinhos; sem alvo, quebra no fim do alcance |
+| I7 | Low / Medium / High | Low: menos cristais, sem trincas nem placas voando |
+| I8 | Custo e limpeza | `L.preset(10)` + `loop("IceStudy/C")`, `L.report()`; `stop()` em qualquer fase; nada sobra, `I.stats()` em zero |

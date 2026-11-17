@@ -102,6 +102,23 @@ return {
 		HealFlow4 = "rbxassetid://126279091005052", -- drawing 4 of 4
 		HealPuddle = "rbxassetid://86859757911606", -- 4x4 of 256: water gathering at the feet
 		HealGlint = "rbxassetid://96500469152178", -- 256x64 strip: H2 closing reflection
+
+		-- Earth kit, study V1 (experimental, VFX Lab only; not a skill): assets/Earth/publish/<key>.png, layout
+		-- in its manifest.json. The rock meshes are not ids: EarthRocks.glb imported into
+		-- ReplicatedStorage.Assets.Vfx.Earth. Empty = not published: the kit draws plain silhouettes and says so.
+		EarthRock = "rbxassetid://127304317287524", -- 1024 atlas: TextureID of every Earth rock mesh, straight alpha over the part Color
+		EarthDust = "rbxassetid://79164555904751", -- 4x4 of 256 OneShot: dust lumps in two tones (white mask, tinted)
+		EarthChips = "rbxassetid://136709501445542", -- 2x2 of 128 Random: small angular chips (grey mask, tinted)
+		EarthCrack = "rbxassetid://79999276070936", -- 512: radial crack, colours baked (Decal)
+		-- Ice library V1 (experimental; content branch): assets/Ice/v1/publish/<key>.png, manifest.json there;
+		-- ids file tools/vfx/ids/IceV1.txt. Empty = not published: the Ice kit draws that layer as nothing.
+		IceShard = "rbxassetid://108205431716541", -- 256x256, 2x2 cells: four angular fragments (particle, random cell held)
+		IceMist = "rbxassetid://101406190864136", -- 256x256: cold mist in round lobes, two tones
+		IceFrost = "rbxassetid://114779396663960", -- 1024x1024: frost patch seen from above (flat particle, grows in steps)
+		IceCrack1 = "rbxassetid://94579088808873", -- 512x512: first crack drawing (Decal on crystal faces)
+		IceCrack2 = "rbxassetid://133414529456670", -- 512x512: second, denser crack drawing (crystal faces and the cracked ground)
+		IceGlint = "rbxassetid://86341488808269", -- 128x128: four-point star on a facet tip
+		IceStreak = "rbxassetid://105849851354542", -- 512x64 strip: the lance's cold streak (Trail, Stretch; U 0 = head)
 	},
 
 	-- Animations (sources in assets/Fireball/animation, built in Studio by tools/animations/*.lua).

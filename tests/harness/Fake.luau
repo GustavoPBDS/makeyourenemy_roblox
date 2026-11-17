@@ -15,6 +15,7 @@ local Vector3, CFrame = roblox.Vector3, roblox.CFrame
 local SUPER = {
 	Part = "BasePart",
 	MeshPart = "BasePart",
+	WedgePart = "BasePart",
 	SpawnLocation = "Part",
 	BasePart = "PVInstance",
 	Model = "PVInstance",
@@ -785,6 +786,11 @@ function Fake.new(scheduler, cloud)
 	methods.Workspace = {
 		Raycast = function(_, origin, direction, params)
 			return if world.config.raycast then world.config.raycast(origin, direction, params) else nil
+		end,
+		BulkMoveTo = function(_, parts, cframes)
+			for index, part in parts do
+				part.CFrame = cframes[index]
+			end
 		end,
 	}
 

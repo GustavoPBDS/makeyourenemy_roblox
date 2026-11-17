@@ -1,0 +1,72 @@
+{
+ "library": "Ice",
+ "version": "v1",
+ "source": "docs/art-production/ice/STUDY_V1.md (references KA-05, KA-08, ES-02, ES-05, ES-12; original drawings)",
+ "colours": "in the file (straight alpha); the kit plays them with Color = white",
+ "crystals": "no texture: geometry built by src/client/Vfx/Ice/IceCrystal.luau",
+ "textures": {
+  "IceShard": {
+   "file": "IceShard.png",
+   "size": [
+    256,
+    256
+   ],
+   "use": "small angular fragments of a break",
+   "mode": "ParticleEmitter flipbook Grid2x2, Loop at 0 fps with a random start: each particle keeps one shape"
+  },
+  "IceMist": {
+   "file": "IceMist.png",
+   "size": [
+    256,
+    256
+   ],
+   "use": "cold mist in round lobes, low and slow",
+   "mode": "ParticleEmitter, single image"
+  },
+  "IceFrost": {
+   "file": "IceFrost.png",
+   "size": [
+    1024,
+    1024
+   ],
+   "use": "frost patch seen from above: rigid star outline, cells, crack lines",
+   "mode": "ParticleEmitter, single image, lies flat (VelocityPerpendicular); grows in held Size steps"
+  },
+  "IceCrack1": {
+   "file": "IceCrack1.png",
+   "size": [
+    512,
+    512
+   ],
+   "use": "first crack drawing (sparse)",
+   "mode": "Decal on a crystal face (the plate side facing out)"
+  },
+  "IceCrack2": {
+   "file": "IceCrack2.png",
+   "size": [
+    512,
+    512
+   ],
+   "use": "second crack drawing (dense); also the cracked ground",
+   "mode": "Decal on a crystal face; flat particle on the floor"
+  },
+  "IceGlint": {
+   "file": "IceGlint.png",
+   "size": [
+    128,
+    128
+   ],
+   "use": "four-point star on a facet tip, one short flash",
+   "mode": "ParticleEmitter, single image"
+  },
+  "IceStreak": {
+   "file": "IceStreak.png",
+   "size": [
+    512,
+    64
+   ],
+   "use": "the lance's cold streak",
+   "mode": "Trail, TextureMode Stretch: U 0 = head (left of the image), U 1 = tail; V across the width"
+  }
+ }
+}

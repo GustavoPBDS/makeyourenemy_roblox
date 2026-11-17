@@ -137,6 +137,12 @@ medir separado). Regra: começar pelas que não mudam nada visível e medir no S
   volume, não só no tamanho da cabeça.
 - Partículas soltas a 30+ studs/s ficam para trás. O que precisa acompanhar a cabeça usa `LockedToPart`.
 
+**Corpo rígido facetado** (gelo; serve a cristal, pedra, armadura de energia):
+- Triângulos de 2 `WedgePart`s, um tom chapado por face, escolhido pela direção a uma luz fixa desenhada.
+- Crescer em degraus e não escrever nada enquanto está parado.
+- Quebrar reaproveitando as próprias placas como estilhaços.
+- Detalhes, números e riscos em `docs/art-production/ice/STUDY_V1.md` seção 3. Presets e ajuste ao vivo de um kit novo: `Vfx/KitTuning`.
+
 **Carregamento de assets:**
 - Um id certo pode falhar por alguns minutos depois do envio ("No asset content representation found", Studio
   2026-11-17). A camada com falha não aparece, e isso parece defeito de arte.
@@ -227,5 +233,7 @@ Fluxo, do arquivo ao jogo:
 
 - O que o repositório consegue conferir sozinho: formato dos ids (spec `Config`), ids vazios ou repetidos, asset da biblioteca sem chave (`check_assets.py`, com `--strict` para falhar se houver algo não publicado). Se o id carrega de verdade só o Studio diz (passo 5).
 - Meshes e a prévia de animação não têm id: ficam em `ReplicatedStorage.Assets` (seções 5 e 6) e o relatório do passo 5 diz se estão lá.
+  Essa pasta é do place, não do Rojo: está fora do `default.project.json`, por isso a sincronização a preserva e um place novo precisa reimportar.
+  Terra V1: 7 MeshParts em `Assets.Vfx.Earth` (`assets/Publish/EarthIceV1/IMPORT_MESHES.md`).
 - Publicar é sempre do dono: as sessões não têm conta nem credencial, e nunca escrevem um id que não veio dele.
 - Estado em 2026-11-16: 0 de 26 ids publicados. A gravação da Fireball V1 foi feita assim; vale para escala, enquadramento e tempo, não para julgar as texturas.
