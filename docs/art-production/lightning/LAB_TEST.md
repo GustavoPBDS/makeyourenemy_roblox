@@ -111,5 +111,5 @@ require(game.Players.LocalPlayer.PlayerScripts.Client.Vfx.Effects.LightningStudy
 - **A textura recomeça em cada trecho** (`Wrap` conta do `Attachment0`): pode aparecer um degrau na serra numa junta quase reta.
 - **Sobreposição nas juntas**: as duas `Beam`s são semitransparentes nas bordas; pode surgir uma mancha.
 - **Brilho**: `PointLight` e `BillboardGui` não são o halo do mock-up; sem bloom, o núcleo pode parecer chapado.
-- **Desempenho**: C em High chega a ~132 `Beam`s acesas por descarga; 50 simultâneas ≈ 6600 `Beam`s. É o teste de estresse, não o uso esperado.
+- **Desempenho**: o teste de 2026-11-17 mostrou muito mais (C ×20 High: 7069 `Beam`s, p95 79,7 ms). Diagnóstico, otimização técnica (LOD, orçamento por quantidade, reserva comum) e o procedimento de nova medição: `PERFORMANCE.md`. Opções de comparação: `configure({ lod = false })` (tudo em detalhe 3) e `configure({ sharedReserve = false })`.
 - **Command Bar**: o `configure` pode não chegar ao módulo do lab (as variantes cobrem os casos principais).

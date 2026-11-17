@@ -7,9 +7,37 @@
 return function(T)
 	local V3 = T.Vector3.new
 
-	local function client()
+	-- Random with real draws for the modules under test (the harness's fake repeats one sequence):
+	-- needed wherever counts depend on the drawing.
+	local function realRandom(env)
+		local counter = 0
+		env.globals.Random = {
+			new = function(seed)
+				counter += 1
+				local state = (math.floor(seed or (counter * 7919)) % 2147483646) + 1
+				local random = {}
+				local function next01()
+					state = (state * 48271) % 2147483647
+					return state / 2147483647
+				end
+				function random:NextNumber(min, max)
+					local value = next01()
+					return if min and max then min + value * (max - min) else value
+				end
+				function random:NextInteger(min, max)
+					return math.min(max, min + math.floor(next01() * (max - min + 1)))
+				end
+				return random
+			end,
+		}
+	end
+
+	local function client(real: boolean?)
 		local env = T.env()
 		env.boot({ ai = false })
+		if real then
+			realRandom(env) -- before any module is compiled (each copies the globals then)
+		end
 		local player = env.makeLocalPlayer(1)
 		local Vfx = env.client("Vfx")
 		local parent = env.world.Instance.new("Folder", env.find("Workspace"))
@@ -51,6 +79,20 @@ return function(T)
 		for index, key in require_settings(env).TEXTURES do
 			textures[key] = "rbxassetid://" .. tostring(1000 + index)
 		end
+	end
+
+	-- Empties every study key (the no-stand-in path), whatever the owner has published.
+	local function unpublishAll(env)
+		local textures = env.shared("Config.VfxAssets").Textures
+		for _, key in require_settings(env).TEXTURES do
+			textures[key] = ""
+		end
+	end
+
+	local function camera(env, position, lookAt)
+		local cam = env.find("Workspace").CurrentCamera
+		cam.CFrame = T.CFrame.lookAt(position, lookAt)
+		return cam
 	end
 
 	-- A seeded generator with Random's two methods (the spec runs outside the fake client).
@@ -237,10 +279,7 @@ return function(T)
 
 	T.test("no stand-ins: unpublished textures draw flat silhouettes only and say so once", function()
 		local env, _, Vfx, parent = client()
-		local textures = env.shared("Config.VfxAssets").Textures
-		for _, key in require_settings(env).TEXTURES do
-			textures[key] = "" -- unpublished, whatever Config/VfxAssets holds today
-		end
+		unpublishAll(env)
 		Vfx.play("LightningStudy", ctxFor(parent, { quality = "High" }))
 		Vfx.play("LightningStudy", ctxFor(parent, { quality = "High" }))
 		T.eq(#env.logs("VFX_LOOK_NOT_READY"), 1, "said once")
@@ -359,5 +398,154 @@ return function(T)
 		T.near(h[5], 0.5 * 0.82, 1e-6, "shoulder after the knot")
 		T.near(h[2], 0.1, 1e-6, "then the thread")
 		T.near((p[4] - p[3]).Magnitude, 0.5 * 1.6 * 0.35, 1e-6, "the shoulder is close to the knot")
+	end)
+
+	---------------------------------------------------------------- cost (2026-11-17)
+
+	T.test("a segment's band and core, and straight joints, share their Attachments", function()
+		local env, _, Vfx, parent = client(true)
+		Vfx.play("LightningStudy/C", ctxFor(parent, { quality = "High", only = { Channel = true, Secondaries = true } }))
+		env.tick(10.5 / 24)
+		local beams, attachments = count(parent, "Beam", true), count(parent, "Attachment") - 2 -- minus hand and target
+		T.ok(beams > 0)
+		T.ok(attachments < beams, `attachments {attachments} < beams {beams} (it was 2 per Beam)`)
+		env.tick(2)
+	end)
+
+	T.test("a held drawing is not rewritten; the next pulse is", function()
+		local env, _, Vfx, parent = client(true) -- the fake Random would make the three pulses identical (nothing to rewrite)
+		Vfx.play("LightningStudy/C", ctxFor(parent, { quality = "High", only = { Channel = true } }))
+		env.tick(10.5 / 24) -- pulse 1, first frame
+		local marked = {}
+		for _, item in parent:GetDescendants() do
+			if item.ClassName == "Beam" and item.Enabled then
+				item.Width0 = 999 -- a sentinel the effect would overwrite if it rewrote the Beam
+				table.insert(marked, item)
+			end
+		end
+		T.ok(#marked > 0)
+		env.tick(1 / 24) -- frame 11: the same drawing held
+		for _, beam in marked do
+			T.eq(beam.Width0, 999, "hold frame: nothing written")
+		end
+		env.tick(2 / 24) -- frame 13: pulse 2, a new drawing
+		local changed = 0
+		for _, beam in marked do
+			if beam.Width0 ~= 999 or not beam.Enabled then
+				changed += 1
+			end
+		end
+		T.ok(changed > 0, "new drawing: Beams rewritten or put away")
+		env.tick(2)
+	end)
+
+	T.test("near and alone keeps everything; far draws less (LOD by size on screen)", function()
+		local env, _, Vfx = client()
+		camera(env, V3(0, 8, -12), V3(0, 3.5, 10))
+		local function peak(z: number, extra: { [string]: any }?): number
+			local folder = env.world.Instance.new("Folder", env.find("Workspace"))
+			local ctx = ctxFor(folder, { quality = "High", seed = 3, origin = V3(0, 3.5, z), anchor = V3(0, 3.5, z + 26) })
+			for key, value in extra or {} do
+				ctx[key] = value
+			end
+			Vfx.play("LightningStudy/C", ctx)
+			local most = 0
+			for _ = 1, 44 do
+				env.tick(1 / 24)
+				most = math.max(most, count(folder, "Beam", true))
+			end
+			return most
+		end
+		local near = peak(0)
+		local nearNoLod = peak(0, { lod = false })
+		local far = peak(400)
+		T.eq(near, nearNoLod, "a near, isolated discharge draws exactly what it draws without LOD")
+		T.ok(far < near, `far {far} < near {near}`)
+	end)
+
+	T.test("in a crowd the first three by priority keep detail 3, the others draw less", function()
+		local env, _, Vfx, parent = client()
+		camera(env, V3(0, 8, -12), V3(0, 3.5, 10))
+		for index = 1, 12 do
+			Vfx.play("LightningStudy/C", ctxFor(parent, { quality = "High", seed = 5, origin = V3(index * 6, 3.5, index * 3), anchor = V3(index * 6, 3.5, index * 3 + 26) }))
+		end
+		env.tick(10.5 / 24)
+		local holders = parent:GetChildren()
+		local function enabled(holder): number
+			local n = 0
+			for _, item in holder:GetChildren() do
+				if item.ClassName == "Beam" and item.Enabled then
+					n += 1
+				end
+			end
+			return n
+		end
+		T.ok(enabled(holders[1]) > enabled(holders[12]), `nearest {enabled(holders[1])} > farthest {enabled(holders[12])}`)
+		env.tick(2)
+		local report = env.client("Vfx.Effects.LightningStudy").lastReport
+		T.ok(not string.find(report.detail, "3:0 ", 1, true), "some drawings at detail 3: " .. report.detail)
+		T.ok(not string.find(report.detail, "0:0", 1, true) or not string.find(report.detail, "1:0 ", 1, true), "some below 3: " .. report.detail)
+		T.eq(count(parent), 0)
+	end)
+
+	T.test("overlapping waves reuse each other's idle Beams; the reserve is emptied at the end", function()
+		local env, _, Vfx, parent = client(true)
+		local Pool = env.client("Vfx.Effects.LightningStudy.Pool")
+		local LS = env.client("Vfx.Effects.LightningStudy")
+		local function waves(): any
+			for _ = 0, 3 do
+				for index = 1, 4 do
+					Vfx.play("LightningStudy/C", ctxFor(parent, { quality = "High", lod = false, origin = V3(index * 4, 3.5, 0), anchor = V3(index * 4, 3.5, 26) }))
+				end
+				env.tick(1)
+			end
+			env.tick(3)
+			return LS.lastReport
+		end
+		local shared = waves()
+		T.ok(shared.beamsReused > 0, "later waves took Beams from the reserve")
+		T.eq(#Pool.shared.beams + #Pool.shared.points, 0, "reserve emptied when the last discharge ended")
+		T.eq(count(parent), 0)
+		LS.configure({ sharedReserve = false })
+		local alone = waves()
+		T.eq(alone.beamsReused, 0, "sharedReserve = false: every discharge creates its own")
+		T.ok(alone.beamsCreated > shared.beamsCreated, `without the reserve {alone.beamsCreated} > with it {shared.beamsCreated}`)
+		LS.reset()
+	end)
+
+	T.test("over the update budget the lower-priority discharges draw a heartbeat later, and still finish clean", function()
+		local env, _, Vfx, parent = client()
+		publishAll(env)
+		local Settings = require_settings(env)
+		Settings.UPDATE_BUDGET_MS = -1 -- every discharge past the first three is over budget
+		local connections = env.world.connections
+		for index = 1, 6 do
+			Vfx.play("LightningStudy/C", ctxFor(parent, { quality = "High", origin = V3(index * 4, 3.5, 0), anchor = V3(index * 4, 3.5, 26) }))
+		end
+		env.tick(11.5 / 24)
+		local emitted = 0
+		for _, item in parent:GetDescendants() do
+			if item.ClassName == "ParticleEmitter" then
+				emitted += item.Emitted or 0
+			end
+		end
+		T.ok(emitted > 0, "sparks of the first pulse")
+		env.tick(2)
+		local report = env.client("Vfx.Effects.LightningStudy").lastReport
+		T.ok(report.deferred > 0, "some drawings waited one heartbeat")
+		T.eq(count(parent), 0)
+		T.eq(env.world.connections, connections, "the driver disconnected")
+	end)
+
+	T.test("the cost line separates allocated, enabled, simultaneous, created and reused", function()
+		local env, _, Vfx, parent = client()
+		for index = 1, 3 do
+			Vfx.play("LightningStudy/B", ctxFor(parent, { origin = V3(index * 4, 3.5, 0), anchor = V3(index * 4, 3.5, 26) }))
+		end
+		env.tick(2)
+		local line = env.logs("LIGHTNING_STUDY_COST")[1]
+		for _, field in { "peakActive=3", "beamsAllocatedPeak=", "beamsEnabledPeak=", "attachmentsPeak=", "instancesPeak=", "created=", "reused=", "drawMs=", "luaMsPerHeartbeat=", "writesPerDrawing=", "detail=" } do
+			T.ok(string.find(line, field, 1, true), field .. " in " .. line)
+		end
 	end)
 end
