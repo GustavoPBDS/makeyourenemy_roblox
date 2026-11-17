@@ -1,0 +1,156 @@
+{
+ "set": "LightDarknessBlueFireV1",
+ "note": "Light study V1 and Blue Fire study V1 (gameplay) + Darkness library V1 (content), experimental, VFX Lab only; not skills. File name = Config/VfxAssets.Textures key. Only the 11 new textures: everything else they reuse is already published.",
+ "publish": [
+  "LightStar",
+  "LightRay",
+  "LightBeam",
+  "LightRing",
+  "DarknessMass",
+  "DarknessTendril",
+  "DarknessFleck",
+  "BlueFireFlight",
+  "BlueFireTongue",
+  "BlueFireBurst",
+  "BlueFireTrail"
+ ],
+ "ids": "tools/vfx/ids/LightDarknessBlueFireV1.txt",
+ "textures": {
+  "LightStar": {
+   "file": "LightStar.png",
+   "size": [
+    1024,
+    1024
+   ],
+   "use": "concentration point, impact star, flashes (ParticleEmitter, FacingCamera, no rotation)",
+   "mode": "Grid4x4 OneShot over the lifetime (8 drawings on 2s): opens, holds, closes by thinning; colours baked, Color white",
+   "kit": "Light (LightStudy)",
+   "source": "assets/Light/publish/manifest.json"
+  },
+  "LightRay": {
+   "file": "LightRay.png",
+   "size": [
+    512,
+    64
+   ],
+   "use": "rays, trails, refraction arcs (WindRibbon Beams, tapered by their widths)",
+   "mode": "Beam Wrap; colours baked",
+   "kit": "Light (LightStudy)",
+   "source": "assets/Light/publish/manifest.json"
+  },
+  "LightBeam": {
+   "file": "LightBeam.png",
+   "size": [
+    512,
+    128
+   ],
+   "use": "body of the continuous beam (Beam Wrap, TextureSpeed: the core nodes travel)",
+   "mode": "Beam Wrap, seamless along U; colours baked",
+   "kit": "Light (LightStudy)",
+   "source": "assets/Light/publish/manifest.json"
+  },
+  "LightRing": {
+   "file": "LightRing.png",
+   "size": [
+    1024,
+    1024
+   ],
+   "use": "expansion waves, the opening at the hand, rings along the beam (ParticleEmitter; flat = VelocityPerpendicular)",
+   "mode": "Grid4x4 OneShot (8 drawings on 2s): thin ring, inner refraction line, breaks into 4 arcs; colours baked",
+   "kit": "Light (LightStudy)",
+   "source": "assets/Light/publish/manifest.json"
+  },
+  "DarknessMass": {
+   "file": "DarknessMass.png",
+   "size": [
+    1024,
+    1024
+   ],
+   "use": "every shadow mass of the kit: lobes composited in three layers (rim, band, core)",
+   "mode": "ImageLabel ImageRectOffset/ImageRectSize 256 cells (row by row): 0-4 dilated (rim), 5-9 body (band), 10-14 eroded (core), 15 empty; white masks tinted by ImageColor3",
+   "kit": "Darkness (DarknessStudy)",
+   "source": "assets/Darkness/v1/publish/manifest.json"
+  },
+  "DarknessTendril": {
+   "file": "DarknessTendril.png",
+   "size": [
+    64,
+    128
+   ],
+   "use": "tendrils, shadow currents, vortex streams and branches",
+   "mode": "Beam (Wrap; the strip does not change along its length, so the joints of a polyline show no seam); colours baked, Beam Color white",
+   "kit": "Darkness (DarknessStudy)",
+   "source": "assets/Darkness/v1/publish/manifest.json"
+  },
+  "DarknessFleck": {
+   "file": "DarknessFleck.png",
+   "size": [
+    256,
+    256
+   ],
+   "use": "dark fragments that converge, burst and fall back inward",
+   "mode": "ParticleEmitter flipbook Grid2x2, mode Loop, random start, 0 fps (each particle keeps one shape); colours baked, Color white",
+   "kit": "Darkness (DarknessStudy)",
+   "source": "assets/Darkness/v1/publish/manifest.json"
+  },
+  "BlueFireFlight": {
+   "file": "BlueFireFlight.png",
+   "size": [
+    1024,
+    1024
+   ],
+   "use": "body of the projectile (Vfx/Impostor, Packed 8x8 of 128)",
+   "rows": [
+    0,
+    45,
+    90,
+    135,
+    180
+   ],
+   "cellsPerAngle": 12,
+   "cell": "row * 12 + drawing; 60-63 empty",
+   "fps": 24,
+   "holds": "1 (on 1s)",
+   "sizeStuds": 4.6,
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "up": "the trail (sprite turned to it)",
+   "kit": "Blue Fire (BlueFireStudy)",
+   "source": "assets/BlueFire/publish/manifest.json"
+  },
+  "BlueFireTongue": {
+   "file": "BlueFireTongue.png",
+   "size": [
+    1024,
+    1024
+   ],
+   "use": "stream masses, rising tongues, residual combustion (ParticleEmitter)",
+   "mode": "Grid4x4 OneShot over the lifetime: born 0-2, licks 3-11, cools 12-15; tongues to the top of the cell (VelocityParallel = along the velocity)",
+   "kit": "Blue Fire (BlueFireStudy)",
+   "source": "assets/BlueFire/publish/manifest.json"
+  },
+  "BlueFireBurst": {
+   "file": "BlueFireBurst.png",
+   "size": [
+    1024,
+    1024
+   ],
+   "use": "impact (A), the eruption mass (C), the end of the stream (B)",
+   "mode": "Grid4x4 OneShot: squeeze 0-1, expansion 2-4, tearing 5-8, cooling 9-12, dark rim breaking 13-15; up = the flow (FacingCamera: world up; VelocityParallel: along the velocity)",
+   "kit": "Blue Fire (BlueFireStudy)",
+   "source": "assets/BlueFire/publish/manifest.json"
+  },
+  "BlueFireTrail": {
+   "file": "BlueFireTrail.png",
+   "size": [
+    512,
+    128
+   ],
+   "use": "combustion trails (Trail, TextureMode Stretch, FaceCamera); U = 0 at the newest end",
+   "kit": "Blue Fire (BlueFireStudy)",
+   "source": "assets/BlueFire/publish/manifest.json"
+  }
+ }
+}

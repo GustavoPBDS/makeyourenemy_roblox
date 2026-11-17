@@ -1,0 +1,19 @@
+# Light + Darkness + Blue Fire V1 (experimental): the 11 new images and their Config/VfxAssets.Textures keys.
+# 1. Publish each assets/Publish/LightDarknessBlueFireV1/<Key>.png with the game's creator.
+# 2. Paste the number after "=" (123456789 or rbxassetid://123456789). Leave a line empty to skip it.
+# 3. Run:  python -I -X utf8 tools/vfx/check_assets.py --set-file tools/vfx/ids/LightDarknessBlueFireV1.txt
+#    then: .tools\lune\lune.exe run tools/dev/check  and restart rojo serve
+# No mesh to import. Reused and already published: IceGlint (Light), LightningStudySpark (Darkness), EarthChips and EarthDust (Blue Fire).
+# Never put an id here that was not published by the owner of the game.
+
+LightStar=
+LightRay=
+LightBeam=
+LightRing=
+DarknessMass=
+DarknessTendril=
+DarknessFleck=
+BlueFireFlight=
+BlueFireTongue=
+BlueFireBurst=
+BlueFireTrail=
