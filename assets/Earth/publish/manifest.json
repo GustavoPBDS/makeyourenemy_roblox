@@ -1,0 +1,114 @@
+{
+ "library": "Earth",
+ "version": "study-v1",
+ "source": "assets/Earth/generate.py (procedural, original); art: docs/art-production/earth/STUDY_V1.md",
+ "meshes": {
+  "file": "EarthRocks.glb",
+  "import": "Studio: Avatar > Import 3D > EarthRocks.glb; move the 7 MeshParts into ReplicatedStorage.Assets.Vfx.Earth (names unchanged)",
+  "unit": "largest dimension = 1 stud; the game sets Size",
+  "textureID": "EarthRock (set by the game; uv = one atlas for all)",
+  "rocks": {
+   "RockChunk1": {
+    "use": "projectile A, rubble, the biggest fragments",
+    "size": [
+     1.0,
+     0.725,
+     0.869
+    ],
+    "faces": 17
+   },
+   "RockChunk2": {
+    "use": "rubble and fragments",
+    "size": [
+     0.808,
+     0.845,
+     1.0
+    ],
+    "faces": 19
+   },
+   "RockChunk3": {
+    "use": "rubble and small fragments (flatter)",
+    "size": [
+     1.0,
+     0.576,
+     0.692
+    ],
+    "faces": 12
+   },
+   "RockSpike1": {
+    "use": "eruption spike, straight",
+    "size": [
+     0.677,
+     1.0,
+     0.604
+    ],
+    "faces": 15
+   },
+   "RockSpike2": {
+    "use": "eruption spike, leaning",
+    "size": [
+     0.643,
+     1.0,
+     0.492
+    ],
+    "faces": 18
+   },
+   "RockPillar": {
+    "use": "eruption pillar, broken top",
+    "size": [
+     0.917,
+     1.0,
+     0.818
+    ],
+    "faces": 22
+   },
+   "RockSlab": {
+    "use": "lifted ground plate",
+    "size": [
+     1.0,
+     0.189,
+     0.82
+    ],
+    "faces": 13
+   }
+  }
+ },
+ "textures": {
+  "EarthRock": {
+   "file": "EarthRock.png",
+   "size": [
+    1024,
+    1024
+   ],
+   "use": "TextureID of every rock MeshPart",
+   "mode": "straight alpha OVER the part Color: top planes lighter, undersides darker, contour on every plane edge, highlight under top planes, cracks"
+  },
+  "EarthDust": {
+   "file": "EarthDust.png",
+   "size": [
+    1024,
+    1024
+   ],
+   "use": "dust at bases and impacts (ParticleEmitter)",
+   "mode": "Grid4x4 OneShot over the particle lifetime (8 drawings on 2s); white mask in two tones, tint with Color"
+  },
+  "EarthChips": {
+   "file": "EarthChips.png",
+   "size": [
+    256,
+    256
+   ],
+   "use": "small debris (ParticleEmitter)",
+   "mode": "Grid2x2 Random; grey mask in three tones, tint with Color"
+  },
+  "EarthCrack": {
+   "file": "EarthCrack.png",
+   "size": [
+    512,
+    512
+   ],
+   "use": "ground or wall crack (Decal on a thin part)",
+   "mode": "colours baked (dark line, light lip), Color3 white"
+  }
+ }
+}
