@@ -48,16 +48,37 @@ function Common.ready(stage: string, keys: { string }): boolean
 	return false
 end
 
--- Every unpublished key a preset kind draws by default (for tools and reports).
-function Common.missing(kind: string): { string }
+-- Every key a preset kind draws by default.
+local function keysOf(kind: string): { string }
 	local keys = {}
-	local layers = if kind == "Heal" then { "healFlow", "healPuddle", "glint", "drops" } else { "flow", "film", "curl", "crest", "sheets", "jets", "puddle", "drops", "foam" }
+	local layers = if kind == "Heal" then { "healFlow", "healPuddle", "glint" } else { "flow", "film", "curl", "crest", "sheets", "jets", "puddle", "drops", "foam" }
 	for _, layer in layers do
 		for _, key in Common.TEXTURES[layer] do
 			table.insert(keys, key)
 		end
 	end
-	return Library.missing(keys)
+	if kind == "Heal" then
+		table.insert(keys, "WaterDropRound") -- the rising beads (tinted)
+	end
+	return keys
+end
+
+-- Every unpublished key a preset kind draws by default (for tools and reports).
+function Common.missing(kind: string): { string }
+	return Library.missing(keysOf(kind))
+end
+
+-- The published ids a preset kind draws with (registry `assets`: the VFX Lab preloads them, as it does
+-- for the Lightning study, so the first play is not judged on textures still loading).
+function Common.published(kind: string): { string }
+	local list = {}
+	for _, key in keysOf(kind) do
+		local id, custom = Library.texture(key)
+		if custom and id ~= "" then
+			table.insert(list, id)
+		end
+	end
+	return list
 end
 
 function Common.ids(keys: { string }): { string }

@@ -108,6 +108,11 @@ function Water.missing(kind: string): { string }
 	return Common.missing(kind)
 end
 
+-- Published texture ids of "Stream" or "Heal" (the demonstrators declare them as registry `assets`).
+function Water.published(kind: string): { string }
+	return Common.published(kind)
+end
+
 local function start(params: { [string]: any }, kind: string, run: (any) -> number): (() -> (), number)
 	local preset = Water.preset(params.preset, params.overrides)
 	if not preset or preset.kind ~= kind or typeof(params.parent) ~= "Instance" then

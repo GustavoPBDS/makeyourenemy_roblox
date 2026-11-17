@@ -33,6 +33,7 @@ return {
 		{ name = "Dissipate", at = default.formation + default.demoRange / default.speed + default.lag },
 	},
 	duration = Water.duration("B"),
+	assets = Water.published("Stream"), -- the lab preloads them
 	variants = variants,
 	supportsTimeScale = false,
 	play = function(ctx)

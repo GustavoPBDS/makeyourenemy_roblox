@@ -28,6 +28,7 @@ return {
 		{ name = "Dissipate", at = default.duration - 0.6 },
 	},
 	duration = Water.duration("H2"),
+	assets = Water.published("Heal"), -- the lab preloads them
 	variants = variants,
 	supportsTimeScale = false,
 	play = function(ctx)
