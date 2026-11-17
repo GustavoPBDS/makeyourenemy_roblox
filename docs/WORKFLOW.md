@@ -126,8 +126,13 @@ Push e publicação no Roblox: **não feitos** (dependem do dono).
 
 | Sessão | Worktree / branch | Estilo |
 |---|---|---|
-| Claude Desktop | `MakeYourEnemy-Gameplay` / `gameplay` | Lightning (vertente visual de Fire, `knowledge/Lightning.md`) |
-| Claude CLI | `MakeYourEnemy-Content` / `content` | Water (`knowledge/Water.md`) |
+| Claude Desktop | `MakeYourEnemy-Gameplay` / `gameplay` | Lightning (vertente visual de Fire, `knowledge/Lightning.md`); **na `main` desde 2026-11-17** |
+| Claude CLI | `MakeYourEnemy-Content` / `content` | Water (`knowledge/Water.md`); **na `main` desde 2026-11-17** |
+
+**Etapa seguinte (2026-11-17):** a `integration` (Lightning + Water) entrou na `main` por `--no-ff`, e `gameplay`,
+`content` e `integration` foram levadas à mesma `main` por fast-forward. Mesmo arranjo, novos estilos: **Terra** na
+`gameplay` (`knowledge/Earth.md`) e **Gelo** na `content` (`knowledge/Ice.md`). Mesmas regras de compartilhados
+(`docs/WORK_IN_PROGRESS.md`). Push e publicação: não feitos.
 
 **Sincronizar as duas a partir da mesma base** (cada sessão na sua worktree, depois do merge da `integration` na
 `main`; seção 6):

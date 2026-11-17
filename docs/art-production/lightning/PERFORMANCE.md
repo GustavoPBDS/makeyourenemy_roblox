@@ -1,9 +1,13 @@
 # Lightning (`LightningStudy`) — desempenho: diagnóstico e otimização técnica
 
-**Status (2026-11-17)**: otimização técnica feita na `gameplay`; **custo real não medido de novo**.
+**Status (2026-11-17)**: otimização técnica feita na `gameplay` e **medida de novo no Studio pelo dono** (seção 8).
+- **Ainda faltam**: os testes mistos e a avaliação artística final. Nenhuma otimização nova até lá.
 - Não é reconstrução artística: as 8 texturas, o gerador, as intensidades e o tempo são os mesmos.
 - Uma descarga perto e sozinha desenha exatamente as mesmas `Beam`s de antes (teste do harness).
-- Todo número de tempo vem do Studio. O harness conta instâncias (lógica), nunca milissegundos.
+- **Origem dos números**:
+  - **Studio** (seções 1 e 8): os únicos de tempo.
+  - **Harness** (seções 2 e 4): só contagens de instâncias (lógica), nunca milissegundos.
+- Técnicas para reaproveitar em outras skills: seção 9.
 
 ## 1. O que o Studio mediu (dono, `MYEVfxSuite`, antes)
 | Etapa | p95 | FPS mín. | Pico de `Beam`s | Instâncias |
@@ -134,20 +138,90 @@ Mesmo palco e mesmos passos do Suite, na pasta `MakeYourEnemy-Integration` depoi
 - **Juntas compartilhadas**: abaixo de 20° não há extensão. Conferir no "Juntas e emendas" do `LAB_TEST.md` (`camera = "Side"`, `timeScale = 0.25`).
 - **LOD**: o limiar em pixels usa `ViewportSize` e `FieldOfView` da câmera; em telas pequenas (celular), o detalhe cai mais cedo, de propósito.
 
-## 8. Remedição no Studio (dono, 2026-11-17, `integration`, todas as otimizações)
-Encerrada como satisfatória pelo dono.
+## 8. Resultado medido no Studio (dono, 2026-11-17, depois da otimização)
+**Origem**: `MYEVfxSuite` no Studio, com as 8 texturas carregadas (sem `ASSET_LOAD_FAILED`). Números do dono, não do harness.
+A decomposição do C ×20 e o C ×50 vêm do `Su.run("lightning")`, executado pelo dono às 13h57 (integration com todas as
+otimizações). Etapa encerrada como satisfatória pelo dono.
 
-| Etapa | Antes: p95 / máx. (ms), fps mín., Beams no pico | Depois: p95 / máx. (ms), fps mín., Beams no pico | Lua p95 (driver) |
-|---|---|---|---|
-| C ×5 High | 20,9 / 64,8, 15, 1824 | 18,0 / 19,0, 53, 799 | 3,95 ms |
-| C ×20 High | 79,7 / 144,5, 7, 7069 | 18,9 / 53,9, 19, 1847 | 8,50 ms |
-| C ×20 Low | 20,1 / 64,8, 15, 1775 | 18,1 / 19,1, 52, 725 | 4,90 ms |
-| C ×50 High | 300,6 / 340,7, 3, 17177 | 32,2 / 58,3, 17, 2554 | 19,90 ms |
+| Etapa | p95 antes → depois | Lua p95 (`luaMsPerHeartbeat`) | FPS mín. | `Beam`s antes → depois | Instâncias antes → depois |
+|---|---|---|---|---|---|
+| C ×20 High | 79,7 → **20,7 ms** | 10,27 ms | 7 → 22 | 7069 → 1865 | 21847 → 4021 |
+| C ×50 High | 300,6 → **34 ms** | 20,89 ms | 3 → 18 | 17177 → 2570 | 53131 → 6054 |
 
-- As colunas Antes / Depois mostram o tempo total de quadro medido pelo lab, as instâncias e a sobra. A sobra foi 0
-  em todas as etapas.
-- "Lua p95" é o driver da Lightning, medido pelo estudo.
-- O resto do quadro (renderização, física, outros scripts, motor) não é medido pelo Lua. A diferença entre quadro e
-  Lua é só uma indicação.
-- A comparação com e sem LOD e reserva (`Su.run("lightning")`) não foi rodada; o dono encerrou a etapa sem ela.
-- O aviso de carregamento de `LightningStudyCrackle` (seção 6) não voltou a aparecer.
+No C ×50: pico de **100 descargas ativas ao mesmo tempo** e **zero instâncias residuais** no fim.
+
+**Decomposição no C ×20** (mesma sessão do Studio, opções da seção 5):
+
+| Configuração | p95 | Diferença |
+|---|---|---|
+| Antes (75e413b, teste anterior) | 79,7 ms | — |
+| Sem LOD, sem reserva comum (`lod=false`, `sharedReserve=false`): só Attachments compartilhados, camadas com cache, criação espalhada e driver único | 65,7 ms | −14,0 ms |
+| Sem LOD, com reserva comum | 50,2 ms | −15,5 ms |
+| Todas as otimizações (LOD, orçamento por quantidade, atualização adaptativa) | 20,7 ms | −29,5 ms |
+
+**Harness × Studio (contagens depois)**: os dois concordam, então a contagem do harness serve para prever instâncias. Não serve para prever tempo.
+
+| Etapa | `Beam`s (harness / Studio) | Instâncias (harness / Studio) |
+|---|---|---|
+| C ×20 High | 1877 / 1865 | 3902 / 4021 (+3%) |
+| C ×50 High | 2513 / 2570 | 5540 / 6054 (+9%) |
+
+**Leitura** (estimativa, não medida à parte):
+- Render ≈ p95 do quadro − Lua p95: ~10 ms no ×20 e ~13 ms no ×50. A subtração de dois p95 é aproximada: não são o mesmo quadro.
+- No ×50 o Lua (20,89 ms) já é a maior parte do quadro.
+  - O orçamento de 3 ms (`UPDATE_BUDGET_MS`) só adia um heartbeat as descargas além das 3 primeiras; não limita o total.
+  - Fica registrado como observação. **Nenhuma otimização nova** antes dos testes mistos e da avaliação artística.
+
+**Limites da comparação**:
+- **O "antes" é de outro teste**: outra sessão do Studio, com `ASSET_LOAD_FAILED` (texturas faltando). Só a decomposição do C ×20 foi feita numa mesma sessão.
+- **Uma execução por linha**: o p95 tem ruído entre execuções. As diferenças de 14 e 15 ms são indicativas, não exatas.
+- **A ordem importa**: as etapas da decomposição podem ter rodado com a memória e o cache em estados diferentes.
+- **A parte do LOD depende da câmera do Suite**: ali, muitas descargas estão longe ou atrás de outras. Numa arena com descargas perto da câmera o ganho é menor.
+  - O piso é o caso "sem LOD, com reserva": 50,2 ms no ×20.
+- **Um computador só**: o do dono, no Studio. Nada medido em celular nem no cliente publicado.
+- **Faltam**:
+  - os cenários mistos (`Su.run("mixed")`) com a versão otimizada;
+  - o custo de reparentar ao passar pela reserva, medido à parte (não isolado no MicroProfiler);
+  - a verificação artística de perto e de longe (seção 5, item 5).
+
+## 9. Técnicas reutilizáveis (para efeitos de skill futuros)
+Medidas aqui com `Beam`s, mas valem para qualquer efeito montado com muitas instâncias curtas. Cada uma é técnica, não muda a arte quando o efeito está perto e sozinho.
+
+1. **Pooling em dois níveis.**
+   - **Por efeito**: uma lista livre. Uma parte que encolhe devolve as instâncias em vez de destruí-las.
+   - **Entre efeitos**: uma reserva comum fora do palco (`Parent = nil`), com teto e esvaziada quando o último efeito termina.
+   - **Doar só quando há outro efeito rodando**: um efeito sozinho que doa e retoma as próprias instâncias só gasta.
+   - **Quando justifica**: efeitos que se sobrepõem no tempo (disparo repetido, várias pessoas). No C ×20 a reserva sozinha valeu −15,5 ms.
+2. **Compartilhar Attachments.**
+   - Duas `Beam`s sobre o mesmo trecho (faixa e núcleo) usam os mesmos dois.
+   - Trechos encadeados com juntas quase retas usam um vértice só; juntas fortes mantêm as pontas próprias com sobreposição.
+   - Corta as instâncias por `Beam` de ~3 para ~2 sem mudar o desenho.
+3. **Camadas com cache.**
+   - Dividir o efeito em camadas com uma chave de conteúdo: uma camada só é reescrita quando a chave muda. Quadro segurado = zero escritas.
+   - Toda escrita de propriedade compara com o último valor.
+4. **Criação fora do pico.** Criar ou retomar as instâncias nos quadros calmos (a carga), não no quadro do primeiro impacto.
+5. **Driver único.**
+   - Uma conexão de `Heartbeat` para todos os efeitos do mesmo tipo, desligada quando o último termina.
+   - Facilita prioridade, orçamento e o relatório de custo.
+6. **LOD dinâmico pelo tamanho na tela.**
+   - O nível vem da largura em pixels do traço principal (`ViewportSize`, `FieldOfView`, ponto mais perto da câmera), não de uma distância fixa em studs.
+   - Escala junto com a resolução e o tamanho do efeito.
+7. **Prioridade visual.**
+   - Ordem: o efeito do próprio jogador primeiro, depois os mais perto da câmera. Recalculada a cada poucos heartbeats.
+   - Os primeiros N ficam com tudo; as faixas seguintes perdem primeiro o que é pequeno e secundário (arcos pequenos, núcleo nos traços finos, pernas, luzes).
+   - **Nunca perdem** a leitura principal (canal, nós, carga, impacto).
+   - **Recursos caros com teto absoluto**, independente do nível (aqui: 4 `PointLight`s).
+8. **Orçamento adaptativo de atualização.**
+   - Partes pequenas redesenhadas a cada 2 quadros nos níveis baixos.
+   - Passado um teto de ms de Lua no heartbeat, os efeitos de prioridade baixa desenham no seguinte, no máximo um heartbeat de atraso.
+   - Eventos pontuais desses quadros (faíscas) são emitidos assim mesmo.
+9. **Medir separado.**
+   - Uma linha de custo por lote separa sobreposição, alocadas, acesas, instâncias, criadas, reaproveitadas, ms por desenho, Lua por heartbeat e mistura de níveis.
+   - Opções para desligar cada otimização no mesmo Studio (aqui: `lod`, `sharedReserve`).
+   - Contar instâncias no harness com sorteio real: com o `Random` falso a estimativa sai baixa (seção 2).
+
+**Como aplicar numa skill nova**:
+- Começar pelas técnicas 2, 3 e 9, que não mudam nada visível.
+- Medir no Suite.
+- Só então acrescentar as técnicas 1 e 6–8, se a sobreposição ou a quantidade justificarem.
+- A versão perto e sozinha tem que continuar idêntica, com um teste que prove isso.

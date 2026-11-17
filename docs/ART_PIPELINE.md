@@ -116,27 +116,10 @@ Servem igualmente a habilidades de boss: basta o servidor enviar os mesmos anún
 Detalhe e números: `docs/art-production/lightning/PERFORMANCE.md` e `docs/art-production/water/V1_STUDIO_RECORD.md`.
 Arte de cada elemento: `docs/art-production/knowledge/<Estilo>.md`.
 
-**Efeito com muitas `Beam`s** (raio, correntes de energia, correntes ramificadas):
-- **Gerar por código, desenhar em `Beam`s.** O formato vem de um gerador com semente (reprodutível no lab). Cada
-  trecho é uma `Beam` com `FaceCamera` entre dois `Attachment`s: não precisa de impostor por ângulo.
-- **Reaproveitar, nunca recriar por quadro.** Cada parte é uma camada reescrita só quando o conteúdo muda; toda
-  escrita compara com o valor anterior, e um quadro segurado faz zero escritas. Camada que encolhe devolve
-  instâncias a uma lista livre.
-- **Reserva comum entre efeitos simultâneos.** As instâncias ociosas saem do palco (`Parent = nil`) e a próxima
-  cópia as retoma; a reserva é destruída quando a última termina e tem teto. Mudar o `Parent` também custa: medir
-  com a reserva desligada.
-- **Compartilhar `Attachment`s.** Faixa e núcleo de um trecho usam os mesmos dois, e juntas quase retas usam um só.
-- **Um driver de `Heartbeat` para todas as cópias**, nunca uma conexão por cópia.
-- **Prioridade visual:** a do próprio jogador primeiro, depois a mais perto da câmera.
-- **LOD pelo tamanho na tela** (largura em pixels), não pela distância em studs. Telas pequenas caem de detalhe
-  antes, de propósito.
-- **Orçamento pela quantidade:** as primeiras por prioridade mantêm o detalhe máximo e as demais desenham menos. O
-  detalhe final é o menor entre tamanho, prioridade e qualidade do aparelho. As partes que dão a leitura (canal,
-  nós, carga, impacto) ficam em todos os detalhes.
-- **Orçamento adaptativo de tempo:** passado um limite de Lua por heartbeat, as cópias de menor prioridade
-  desenham no heartbeat seguinte (no máximo um).
-- **Criação espalhada:** criar as instâncias durante a antecipação (a carga), nunca no quadro do golpe.
-- Resultado (Lightning C ×20 High, Studio): Beams no pico de 7069 para 1847, p95 de quadro de 79,7 para 18,9 ms.
+**Efeito com muitas instâncias curtas** (raio, energia ramificada): as 9 técnicas e quando aplicar cada uma estão em
+`docs/art-production/lightning/PERFORMANCE.md` seção 9 (pooling em dois níveis, Attachments compartilhados, camadas
+com cache, criação fora do pico, driver único, LOD pelo tamanho na tela, prioridade visual, orçamento adaptativo,
+medir separado). Regra: começar pelas que não mudam nada visível e medir no Suite antes das outras.
 
 **Projétil líquido** (corrente, jato, onda):
 - **Corpo = um `Trail` preso à cabeça** (`Stretch`, `Lifetime` = comprimento ÷ velocidade). Ele nasce na mão e se
