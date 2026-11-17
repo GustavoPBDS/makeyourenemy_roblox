@@ -1,0 +1,21 @@
+# Lightning study (experimental, VFX Lab only; not a skill): the 8 images and their Config/VfxAssets.Textures keys.
+# 1. Publish each assets/Lightning/publish/<Key>.png with the game's creator (as for Fireball V2).
+#    Layout of every image: assets/Lightning/publish/manifest.json; test: docs/art-production/lightning/LAB_TEST.md.
+# 2. Paste the number after "=" (123456789 or rbxassetid://123456789). Leave a line empty to skip it.
+# 3. Run:  python -I -X utf8 tools/vfx/check_assets.py --set-file tools/vfx/ids/LightningStudy.txt
+#    then: python -I -X utf8 tools/vfx/check_assets.py   (the 8 LightningStudy* keys must say "published")
+# Never put an id here that was not published by the owner of the game.
+
+# Beams (the discharge, the branches, the arcs)
+LightningStudyBand=
+LightningStudyCore=
+
+# Flipbooks 4x4 (the charge at the hand, the impact)
+LightningStudyCrackle=
+LightningStudyCrackleCore=
+LightningStudyShards=
+LightningStudyShardsCore=
+
+# Particle and glow
+LightningStudySpark=
+LightningStudyGlow=
