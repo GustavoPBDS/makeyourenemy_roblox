@@ -453,3 +453,27 @@ Registro completo: `docs/art-production/water/V1_STUDIO_RECORD.md`.
   comparar: `W.tune("B", { head = { size = 0 } })` desliga; `W.reset("B")` volta.
 - Relatório: uma linha por asset que falhou, com a chave; `load failed (this run)` em cada rodada; `LOAD FAILED
   <chaves>` em cada linha do roteiro; `Su.readiness()` carrega cada id e lista o que falhar.
+
+### 13.7 Rodada única: Water corrigida + otimização da Lightning (gameplay `5df2bad`)
+Ordem: carregamento → arte (Water e raio) → desempenho. O diagnóstico e as contagens da otimização estão em
+`docs/art-production/lightning/PERFORMANCE.md`.
+- `Su.run("lightning")`, cerca de 1 min, compara opções da Lightning com a mesma carga do "C x20 High" do `stress`:
+
+| Etapa | Opções |
+|---|---|
+| C x20 High | todas as otimizações |
+| C x20 High | `lod=false` |
+| C x20 High | `lod=false`, `sharedReserve=false` |
+| C x50 High | todas as otimizações |
+
+- Cada etapa começa com as duas opções ligadas, e o roteiro as religa no fim. `LS.reset()` faz o mesmo à mão.
+- Os cenários anteriores (`stress`, `mixed`, `heavy`, `cleanup`) continuam iguais para comparação. `Su.run("all")`
+  inclui `lightning`.
+- Toda linha `[VFXSUITE]` com Lightning ganha `|| LIGHTNING_STUDY_COST`, somando os lotes daquela etapa:
+  - **Lua (medido pelo estudo)**: o tempo do driver de Heartbeat da Lightning, por heartbeat, p95 e máx. Não inclui
+    outros scripts;
+  - **frame (medido pelo lab)**: o tempo total entre heartbeats, p95;
+  - **rest** = frame p95 − Lua p95: tudo o que o Lua não mede (renderização, física, outros scripts, motor). É só
+    indicação, **não é tempo de GPU nem de renderização**, porque os dois percentis vêm de amostras diferentes;
+  - contagens: Beams alocadas e ativas, por descarga, attachments, instâncias, simultâneas, criadas e reaproveitadas
+    (pico da reserva), adiadas e o detalhe (3/2/1/0).

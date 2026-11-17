@@ -9,12 +9,21 @@
 --   _G.MYEVfxSuite.readiness()                  which textures are still empty, and which ids fail to load now
 --   _G.MYEVfxSuite.tour("Lightning")            plays every variant once, one after the other ("Lightning" |
 --                                               "Water" | "Heal" | "Fireball" | "All"; optional gap in seconds)
---   _G.MYEVfxSuite.run("stress")                one suite: "stress" | "mixed" | "heavy" | "cleanup" | "all"
+--   _G.MYEVfxSuite.run("stress")                one suite: "stress" | "mixed" | "lightning" | "heavy" | "cleanup" | "all"
+--                                               ("lightning": C x20 High with / without LOD / without the shared
+--                                               reserve, and C x50 High optimized)
 --   _G.MYEVfxSuite.stop()                       ends the current suite or tour (lab stop, quality restored)
 --   _G.MYEVfxSuite.last                         rows of the last suite (for copying)
 --
 -- Quality per step: Water through Vfx.Water.forceTier, Lightning through LightningStudy.configure({ quality }).
 -- Fireball always draws at the device's level (Esc > Settings > Graphics): the line says so.
+-- Lightning options per step (step.lightning: lod, sharedReserve) go through LightningStudy.configure; every step
+-- starts from both on (the optimized default) and the suite puts them back on at the end.
+-- Rows with Lightning add the LIGHTNING_STUDY_COST numbers of that step's batches, kept apart from the frame:
+--   Lua     measured by the study: time of its own Heartbeat driver (other scripts not included);
+--   frame   measured by the lab: the whole Heartbeat-to-Heartbeat time;
+--   rest    frame p95 - Lua p95: everything not measured from Lua (render, physics, other scripts, engine).
+--           An indication only, NOT a GPU or render measurement (two different percentiles).
 local TAG = "[VFXSUITE]"
 
 local lab = _G.MYEVfxLab
@@ -27,6 +36,7 @@ if _G.MYEVfxSuite and _G.MYEVfxSuite.stop then
 end
 
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local L = lab._state
@@ -84,6 +94,13 @@ local SUITES = {
 		{ label = "Water B x50 High", keys = { WATER_B }, count = 50, seconds = 6, interval = 1.5, quality = "High" },
 		{ label = "Mixed x15 each High", keys = MIXED, count = 15, seconds = 8, interval = 1.5, quality = "High" },
 	},
+	-- Lightning performance pass (gameplay 5df2bad): same load as stress "C x20 High", options switched off one by one.
+	lightning = {
+		{ label = "Lightning C x20 High, all optimizations", keys = { LIGHTNING_C }, count = 20, seconds = 8, interval = 1, quality = "High" },
+		{ label = "Lightning C x20 High, no LOD", keys = { LIGHTNING_C }, count = 20, seconds = 8, interval = 1, quality = "High", lightning = { lod = false } },
+		{ label = "Lightning C x20 High, no LOD, no shared reserve", keys = { LIGHTNING_C }, count = 20, seconds = 8, interval = 1, quality = "High", lightning = { lod = false, sharedReserve = false } },
+		{ label = "Lightning C x50 High, optimized", keys = { LIGHTNING_C }, count = 50, seconds = 6, interval = 1, quality = "High" },
+	},
 	cleanup = {
 		{ label = "Fireball v2 x10, stop in flight", keys = { FIREBALL }, count = 10, interrupt = 0.5 },
 		{ label = "Fireball v2 x10, stop while burning", keys = { FIREBALL }, count = 10, interrupt = 2.5 },
@@ -97,7 +114,8 @@ local SUITES = {
 		{ label = "Mixed x5 each, stop all at once", keys = MIXED, count = 5, interrupt = 0.9, quality = "High" },
 	},
 }
-local ORDER = { "stress", "mixed", "heavy", "cleanup" }
+local ORDER = { "stress", "mixed", "lightning", "heavy", "cleanup" }
+local LIGHTNING_DEFAULTS = { lod = true, sharedReserve = true } -- the optimized study (LightningStudy.reset)
 local STAGE = { targetMode = "Static", scenario = "Open", camera = "Gameplay", distance = 20, angle = 0, pitch = 0, timeScale = 1, only = false }
 local SETTLE_TIMEOUT = 30 -- seconds a run may take to settle before the step is reported as stuck
 local PAUSE = 2 -- seconds between steps (the frame samples of one run never include the next)
@@ -105,14 +123,87 @@ local PAUSE = 2 -- seconds between steps (the frame samples of one run never inc
 local M = { last = {} }
 local thread = nil
 local saved = nil
+local costWatch = nil -- Heartbeat connection collecting LightningStudy.lastReport during a step
 
-local function setQuality(tier)
+local function setQuality(tier, lightning)
 	if Water and Water.forceTier then
 		Water.forceTier(tier)
 	end
 	if Lightning and Lightning.configure then
 		Lightning.configure({ quality = tier or "Auto" })
+		local options = table.clone(LIGHTNING_DEFAULTS)
+		for name, value in lightning or {} do
+			options[name] = value
+		end
+		local ok, problem = Lightning.configure(options)
+		if not ok then
+			say("LightningStudy.configure refused " .. tostring(problem) .. " (older study: LOD / shared reserve options unavailable)")
+		end
 	end
+end
+
+local function stopCostWatch()
+	if costWatch then
+		costWatch:Disconnect()
+		costWatch = nil
+	end
+end
+
+-- Every LIGHTNING_STUDY_COST batch that ends while the step runs (the study replaces lastReport per batch).
+local function watchCost()
+	stopCostWatch()
+	local reports = {}
+	if not (Lightning and Lightning.configure) then
+		return reports
+	end
+	local seen = Lightning.lastReport
+	costWatch = RunService.Heartbeat:Connect(function()
+		local current = Lightning.lastReport
+		if current ~= nil and current ~= seen then
+			seen = current
+			table.insert(reports, current)
+		end
+	end)
+	return reports
+end
+
+-- One summary of a step's batches: peaks and worst Lua as the maximum, counts as sums.
+local function costOf(reports)
+	if #reports == 0 then
+		return nil
+	end
+	local sum = { plays = 0, created = 0, createdAtt = 0, reused = 0, reusedAtt = 0, deferred = 0, drawings = 0, drawSeconds = 0, writes = 0, detail = { 0, 0, 0, 0 } }
+	local max = { peakActive = 0, beamsAllocated = 0, beamsEnabled = 0, attachments = 0, instances = 0, oneAllocated = 0, oneEnabled = 0, reserve = 0, drawMax = 0, luaP95 = 0, luaMax = 0 }
+	for _, r in reports do
+		sum.plays += r.plays or 0
+		sum.created += r.beamsCreated or 0
+		sum.createdAtt += r.attachmentsCreated or 0
+		sum.reused += r.beamsReused or 0
+		sum.reusedAtt += r.attachmentsReused or 0
+		sum.deferred += r.deferred or 0
+		sum.drawings += r.drawings or 0
+		sum.drawSeconds += (r.drawMsAvg or 0) * (r.drawings or 0)
+		sum.writes += (r.writesPerDrawing or 0) * (r.drawings or 0)
+		local index = 0
+		for count in string.gmatch(r.detail or "", ":(%d+)") do
+			index += 1
+			if sum.detail[index] then
+				sum.detail[index] += tonumber(count)
+			end
+		end
+		max.peakActive = math.max(max.peakActive, r.peakActive or 0)
+		max.beamsAllocated = math.max(max.beamsAllocated, r.beamsAllocatedPeak or 0)
+		max.beamsEnabled = math.max(max.beamsEnabled, r.beamsEnabledPeak or 0)
+		max.attachments = math.max(max.attachments, r.attachmentsPeak or 0)
+		max.instances = math.max(max.instances, r.instancesPeak or 0)
+		max.oneAllocated = math.max(max.oneAllocated, r.beamsAllocatedPerDischargeMax or 0)
+		max.oneEnabled = math.max(max.oneEnabled, r.beamsEnabledPerDischargeMax or 0)
+		max.reserve = math.max(max.reserve, r.reservePeak or 0)
+		max.drawMax = math.max(max.drawMax, r.drawMsMax or 0)
+		max.luaP95 = math.max(max.luaP95, r.luaMsP95 or 0)
+		max.luaMax = math.max(max.luaMax, r.luaMsMax or 0)
+	end
+	return { batches = #reports, sum = sum, max = max }
 end
 
 local function remember()
@@ -124,6 +215,7 @@ local function remember()
 end
 
 local function restore()
+	stopCostWatch()
 	setQuality(nil)
 	if saved then
 		local back = table.clone(saved)
@@ -172,6 +264,23 @@ local function fmt(value, digits)
 	return if type(value) == "number" then string.format("%." .. (digits or 1) .. "f", value) else "n/a"
 end
 
+local function costText(cost, run)
+	if not cost then
+		return ""
+	end
+	local s, m = cost.sum, cost.max
+	local frameP95 = run and run.frame and run.frame.p95Ms
+	local rest = if type(frameP95) == "number" then string.format("%.1f ms", math.max(frameP95 - m.luaP95, 0)) else "n/a"
+	return string.format(" || LIGHTNING_STUDY_COST %d batch(es), %d discharge(s): Lua (study driver, measured) p95 %.2f / max %.2f ms per heartbeat, draw %.3f avg / %.3f max ms, writes %.1f/drawing"
+		.. " | frame (lab, measured) p95 %s ms | rest = frame p95 - Lua p95 = %s (render, physics, other scripts, engine: NOT measured, not a GPU time)"
+		.. " | beams allocated peak %d, enabled peak %d, per discharge max %d / %d, attachments peak %d, instances peak %d, simultaneous %d"
+		.. " | created %d beams + %d att, reused %d + %d (reserve peak %d) | deferred %d | detail 3:%d 2:%d 1:%d 0:%d",
+		cost.batches, s.plays, m.luaP95, m.luaMax, if s.drawings > 0 then s.drawSeconds / s.drawings else 0, m.drawMax, if s.drawings > 0 then s.writes / s.drawings else 0,
+		fmt(frameP95), rest,
+		m.beamsAllocated, m.beamsEnabled, m.oneAllocated, m.oneEnabled, m.attachments, m.instances, m.peakActive,
+		s.created, s.createdAtt, s.reused, s.reusedAtt, m.reserve, s.deferred, s.detail[1], s.detail[2], s.detail[3], s.detail[4])
+end
+
 local function rowOf(step, run, newWarnings, settled)
 	if not run then
 		return string.format("%-58s  no run recorded (unknown key or nothing played)", step.label)
@@ -189,8 +298,9 @@ end
 
 local function runStep(step)
 	settle(SETTLE_TIMEOUT)
-	setQuality(step.quality)
+	setQuality(step.quality, step.lightning)
 	lab.set({ count = step.count or 1, interval = step.interval or 1.5 })
+	local reports = watchCost()
 	local before = warningCounts()
 	local failedBefore = loadFailures()
 	local historyBefore = #L.history
@@ -211,6 +321,8 @@ local function runStep(step)
 		end
 	end
 	local settled = settle(SETTLE_TIMEOUT)
+	task.wait(0.1) -- the batch line is written when the last discharge ends; a few more heartbeats to collect it
+	stopCostWatch()
 	local newWarnings = {}
 	for code, count in warningCounts() do
 		if count > (before[code] or 0) then
@@ -227,7 +339,16 @@ local function runStep(step)
 	table.sort(failed)
 	local run = if #L.history > historyBefore then L.history[#L.history] else nil
 	local tiers = if step.quality then "Water/Lightning " .. step.quality .. ", Fireball device" else "device"
-	local row = rowOf(step, run, newWarnings, settled) .. (if #failed > 0 then " | LOAD FAILED " .. table.concat(failed, ", ") else "") .. " | quality " .. tiers
+	local options = ""
+	if step.lightning then
+		local parts = {}
+		for name, value in step.lightning do
+			table.insert(parts, name .. "=" .. tostring(value))
+		end
+		table.sort(parts)
+		options = " | Lightning " .. table.concat(parts, ", ")
+	end
+	local row = rowOf(step, run, newWarnings, settled) .. (if #failed > 0 then " | LOAD FAILED " .. table.concat(failed, ", ") else "") .. " | quality " .. tiers .. options .. costText(costOf(reports), run)
 	table.insert(M.last, row)
 	say(row)
 	task.wait(PAUSE * TIME)
@@ -309,7 +430,7 @@ end
 function M.run(name)
 	local names = if name == "all" then ORDER elseif SUITES[name] then { name } else nil
 	if not names then
-		say("unknown suite '" .. tostring(name) .. "': stress, mixed, heavy, cleanup or all")
+		say("unknown suite '" .. tostring(name) .. "': stress, mixed, lightning, heavy, cleanup or all")
 		return false
 	end
 	return begin(function()
@@ -387,4 +508,4 @@ end
 
 M.suites = SUITES
 _G.MYEVfxSuite = M
-say("ready: list(), readiness(), tour(group), run(\"stress\" | \"mixed\" | \"heavy\" | \"cleanup\" | \"all\"), stop()")
+say("ready: list(), readiness(), tour(group), run(\"stress\" | \"mixed\" | \"lightning\" | \"heavy\" | \"cleanup\" | \"all\"), stop()")

@@ -158,6 +158,70 @@ return function(T)
 		T.eq(#env.find("Workspace.VfxLab.Effects"):GetDescendants(), 0)
 	end)
 
+	T.test("Lightning performance options through the integrated lab: lod, sharedReserve and reset", function()
+		local env, lab = start()
+		local LS = env.client("Vfx.Effects.LightningStudy")
+		local Pool = env.client("Vfx.Effects.LightningStudy.Pool")
+		local function batch(): any
+			lab.set({ count = 6 })
+			lab.play("LightningStudy/C")
+			env.tick(4, 1 / 30)
+			return LS.lastReport
+		end
+		T.eq((LS.configure({ quality = "High", lod = false })), true)
+		local noLod = batch()
+		T.ok(noLod and string.find(noLod.detail, "2:0 1:0 0:0", 1, true), "lod = false: every drawing at detail 3: " .. tostring(noLod and noLod.detail))
+		T.eq((LS.configure({ sharedReserve = false })), true)
+		T.eq(Pool.shared.enabled, false)
+		T.eq(batch().beamsReused, 0, "no shared reserve: nothing passed between discharges")
+		T.eq((LS.configure({ lod = "no" })), false, "lod must be a boolean")
+		LS.reset()
+		local _, current = LS.configure({})
+		T.eq(current.lod, nil, "reset: LOD back on")
+		T.eq(current.quality, nil, "reset: device quality")
+		T.eq(Pool.shared.enabled, true, "reset: shared reserve back on")
+		T.eq(#env.find("Workspace.VfxLab.Effects"):GetDescendants(), 0)
+	end)
+
+	T.test("suite lightning: C x20 with / without LOD / without reserve and C x50, with the study's cost apart from the frame", function()
+		local env, lab = start()
+		env.runFile(SUITE)
+		local suite = env.globals._G.MYEVfxSuite
+		local steps = suite.suites.lightning
+		T.eq(#steps, 4)
+		local from = #env.output
+		T.eq(suite.run("lightning"), true)
+		local waited = 0
+		while #suite.last < #steps and waited < 300 do
+			env.tick(1, 1 / 20)
+			waited += 1
+		end
+		env.tick(3, 1 / 20)
+		T.eq(#suite.last, #steps, "one row per step")
+		for _, row in suite.last do
+			T.ok(string.find(row, "LIGHTNING_STUDY_COST", 1, true), "cost of the step: " .. row)
+			T.ok(string.find(row, "Lua (study driver, measured) p95", 1, true), row)
+			T.ok(string.find(row, "frame (lab, measured) p95", 1, true), row)
+			T.ok(string.find(row, "NOT measured, not a GPU time", 1, true), "the remainder is not presented as GPU time")
+			T.ok(string.find(row, "leftover 0", 1, true), row)
+			T.ok(string.find(row, "quality Water/Lightning High", 1, true), row)
+		end
+		T.ok(string.find(suite.last[1], "C x20 High, all optimizations", 1, true))
+		T.no(string.find(suite.last[1], "detail 3:%d+ 2:0 1:0 0:0"), "LOD on: a crowd of 20 draws some below detail 3: " .. suite.last[1])
+		T.ok(string.find(suite.last[2], "Lightning lod=false", 1, true))
+		T.ok(string.find(suite.last[2], "detail 3:%d+ 2:0 1:0 0:0"), "no LOD: everything at detail 3")
+		T.ok(string.find(suite.last[3], "Lightning lod=false, sharedReserve=false", 1, true))
+		T.ok(string.find(suite.last[3], "reused 0 + ", 1, true), "no shared reserve: nothing reused between discharges")
+		T.ok(string.find(suite.last[4], "C x50 High, optimized", 1, true))
+		T.ok(string.find(suite.last[4], "discharge(s)", 1, true))
+		local LS = env.client("Vfx.Effects.LightningStudy")
+		local _, current = LS.configure({})
+		T.eq(current.lod, nil, "LOD back on after the suite")
+		T.eq(env.client("Vfx.Effects.LightningStudy.Pool").shared.enabled, true, "shared reserve back on")
+		T.ok(#env.output > from)
+		T.ok(lab)
+	end)
+
 	T.test("suite: a tour plays a group's variants one after the other; stop() ends it", function()
 		local env, lab = start()
 		env.runFile(SUITE)
