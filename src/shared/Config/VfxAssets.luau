@@ -119,6 +119,13 @@ return {
 		IceCrack2 = "rbxassetid://133414529456670", -- 512x512: second, denser crack drawing (crystal faces and the cracked ground)
 		IceGlint = "rbxassetid://86341488808269", -- 128x128: four-point star on a facet tip
 		IceStreak = "rbxassetid://105849851354542", -- 512x64 strip: the lance's cold streak (Trail, Stretch; U 0 = head)
+		-- Lava kit, study V1 (experimental, VFX Lab only; a visual branch of Earth, not a skill):
+		-- assets/Lava/publish/<key>.png, manifest.json there; ids file tools/vfx/ids/LavaStudy.txt. No new mesh:
+		-- the Earth rocks. Empty = not published: that layer is not drawn and the kit says VFX_LAVA_NOT_READY.
+		LavaRock = "", -- 1024 atlas, Earth UV layout: TextureID of the Lava rocks, opaque crust, fissures see-through to the part Color
+		LavaPool = "", -- 4x4 of 256 OneShot: a lobe of lava from above cooling to crust (flat particle), colours baked
+		LavaSplash = "", -- 4x4 of 256 OneShot: thick magma clumps (crown of tongues and drops), colours baked
+		LavaCrack = "", -- 512: glowing radial crack (flat particle), colours baked
 	},
 
 	-- Animations (sources in assets/Fireball/animation, built in Studio by tools/animations/*.lua).

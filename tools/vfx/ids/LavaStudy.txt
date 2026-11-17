@@ -1,0 +1,12 @@
+# Lava kit, study V1 (experimental): the 4 new images and their Config/VfxAssets.Textures keys.
+# 1. Publish each assets/Lava/publish/<Key>.png with the game's creator (docs/VFX_LAB.md, section 12).
+# 2. Paste the number after "=" (123456789 or rbxassetid://123456789). Leave a line empty to skip it.
+# 3. Run:  python -I -X utf8 tools/vfx/check_assets.py --set-file tools/vfx/ids/LavaStudy.txt
+#    then: .tools\lune\lune.exe run tools/dev/check  and restart rojo serve
+# No mesh to import: Lava uses the 7 Earth meshes already in ReplicatedStorage.Assets.Vfx.Earth, and the
+# published EarthDust and EarthChips (ash, steam, embers, dark chips).
+# Never put an id here that was not published by the owner of the game.
+LavaRock=
+LavaPool=
+LavaSplash=
+LavaCrack=

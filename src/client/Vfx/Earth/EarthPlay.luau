@@ -11,7 +11,13 @@
 --   play:chips(at, direction, count, spread, speed)        EarthChips
 --   play:ground(position) -> { position, normal, color }    the surface under a point (one raycast)
 --   play:count(base, layer) -> number         `base` scaled by the current detail (0 = skip the layer)
+--   play:every(fn)                            fn(play, dt) each step until it returns true (the play waits for it)
 --   play.detail, play.caps, play.extras       detail level 0..3 (driver), its shares, whether extras draw
+-- Play.new(params, preset, tier, look?): `look` lets another look (Lava) reuse the play with its own rock
+-- texture, material and colour and its own dust and chip colours; nil = Earth, exactly as before:
+--   name, rockTexture (key), rockMaterial, rockColor (fixed: the ground colour is not used), dustColor,
+--   dustLight (LightInfluence), chipColor, chipLight, chipEmission, chipAcceleration (Vector3)
+-- play:fragments returns the bodies it threw (so a look can heat them).
 -- Every instance lives under play.model (under ctx.parent), except the pooled rocks between plays.
 local Workspace = game:GetService("Workspace")
 
@@ -59,10 +65,13 @@ local function emitter(parent: Instance, key: string, spec: { [string]: any }): 
 	return item
 end
 
-function Play.new(params: { [string]: any }, preset: { [string]: any }, tier: { [string]: any })
+function Play.new(params: { [string]: any }, preset: { [string]: any }, tier: { [string]: any }, look: { [string]: any }?)
 	local self = setmetatable({}, Play)
+	look = look or {}
+	self.look = look
 	self.preset = preset
 	self.tier = tier
+	self.updaters = {}
 	self.rng = Random.new(params.seed or math.floor(os.clock() * 1e6) % 2147483647)
 	self.t = 0
 	self.events = {}
@@ -77,7 +86,7 @@ function Play.new(params: { [string]: any }, preset: { [string]: any }, tier: { 
 	self.focus = params.origin
 	self.scale = 2
 	local model = Instance.new("Model")
-	model.Name = "EarthStudy"
+	model.Name = look.name or "EarthStudy"
 	model.Parent = params.parent
 	self.model = model
 	local ignore = { params.parent }
@@ -90,8 +99,8 @@ function Play.new(params: { [string]: any }, preset: { [string]: any }, tier: { 
 	self:setDetail(tier.detail)
 	-- colours from the ground under the caster (one raycast)
 	local ground = self:ground(params.origin)
-	self.rockColor = Common.rock:Lerp(ground.color or Common.rock, if ground.color then Common.groundShare else 0)
-	self.dustColor = Common.dust:Lerp((ground.color or Common.dust):Lerp(WHITE, 0.35), if ground.color then Common.dustGroundShare else 0)
+	self.rockColor = look.rockColor or Common.rock:Lerp(ground.color or Common.rock, if ground.color then Common.groundShare else 0)
+	self.dustColor = look.dustColor or Common.dust:Lerp((ground.color or Common.dust):Lerp(WHITE, 0.35), if ground.color then Common.dustGroundShare else 0)
 	-- the particle layers: one invisible plate and one attachment that moves to each emission
 	local holder = Instance.new("Part")
 	holder.Name = "Emitters"
@@ -113,7 +122,7 @@ function Play.new(params: { [string]: any }, preset: { [string]: any }, tier: { 
 		Drag = Common.dustDrag,
 		Acceleration = UP * Common.dustRise,
 		Color = ColorSequence.new(self.dustColor),
-		LightInfluence = 0.35,
+		LightInfluence = look.dustLight or 0.35,
 		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.85, 0), NumberSequenceKeypoint.new(1, 1) }),
 		Rotation = NumberRange.new(-15, 15),
 		RotSpeed = NumberRange.new(-12, 12),
@@ -122,10 +131,11 @@ function Play.new(params: { [string]: any }, preset: { [string]: any }, tier: { 
 		FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2,
 		FlipbookMode = Enum.ParticleFlipbookMode.Random,
 		Lifetime = NumberRange.new(Common.chipLife[1], Common.chipLife[2]),
-		Acceleration = -UP * Common.gravity,
+		Acceleration = look.chipAcceleration or -UP * Common.gravity,
 		Drag = 0.4,
-		Color = ColorSequence.new(Common.chips:Lerp(self.rockColor, 0.4)),
-		LightInfluence = 0.6,
+		Color = ColorSequence.new(look.chipColor or Common.chips:Lerp(self.rockColor, 0.4)),
+		LightInfluence = look.chipLight or 0.6,
+		LightEmission = look.chipEmission or 0,
 		Size = NumberSequence.new(Common.chipSize[1], Common.chipSize[2]),
 		Rotation = NumberRange.new(0, 360),
 		RotSpeed = NumberRange.new(-420, 420),
@@ -202,7 +212,7 @@ function Play:at(seconds: number, fn: (any) -> ())
 end
 
 function Play:rock(name: string, size: number, cframe: CFrame): { [string]: any }
-	local part = Rocks.take(name, size, self.rockColor, self.model)
+	local part = Rocks.take(name, size, self.rockColor, self.model, self.look.rockTexture, self.look.rockMaterial)
 	if not self.tier.shadows then
 		part.CastShadow = false
 	end
@@ -230,10 +240,11 @@ function Play:release(body: { [string]: any })
 end
 
 -- Ballistic fragments thrown from `at` around `direction`. sizes: a list (index by fragment) or a range.
-function Play:fragments(at: Vector3, direction: Vector3, count: number, sizes: { number }, cone: number, speed: { number }, lift: { number }, names: { string }?)
+function Play:fragments(at: Vector3, direction: Vector3, count: number, sizes: { number }, cone: number, speed: { number }, lift: { number }, names: { string }?): { any }
 	count = self:count(count, "fragments")
+	local thrownBodies = {}
 	if count == 0 then
-		return
+		return thrownBodies
 	end
 	local floor = self:ground(at).position.Y
 	local names = names or { "RockChunk1", "RockChunk2", "RockChunk3" }
@@ -248,6 +259,7 @@ function Play:fragments(at: Vector3, direction: Vector3, count: number, sizes: {
 		local rotation = CFrame.Angles(self.rng:NextNumber() * 6.28, self.rng:NextNumber() * 6.28, self.rng:NextNumber() * 6.28)
 		local start = CFrame.new(at + thrown * size * 0.4) * rotation
 		local body = self:rock(names[self.rng:NextInteger(1, #names)], size, start)
+		table.insert(thrownBodies, body)
 		local spin = Vector3.new(self.rng:NextNumber() - 0.5, self.rng:NextNumber() - 0.5, self.rng:NextNumber() - 0.5) * (math.pi * 2 * self:range({ 1.5, 4 }))
 		self:move(body, Motion.ballistic(start, velocity, spin, floor, size * 0.3, Common), function(rested)
 			self:move(rested, Motion.sink(rested.cf, size * 0.8, Common.sinkSeconds), function(gone)
@@ -255,6 +267,11 @@ function Play:fragments(at: Vector3, direction: Vector3, count: number, sizes: {
 			end)
 		end)
 	end
+	return thrownBodies
+end
+
+function Play:every(fn: (any, number) -> boolean)
+	table.insert(self.updaters, fn)
 end
 
 function Play:crack(cframe: CFrame, radius: number, grow: number, hold: number, fade: number)
@@ -314,6 +331,12 @@ function Play:step(dt: number, parts: { BasePart }, cframes: { CFrame })
 		local event = table.remove(self.events, 1)
 		event.fn(self)
 	end
+	local updaters = self.updaters
+	for u = #updaters, 1, -1 do
+		if updaters[u](self, dt) then
+			table.remove(updaters, u)
+		end
+	end
 	local bodies = self.bodies
 	local index = 1
 	while index <= #bodies do
@@ -357,7 +380,7 @@ function Play:step(dt: number, parts: { BasePart }, cframes: { CFrame })
 			end
 		end
 	end
-	if t >= self.ending and #self.events == 0 and #bodies == 0 and #self.cracks == 0 then
+	if t >= self.ending and #self.events == 0 and #bodies == 0 and #self.cracks == 0 and #updaters == 0 then
 		self.finished = true
 	end
 end
@@ -373,6 +396,7 @@ function Play:destroy()
 	table.clear(self.bodies)
 	table.clear(self.events)
 	table.clear(self.cracks)
+	table.clear(self.updaters)
 	self.model:Destroy()
 end
 
