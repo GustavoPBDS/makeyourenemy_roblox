@@ -92,6 +92,12 @@ Não é um elemento do jogo: é a linguagem de eletricidade dentro de Fire. Leia
 - **Dissipação**: o canal afina e some; 2–3 arcos curtos no alvo e 1 na mão piscam e somem.
 
 ## Implementação no Roblox (proposta; nada `[RBX]`; a versão de Lab está em `LAB_TEST.md`)
+> **Desempenho** `[RBX]`, medido pelo dono no Studio em 2026-11-17 com o `MYEVfxSuite` (`lightning/PERFORMANCE.md` seção 8):
+> - C ×20 High: p95 79,7 → 20,7 ms;
+> - C ×50 High: p95 300,6 → 34 ms, 100 descargas ativas, zero instâncias residuais.
+> - Vale para o custo; a aparência ainda aguarda a avaliação artística final.
+> - Técnicas reutilizáveis (pooling, Attachments compartilhados, LOD por tamanho na tela, prioridade visual, orçamento adaptativo): seção 9.
+
 - **Canal e ramos**: `Beam`s encadeadas, uma por trecho.
   - `Segments` 1, `FaceCamera`, `Width0`/`Width1` = espessuras dos vértices.
   - `LightningBand` em `Stretch`, `LightEmission` 0, `LightInfluence` 0.
