@@ -365,3 +365,82 @@ depende dela não é desenhada e o Output mostra `VFX_WATER_NOT_READY` (uma vez 
 O harness (`tests/specs/WaterVfx.spec.luau`) prova ordem das etapas, presets, qualidade, `tune`, regra da noite,
 ausência de substitutos e limpeza total. **Não prova** aparência, orientação, ordem de desenho, física nem desempenho
 real: isso é a tabela acima.
+
+## 13. Validação integrada: Lightning + Water (+ Fireball) no mesmo lab (worktree `MakeYourEnemy-Integration`)
+
+Branch `integration` = `main` + `gameplay` (estudo `LightningStudy`) + `content` (kit Water). Um só lab, o de sempre;
+`tools/vfxlab/MYEVfxSuite.lua` só o comanda por tempo (estresse e limpeza sem cronômetro na mão). Nada aqui é skill.
+
+**Chaves no lab:** `Fireball/v1`, `Fireball/v2`; `LightningStudy` (padrão B), `/A`, `/B`, `/C`, `/B-on1`, `/B-on3`
+(exposição), `/C-amber`, `/C-violet` (cor), `/B-low`, `/C-low`; `WaterStream/A|B|C`; `WaterHeal/H1|H2`.
+
+### 13.1 Publicar e cadastrar (30 imagens)
+1. Publicar **exatamente** os 30 arquivos de `assets/Publish/LightningWaterV1/` (nome do arquivo = chave do
+   `Config/VfxAssets.Textures`; 8 `LightningStudy*`, 16 `Water*`, 6 `Heal*`).
+2. Colar os ids em `tools/vfx/ids/LightningWaterV1.txt`.
+3. Na pasta `MakeYourEnemy-Integration`:
+   `python -I -X utf8 tools/vfx/check_assets.py --set-file tools/vfx/ids/LightningWaterV1.txt`
+   (grava só essas 30 chaves; a Fireball não é listada e não muda; id malformado = nada é gravado).
+4. `python -I -X utf8 tools/vfx/check_assets.py`: as 30 chaves `published`, nenhum aviso de id duplicado.
+5. `.tools\lune\lune.exe run tools/dev/check`.
+6. Studio: só esta sessão no `rojo serve`, **a partir de `MakeYourEnemy-Integration`** (parar o das outras pastas).
+   Colar `tools/vfx/ReportVfxAssets.lua` (Edit ou Play): os 30 ids carregam.
+
+### 13.2 Abrir
+Play, visão **Client**, Command Bar: colar `tools/vfxlab/MYEVfxLab.lua`, depois `tools/vfxlab/MYEVfxSuite.lua`. Atalhos:
+```lua
+L = _G.MYEVfxLab; Su = _G.MYEVfxSuite
+W = require(game.Players.LocalPlayer.PlayerScripts.Client.Vfx.Water)
+LS = require(game.Players.LocalPlayer.PlayerScripts.Client.Vfx.Effects.LightningStudy)
+Su.readiness()   -- deve dizer "every texture has an id" para LightningStudy, WaterStream e WaterHeal
+```
+
+### 13.3 Fase 1: avaliação artística (manual)
+| # | O quê | Comandos | Checklists |
+|---|---|---|---|
+| A1 | Visão geral | `Su.tour("All", 3)`; por grupo: `Su.tour("Lightning")`, `"Water"`, `"Heal"`, `"Fireball"` | — |
+| A2 | Orientação das texturas | `L.set({ camera = "Side", distance = 12 })`; `L.play("LightningStudy/B")`, `L.play("WaterStream/B")`, `L.play("WaterHeal/H2")` | W1, W4; LAB_TEST "Deformação" |
+| A3 | Costuras entre `Beam`s | Lightning: `L.set({ only = { Channel = true }, timeScale = 0.25 })`, `L.loop("LightningStudy/C")`, `L.stop()`, `L.set({ only = false, timeScale = 1 })`. Water (sem `timeScale`): `L.set({ scenario = "Closed", targetMode = "None", distance = 40, camera = "Front" })`, `L.play("WaterStream/B")` | W5, W6; LAB_TEST "Juntas" |
+| A4 | Ângulos | `angle` −60 / 0 / 60; `pitch = 20` (chão); `camera` Front / Side / Top / Gameplay | W7; LAB_TEST "Distâncias e ângulos" |
+| A5 | Distâncias | `distance` 8 / 20 / 40 / 80 | W3 |
+| A6 | Iluminação | `lighting` Day / Night × `background` Neutral / Light / Dark | W9; LAB_TEST "Legibilidade" |
+| A7 | Qualidade | `LS.configure({ quality = "Low" })` + `W.forceTier("Low")`; depois `"Medium"`, `"High"`; voltar: `LS.configure({ quality = "Auto" })`, `W.forceTier(nil)`. Fireball segue o nível gráfico do aparelho (Esc → Graphics) | W10 |
+| A8 | Exposição e cor da Lightning | `L.play("LightningStudy/B-on1")`, `/B-on3`, `/C-amber`, `/C-violet`; mesmo desenho: `LS.configure({ seed = 7 })` (`seed = 0` volta ao sorteio) | LAB_TEST |
+| A9 | Ajuste fino da Water | `W.tune("B", { width = 2.8, impact = { sheets = 8 } })`, `W.reset()` | — |
+| A10 | Cura | `L.play("WaterHeal/H2")`, `"WaterHeal/H1"`; `camera` Side e Gameplay | W13 |
+| A11 | Lado a lado / gravação | `L.compare("Fireball/v2", "LightningStudy/C", "simultaneous")`; `L.capture("WaterStream/B")` | — |
+
+Voltar ao palco padrão: `L.set({ scenario = "Open", targetMode = "Static", distance = 20, angle = 0, pitch = 0, camera = "Gameplay" })`.
+Se `LS.configure` / `W.tune` não mudarem nada (Command Bar sem o mesmo módulo do lab), usar as variantes
+(`LightningStudy/B-low`, `/C-low` etc.) e anotar.
+
+### 13.4 Fase 2: desempenho e limpeza (automática)
+Cada comando roda sozinho, imprime uma linha `[VFXSUITE]` por etapa (frames avg/p95/p99/max, FPS mínimo, pico de
+instâncias com `Beam`s/`Trail`s/emissores, sobras, tempo de limpeza, memória, avisos novos) e no fim o relatório
+completo do lab. Não mexer na câmera durante a medição. `Su.stop()` interrompe.
+
+| Comando | Duração aprox. | O que mede |
+|---|---|---|
+| `Su.run("stress")` | ~2,5 min | Fireball v2 ×10 (referência); Lightning C ×5 e ×20 em High (~2640 `Beam`s) e ×20 Low; Water B ×10/×20, C ×10, B ×20 Low; Heal H2 ×10/×20 |
+| `Su.run("mixed")` | ~1 min | Fireball v2 + Lightning C + Water B + Heal H2 juntos, ×3 e ×8 cada (High, Medium, Low) |
+| `Su.run("cleanup")` | ~1,2 min | 10 interrupções (`stop()`) em fases diferentes de cada efeito e de todos juntos: `leftover 0`, `attached left 0` |
+| `Su.run("heavy")` | ~40 s | **por último**: Lightning C ×50 High (~6600 `Beam`s), Water B ×50, mistura ×15 |
+| `Su.run("all")` | ~5 min | os quatro em sequência |
+
+**Lightning C:** até ~132 `Beam`s por descarga em High. Comparar as linhas "C x20 High" × "C x20 Low" (pico de beams,
+p95, FPS mínimo) e a linha `LIGHTNING_STUDY_COST` do Output (`Beam`s criadas por lote). Linha com `NEVER EMPTY`,
+`DID NOT SETTLE`, `leftover` > 0 ou aviso `EFFECT_LEFTOVER`/`EFFECT_NOT_FINISHED`/`PERF_DEGRADATION` = anotar como falha.
+Por fim, à mão: `F8` no meio de um `loop` e `L.stopLab()` (a pasta `Workspace.VfxLab` some, o personagem fica limpo).
+Copiar do Output as linhas `[VFXSUITE]` e o bloco do relatório do lab para o registro.
+
+### 13.5 Texturas ausentes (as duas não usam substituto, mas diferem)
+| | Lightning (`LightningStudy`) | Water (`WaterStream`/`WaterHeal`) |
+|---|---|---|
+| O que desenha | `Beam`s como silhuetas chapadas (geometria, juntas, tempo, custo); carga, impacto, brilho e faíscas não | nada da camada sem id (só os suportes invisíveis) |
+| Log | `VFX_LOOK_NOT_READY`, uma vez por sessão | `VFX_WATER_NOT_READY`, uma vez por etapa |
+| Relatório do lab | só a nota "plain beam/trail" (o aviso `LOOK_NOT_READY` do lab é só de looks versionados) | nada (pelo mesmo motivo) |
+| Onde confirmar | `Su.readiness()`, `check_assets.py`, Output | idem |
+
+As duas declaram os ids publicados em `assets` (o lab os pré-carrega antes da medição). O texto do `check_assets.py`
+para as chaves `LightningStudy*` vazias diz "layer is skipped", mas as `Beam`s aparecem chapadas (nota acima).
+Nenhum dos dois foi mudado no comportamento artístico.
