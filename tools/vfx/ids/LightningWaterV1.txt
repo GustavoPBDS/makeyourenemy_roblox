@@ -11,41 +11,41 @@
 # Never put an id here that was not published by the owner of the game.
 
 # Lightning study (8)
-LightningStudyBand=
-LightningStudyCore=
-LightningStudyCrackle=
-LightningStudyCrackleCore=
-LightningStudyShards=
-LightningStudyShardsCore=
-LightningStudySpark=
-LightningStudyGlow=
+LightningStudyBand=137227589117599
+LightningStudyCore=117756274333713
+LightningStudyCrackle=93221227516410
+LightningStudyCrackleCore=89966693881705
+LightningStudyShards=140418333950998
+LightningStudyShardsCore=103810054099665
+LightningStudySpark=137937747782739
+LightningStudyGlow=119118805772846
 
 # Water: current (7)
-WaterFlow1=
-WaterFlow2=
-WaterFlow3=
-WaterFlow4=
-WaterFilm=
-WaterCurl=
-WaterCrest=
+WaterFlow1=76692673825667
+WaterFlow2=84356646776912
+WaterFlow3=94148845646344
+WaterFlow4=127864825816370
+WaterFilm=113841773454962
+WaterCurl=100717420371116
+WaterCrest=103899703537930
 
 # Water: impact (5)
-WaterSheet1=
-WaterSheet2=
-WaterSheet3=
-WaterJets=
-WaterPuddle=
+WaterSheet1=134260305914991
+WaterSheet2=117155956888238
+WaterSheet3=98974745113566
+WaterJets=121167529003039
+WaterPuddle=113177408030374
 
 # Water: drops and foam (4; WaterDropRound is also the healing bead)
-WaterDropMoving=
-WaterDropRound=
-WaterPiece=
-WaterFoam=
+WaterDropMoving=85429288763908
+WaterDropRound=92033329823317
+WaterPiece=94061456775222
+WaterFoam=109723258485401
 
 # Healing (6)
-HealFlow1=
-HealFlow2=
-HealFlow3=
-HealFlow4=
-HealPuddle=
-HealGlint=
+HealFlow1=128520197681917
+HealFlow2=86998721838359
+HealFlow3=94000201032073
+HealFlow4=126279091005052
+HealPuddle=86859757911606
+HealGlint=96500469152178

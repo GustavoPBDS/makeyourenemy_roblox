@@ -67,41 +67,41 @@ return {
 		-- Lightning study (experimental, VFX Lab only; not a skill): assets/Lightning/publish/<key>.png,
 		-- layout in its manifest.json and docs/art-production/lightning/LAB_TEST.md. Drawn only by
 		-- Effects/LightningStudy, which never uses a stand-in (VFX_LOOK_NOT_READY while one is "").
-		LightningStudyBand = "", -- 512x128, white body + dark sawtooth contour; Beam Wrap, tinted by the palette
-		LightningStudyCore = "", -- 512x64, white core; Beam Wrap, never tinted
-		LightningStudyCrackle = "", -- 4x4 of 256: the charge's fragments, rim layer (tinted)
-		LightningStudyCrackleCore = "", -- 4x4 of 256: the same cells, white core layer
-		LightningStudyShards = "", -- 4x4 of 256: the impact's wedges and shards (cells 0-5), rim layer (tinted)
-		LightningStudyShardsCore = "", -- 4x4 of 256: the same cells, white core layer
-		LightningStudySpark = "", -- 32x128: straight spark (particle, VelocityParallel)
-		LightningStudyGlow = "", -- 256x256: soft white radial glow (tinted, low opacity)
+		LightningStudyBand = "rbxassetid://137227589117599", -- 512x128, white body + dark sawtooth contour; Beam Wrap, tinted by the palette
+		LightningStudyCore = "rbxassetid://117756274333713", -- 512x64, white core; Beam Wrap, never tinted
+		LightningStudyCrackle = "rbxassetid://93221227516410", -- 4x4 of 256: the charge's fragments, rim layer (tinted)
+		LightningStudyCrackleCore = "rbxassetid://89966693881705", -- 4x4 of 256: the same cells, white core layer
+		LightningStudyShards = "rbxassetid://140418333950998", -- 4x4 of 256: the impact's wedges and shards (cells 0-5), rim layer (tinted)
+		LightningStudyShardsCore = "rbxassetid://103810054099665", -- 4x4 of 256: the same cells, white core layer
+		LightningStudySpark = "rbxassetid://137937747782739", -- 32x128: straight spark (particle, VelocityParallel)
+		LightningStudyGlow = "rbxassetid://119118805772846", -- 256x256: soft white radial glow (tinted, low opacity)
 
 		-- Water library V1 (experimental, iteration 2b; content branch): assets/Water/v1/publish/<key>.png,
 		-- layout in assets/Water/v1/publish/manifest.json, contract docs/art-production/water/V1_ASSET_CONTRACT.md.
 		-- ONE library for every Water look (kit src/client/Vfx/Water): A/B/C and H1/H2 share these images.
 		-- Empty = not published yet: the kit draws nothing for that layer (no stand-in). Never invent ids.
-		WaterFlow1 = "", -- 1024x192 strip: body of a current, drawing 1 of 4 (Trail Stretch, head at U 0)
-		WaterFlow2 = "", -- drawing 2 of 4
-		WaterFlow3 = "", -- drawing 3 of 4
-		WaterFlow4 = "", -- drawing 4 of 4
-		WaterFilm = "", -- 1024x128 strip: thin film wound around the body
-		WaterCurl = "", -- 512x128 tiling strip: crest over the head, water winding up in the hand
-		WaterCrest = "", -- 1024x224 strip: wave crest standing on a wide current (C)
-		WaterSheet1 = "", -- 512x160: impact sheet, intact (Beam, root at U 0)
-		WaterSheet2 = "", -- impact sheet with slits opening
-		WaterSheet3 = "", -- impact sheet torn
-		WaterJets = "", -- 4x4 of 256: jets thrown out of a contact and up from the floor
-		WaterPuddle = "", -- 4x4 of 256: puddle from above, spreads, retracts, splits
-		WaterDropMoving = "", -- 128: fast drop, head at +x
-		WaterDropRound = "", -- 128: slow or falling drop (healing tints it turquoise)
-		WaterPiece = "", -- 128: torn piece of film
-		WaterFoam = "", -- 256: irregular foam mass
-		HealFlow1 = "", -- 1024x128 strip: healing current, drawing 1 of 4
-		HealFlow2 = "", -- drawing 2 of 4
-		HealFlow3 = "", -- drawing 3 of 4
-		HealFlow4 = "", -- drawing 4 of 4
-		HealPuddle = "", -- 4x4 of 256: water gathering at the feet
-		HealGlint = "", -- 256x64 strip: H2 closing reflection
+		WaterFlow1 = "rbxassetid://76692673825667", -- 1024x192 strip: body of a current, drawing 1 of 4 (Trail Stretch, head at U 0)
+		WaterFlow2 = "rbxassetid://84356646776912", -- drawing 2 of 4
+		WaterFlow3 = "rbxassetid://94148845646344", -- drawing 3 of 4
+		WaterFlow4 = "rbxassetid://127864825816370", -- drawing 4 of 4
+		WaterFilm = "rbxassetid://113841773454962", -- 1024x128 strip: thin film wound around the body
+		WaterCurl = "rbxassetid://100717420371116", -- 512x128 tiling strip: crest over the head, water winding up in the hand
+		WaterCrest = "rbxassetid://103899703537930", -- 1024x224 strip: wave crest standing on a wide current (C)
+		WaterSheet1 = "rbxassetid://134260305914991", -- 512x160: impact sheet, intact (Beam, root at U 0)
+		WaterSheet2 = "rbxassetid://117155956888238", -- impact sheet with slits opening
+		WaterSheet3 = "rbxassetid://98974745113566", -- impact sheet torn
+		WaterJets = "rbxassetid://121167529003039", -- 4x4 of 256: jets thrown out of a contact and up from the floor
+		WaterPuddle = "rbxassetid://113177408030374", -- 4x4 of 256: puddle from above, spreads, retracts, splits
+		WaterDropMoving = "rbxassetid://85429288763908", -- 128: fast drop, head at +x
+		WaterDropRound = "rbxassetid://92033329823317", -- 128: slow or falling drop (healing tints it turquoise)
+		WaterPiece = "rbxassetid://94061456775222", -- 128: torn piece of film
+		WaterFoam = "rbxassetid://109723258485401", -- 256: irregular foam mass
+		HealFlow1 = "rbxassetid://128520197681917", -- 1024x128 strip: healing current, drawing 1 of 4
+		HealFlow2 = "rbxassetid://86998721838359", -- drawing 2 of 4
+		HealFlow3 = "rbxassetid://94000201032073", -- drawing 3 of 4
+		HealFlow4 = "rbxassetid://126279091005052", -- drawing 4 of 4
+		HealPuddle = "rbxassetid://86859757911606", -- 4x4 of 256: water gathering at the feet
+		HealGlint = "rbxassetid://96500469152178", -- 256x64 strip: H2 closing reflection
 	},
 
 	-- Animations (sources in assets/Fireball/animation, built in Studio by tools/animations/*.lua).
