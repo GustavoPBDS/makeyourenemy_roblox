@@ -32,3 +32,9 @@ D:\Appslender.exe --background --python assets/VfxLibrary/prototypes/water/wate
 D:\Appslender.exe --background --python assets/VfxLibrary/prototypes/water/water2_demo.py -- stills
 ```
 Saídas `out/water2_*`.
+
+**Biblioteca V1 para publicação** (ajustes 2b, 22 imagens, manifesto, cópias invertidas e prancha):
+```
+D:\Apps\blender.exe --background --python assets/VfxLibrary/prototypes/water/export_water_v1.py
+```
+Saída `assets/Water/v1/`; contrato `docs/art-production/water/V1_ASSET_CONTRACT.md`.

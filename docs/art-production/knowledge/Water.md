@@ -12,6 +12,9 @@ Estudo completo e demonstrador: `docs/art-production/water/STUDY_V1.md` (2026-11
 **Iteração 2** (revisão do dono: fitas aprovadas como direção técnica; vários assets liam como ícone ou emoji):
 `docs/art-production/water/ITERATION_2.md`. Ela revisitou as p. 101–102, 122–123, 128–130 e 317 e o clipe 05 @1,6–2,9 s
 (KA-13). Onde esta página e a iteração 2 divergem, vale a iteração 2.
+**Roblox (experimental, 2026-11-16):** iteração 2 aprovada preliminarmente (B e H2 principais; A, C e H1
+preservados), ajustes 2b, biblioteca de 22 texturas e kit `src/client/Vfx/Water/`:
+`docs/art-production/water/V1_ASSET_CONTRACT.md`. Nada visto no Studio ainda (`docs/VFX_LAB.md` seção 12).
 
 ## O que só a água faz
 É **uma película contínua** que obedece a um gesto e troca de papel sem se partir: fita, crescente, lâmina, cortina,
@@ -85,6 +88,12 @@ redondas**, nunca farpas, e cai.
 - **Gotas**: partículas com `Acceleration` (2 desenhos).
 - **Não** usar o impostor por ângulo no corpo de uma corrente (a fita já resolve). Talvez numa massa compacta que paira.
 - Translucidez: `Transparency` 0,15–0,35 no corpo, borda, riscos e espuma opacos. Sem `LightEmission` (vira neon). Sem refração: "molhado" vem do desenho.
+- **Kit V1** (código; aparência não vista no Studio):
+  - cabeça com meio arco em `Beam` curvo, nunca anel (o anel lia como boca de tubo, apontado pelo dono);
+  - lâminas do impacto como `Beam`s com 3 estágios de textura trocados pela idade;
+  - noite: textura sem iluminação e `Brightness` 1,3, nunca emissão;
+  - reflexo final da cura: `Trail` curta subindo em volta do personagem, luz só a partir de Medium.
+  - Uma biblioteca serve todas as variações, e só os presets mudam. `[INF]`
 
 ## Erros comuns
 - Chama azul.
@@ -108,6 +117,12 @@ redondas**, nunca farpas, e cai.
   - lâminas irradiando por igual de um ponto (estrela);
   - correntes de cura "unidas" pela média de pontos opostos (passam por dentro do corpo);
   - película clara sobre piso claro sem faixa densa (some).
+- **Apontados pelo dono na iteração 2:**
+  - anel na cabeça (boca de tubo);
+  - riscos paralelos nas lâminas (penas, cristal);
+  - respingo do chão parado por muitos quadros;
+  - pouco contraste à noite;
+  - pontas retas nas correntes de cura.
 
 ## Combinações
 - Golpe de água: corrente (`Trail` + hélice + crista) → respingo → cortina → coroa → anel → gotas. Demonstrador `Stream`.

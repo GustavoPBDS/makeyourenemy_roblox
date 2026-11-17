@@ -1,0 +1,36 @@
+# Water library V1 (experimental, iteration 2b): the 22 images and their Config/VfxAssets.Textures keys.
+# 1. Publish each assets/Water/v1/publish/<Key>.png with the game's creator (docs/VFX_LAB.md, section 12).
+# 2. Paste the number after "=" (123456789 or rbxassetid://123456789). Leave a line empty to skip it.
+# 3. Run:  python -I -X utf8 tools/vfx/check_assets.py --set-file tools/vfx/ids/WaterV1.txt
+#    then: .tools\lune\lune.exe run tools/dev/check  and restart rojo serve
+# Never put an id here that was not published by the owner of the game.
+
+# Offensive current (WaterStream A/B/C)
+WaterFlow1=
+WaterFlow2=
+WaterFlow3=
+WaterFlow4=
+WaterFilm=
+WaterCurl=
+WaterCrest=
+
+# Impact
+WaterSheet1=
+WaterSheet2=
+WaterSheet3=
+WaterJets=
+WaterPuddle=
+
+# Drops and foam (WaterDropRound is also the healing bead)
+WaterDropMoving=
+WaterDropRound=
+WaterPiece=
+WaterFoam=
+
+# Healing (WaterHeal H1/H2)
+HealFlow1=
+HealFlow2=
+HealFlow3=
+HealFlow4=
+HealPuddle=
+HealGlint=

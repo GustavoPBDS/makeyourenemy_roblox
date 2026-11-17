@@ -142,10 +142,10 @@ def body_texture(pal=WATER2, phase=0, phases=4, seed=3, width=1024, height=192, 
         lay(rgba, cover(di) * (1 - main), pal["film"], 0.8)
         lay(rgba, cover(di) * (1 - main) * cover((np.abs(V - c) - 0.3 * h) * H), pal["body"], 0.85)
     # rim: thicker where the body swells; a broken reflected line on the shadow edge
-    rim_px = 1.0 + 2.2 * swell * (1 - U)
+    rim_px = 1.7 + 2.4 * swell * (1 - U)  # iteration 2b: thicker, so the silhouette holds on a dark floor
     lay(rgba, main * cover((V - top) * H - rim_px), pal["rim"], 1.0)
     broken = np.sin(TAU * (3.3 * U + 0.4)) > 0.35
-    lay(rgba, main * cover((bot - V) * H - 1.3) * broken, pal["film"], 0.95)
+    lay(rgba, main * cover((bot - V) * H - 1.6) * broken, pal["rim"], 0.85)
     # highlights: few, of different lengths and widths, crowded near the head, none in some stretches; each one
     # drifts across the body (from the lit edge toward the middle) so they never form parallel bands
     prng = d.rng_for("body2-streaks", seed, phase)
@@ -256,9 +256,9 @@ def tongue_texture(pal=WATER2, stage=0, seed=7, width=512, height=160):
     lay(rgba, inside * cover((U - (0.42 + 0.06 * np.sin(TAU * 2 * V) + 0.10 * (rough + 1) * 0.5)) * width), pal["body"], 0.9)
     lay(rgba, inside * cover((U - (0.05 + 0.04 * np.sin(TAU * (1.5 * V + 0.3)) + 0.03 * rough)) * width), pal["deep"], 0.92)
     lay(rgba, inside * cover((V - top) * H - (1.0 + 1.5 * (1 - U))), pal["rim"], 1.0)
-    for k in range(6):
-        ua, length, f = rng.uniform(0.05, 0.6), rng.uniform(0.15, 0.45), rng.uniform(0.15, 0.85)
-        mask = _streak(U, V, ua, length, lambda _u, f=f: top + f * (bot - top), rng.uniform(0.8, 2.0), H)
+    for k in range(2):  # iteration 2b: few short streaks; many long parallel ones read as a feather
+        ua, length, f = rng.uniform(0.1, 0.45), rng.uniform(0.08, 0.2), rng.uniform(0.2, 0.7)
+        mask = _streak(U, V, ua, length, lambda _u, f=f: top + f * (bot - top), rng.uniform(0.8, 1.6), H)
         lay(rgba, inside * mask, pal["rim"], 1.0)
     if stage <= 1:  # foam masses only on part of the torn edge
         frng = d.rng_for("tongue-foam", seed)
@@ -292,10 +292,11 @@ def fan_drawing(p, pal=WATER2, seed=0, lean=0.35, size=256):
     leans = lean + rng.uniform(-0.3, 0.3, n)
     bends = rng.uniform(-0.25, 0.25, n)
     rise = d.ease_out(min(p / 0.32, 1.0), 2)
-    sink = float(np.clip((p - 0.42) / 0.58, 0, 1))
+    sink = float(np.clip((p - 0.30) / 0.70, 0, 1)) ** 0.8  # iteration 2b: collapse earlier, change every frame
     jets, cores, tips = [], [], []
     for x0, h0, w0, a, b in zip(xs, heights, widths, leans, bends):
-        h = 1.25 * h0 * rise * (1 - 0.8 * sink)
+        h = 1.25 * h0 * rise * (1 - 0.95 * sink)
+        a = a + (0.9 * sink * (1 if x0 >= 0 else -1))  # the jets open out as they fall
         if h < 0.03:
             continue
         ts = np.linspace(0, 1, 10)
@@ -307,7 +308,7 @@ def fan_drawing(p, pal=WATER2, seed=0, lean=0.35, size=256):
         tx, ty = path[-1]
         ang = math.atan2(path[-1][1] - path[-2][1], path[-1][0] - path[-2][0])
         nf = int(rng.integers(2, 4))
-        fl = w0 * rng.uniform(1.6, 2.6) * rise * (1 - 0.7 * sink)
+        fl = w0 * rng.uniform(1.6, 2.6) * rise * (1 - sink)
         for f in range(nf):
             spread_a = ang + (f - (nf - 1) / 2) * rng.uniform(0.35, 0.6) + rng.uniform(-0.1, 0.1)
             L = fl * rng.uniform(0.6, 1.2)
@@ -317,7 +318,7 @@ def fan_drawing(p, pal=WATER2, seed=0, lean=0.35, size=256):
             bulb = w0 * rng.uniform(0.28, 0.42) * (1 - 0.5 * sink)
             jets.append(d.ellipse(X, Y, ex, ey, bulb * 1.2, bulb, spread_a))
             tips.append(((ex, ey), (math.cos(spread_a), math.sin(spread_a)), w0 * 0.5, h))
-    spread = 0.5 + 0.45 * sink
+    spread = 0.5 + 0.6 * sink
     mound = d.ellipse(X, Y, (xs.mean() if len(xs) else 0) + 0.08 * lean, base + 0.01, spread, 0.08 * (1 - sink) + 0.02)
     shape = d.melt(jets + [mound], k=0.06) if jets else mound
     shape = d.wobble(X, Y, shape, 0.012, cells=9, seed=seed)
@@ -518,9 +519,12 @@ def heal_texture(pal=HEAL2, phase=0, phases=4, seed=11, width=1024, height=128, 
     sh = (phase / phases) * P
     centre = 0.5 + 0.05 * np.sin(TAU * (0.9 * U + 0.1))
     swell = (0.5 + 0.5 * np.cos(TAU * (U + sh) / P)) ** 2
-    hw = 0.40 * np.sqrt(np.clip(U / 0.05, 0, 1)) * (1 - U) ** 0.55 * (0.8 + 0.3 * swell) * (1 + 0.1 * np.sin(TAU * (2.4 * U + 0.3)))
+    centre = centre - 0.16 * _smooth(0.7, 0.98, U) ** 2  # iteration 2b: the tail bends (no straight needle)
+    hw = 0.40 * np.sqrt(np.clip(U / 0.05, 0, 1)) * np.maximum(1 - U / 0.9, 0) ** 0.45 * (0.8 + 0.3 * swell) * (1 + 0.1 * np.sin(TAU * (2.4 * U + 0.3)))
     top, bot = centre - hw, centre + hw
     dist = np.maximum(top - V, V - bot) * H + (d.noise([U * 20, V * 4], (20, 4), 2, seed) - 0.5) * 3 * _smooth(0.6, 1, U)
+    bead_v = 0.5 + 0.05 * math.sin(TAU * (0.9 * 0.93 + 0.1)) - 0.16 * float(_smooth(0.7, 0.98, 0.93)) ** 2
+    dist = np.minimum(dist, (np.hypot((U - 0.925) * width / 14, (V - bead_v) * H / 9) - 1) * 9)  # rounded end
     inside = cover(dist)
     rgba = np.zeros((height, width, 4))
     rgba[..., :3] = pal["film"]
@@ -536,4 +540,19 @@ def heal_texture(pal=HEAL2, phase=0, phases=4, seed=11, width=1024, height=128, 
         lay(rgba, inside * _streak(U, V, ua, length, lambda _u, f=f: top + f * (bot - top), rng.uniform(0.8, 1.8), H), pal["rim"], 1.0)
     g = (0.08 + (phase / phases) * 0.7)
     lay(rgba, inside * _streak(U, V, g, 0.07, lambda _u: top + 0.3 * (bot - top), 2.2, H), pal["glint"], 1.0)
+    return rgba
+
+
+def glint_texture(pal=HEAL2, width=256, height=64):
+    """Iteration 2b, H2's closing reflection: a soft light streak (bright thin core, cyan halo, both ends
+    tapering), for a short Trail or Beam that runs over the water and the character. No round glow."""
+    U, V = _uv(width, height)
+    t = np.clip(U, 0, 1)
+    env = np.sin(math.pi * t) ** 1.2
+    d_ = np.abs(V - 0.5 - 0.06 * np.sin(TAU * U))
+    rgba = np.zeros((height, width, 4))
+    halo = np.clip(1 - d_ / (0.42 * env + 1e-4), 0, 1) ** 2 * env
+    core = np.clip(1 - d_ / (0.10 * env + 1e-4), 0, 1) * env
+    rgba[..., :3] = np.array(pal["film"]) * (1 - core[..., None]) + np.array(pal["glint"]) * core[..., None]
+    rgba[..., 3] = np.clip(halo * 0.45 + core, 0, 1)
     return rgba
