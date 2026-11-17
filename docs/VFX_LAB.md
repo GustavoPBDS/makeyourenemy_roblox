@@ -11,7 +11,7 @@ no servidor e não dispara remote algum.
 | Peça | Onde | O que é |
 |---|---|---|
 | Registro de efeitos | `src/client/Vfx/init.luau` | `Vfx.register / get / list / entries / play / problems`. Único runtime de VFX do jogo |
-| Efeitos | `src/client/Vfx/Effects/<Nome>.luau` | Um módulo por efeito (contrato na seção 7). Hoje: `BossHit`, `PlayerHit`, `BossWindup`, `Projectile` (arquivo `EnergyBlastProjectile`), `BossAbility` (8 variantes, uma por habilidade de boss), `Fireball` (adaptador `FireballSkill`) e `LightningStudy` (estudo experimental, pasta `Effects/LightningStudy/`: o `init.luau` é o efeito, os filhos são módulos dele; não é skill, `docs/art-production/lightning/LAB_TEST.md`). O nome do arquivo não pode repetir o de um módulo do servidor (o scanner indexa por nome) |
+| Efeitos | `src/client/Vfx/Effects/<Nome>.luau` | Um módulo por efeito (contrato na seção 7). Hoje: `BossHit`, `PlayerHit`, `BossWindup`, `Projectile` (arquivo `EnergyBlastProjectile`), `BossAbility` (8 variantes, uma por habilidade de boss), `Fireball` (adaptador `FireballSkill`) e `LightningStudy` (estudo experimental, pasta `Effects/LightningStudy/`: o `init.luau` é o efeito, os filhos são módulos dele; não é skill, `docs/art-production/lightning/LAB_TEST.md`), `EarthStudy` (estudo experimental do kit `Vfx/Earth`, variantes A/B/C; não é skill, `docs/art-production/earth/STUDY_V1.md`). O nome do arquivo não pode repetir o de um módulo do servidor (o scanner indexa por nome) |
 | Adaptador de looks | `src/client/Vfx/Effects/FireballSkill.luau` | Registra `Fireball` com uma variante por versão do look (`Fireball/v1`, `Fireball/v2`…) e reproduz a sequência do servidor pelos mesmos handlers de `SkillEffects` (`docs/VFX_LAB_INTEGRATION.md` 11.4) |
 | Versões dos looks | `src/shared/Config/VfxLooks.luau`, `src/client/Vfx/Looks/<id>/v<n>.luau`, `Vfx/LookVersions.luau` | Qual versão o jogo mostra (ativa / aprovada / experimental); o lab toca qualquer uma pelo nome |
 | Impostor | `src/client/Vfx/Impostor.luau` | Sprite multidirecional animado (peça do kit; contrato em `docs/VFX_LAB_INTEGRATION.md` 11.5) |
@@ -488,3 +488,10 @@ Ordem: carregamento → arte (Water e raio) → desempenho. O diagnóstico e as 
   - `W.tune("B", { head = { nose = { width1 = 0.4 } } })` muda um número do nariz;
   - `W.reset("B")` volta ao padrão.
 - Registro: `docs/art-production/water/V1_STUDIO_RECORD.md` seção 7.
+
+## 14. Earth experimental (kit e estudo V1, branch `gameplay`)
+
+Kit reutilizável `src/client/Vfx/Earth/` e o demonstrador `EarthStudy/A|B|C` (projétil, elevação com impacto, erupção).
+Não são skills. Rochas = 7 malhas importadas em `ReplicatedStorage.Assets.Vfx.Earth` (sem id) com o atlas `EarthRock`;
+camadas `EarthDust`, `EarthChips`, `EarthCrack`. Enquanto faltar algo, `VFX_EARTH_NOT_READY` e silhuetas lisas: não
+avaliar como arte. Importar, publicar, comandos e o que conferir: `docs/art-production/earth/STUDY_V1.md` seção 4.
