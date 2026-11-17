@@ -1,0 +1,25 @@
+# Earth study V1 + Ice library V1 (experimental, VFX Lab only; not skills): the 11 images to publish and their
+# Config/VfxAssets.Textures keys. Images: assets/Publish/EarthIceV1/<Key>.png (file name = key).
+# The 7 Earth rock meshes have no id: import EarthRocks.glb as in assets/Publish/EarthIceV1/IMPORT_MESHES.md.
+# 1. Publish the 11 images with the game's creator (Asset Manager -> Bulk Import).
+# 2. Paste each number after "=" (123456789 or rbxassetid://123456789). An empty line is skipped.
+# 3. Run (worktree MakeYourEnemy-Integration):
+#      python -I -X utf8 tools/vfx/check_assets.py --set-file tools/vfx/ids/EarthIceV1.txt
+#    It writes ONLY these 11 keys (the 48 ids already published are not listed here and are never touched).
+# 4. Then: .tools\lune\lune.exe run tools/dev/check   and restart rojo serve
+# Never put an id here that was not published by the owner of the game.
+
+# Earth (EarthStudy A/B/C)
+EarthRock=
+EarthDust=
+EarthChips=
+EarthCrack=
+
+# Ice (IceStudy A/B/C)
+IceShard=
+IceMist=
+IceFrost=
+IceCrack1=
+IceCrack2=
+IceGlint=
+IceStreak=

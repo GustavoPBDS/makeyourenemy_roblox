@@ -137,6 +137,12 @@ medir separado). Regra: começar pelas que não mudam nada visível e medir no S
   volume, não só no tamanho da cabeça.
 - Partículas soltas a 30+ studs/s ficam para trás. O que precisa acompanhar a cabeça usa `LockedToPart`.
 
+**Corpo rígido facetado** (gelo; serve a cristal, pedra, armadura de energia):
+- Triângulos de 2 `WedgePart`s, um tom chapado por face, escolhido pela direção a uma luz fixa desenhada.
+- Crescer em degraus e não escrever nada enquanto está parado.
+- Quebrar reaproveitando as próprias placas como estilhaços.
+- Detalhes, números e riscos em `docs/art-production/ice/STUDY_V1.md` seção 3. Presets e ajuste ao vivo de um kit novo: `Vfx/KitTuning`.
+
 **Carregamento de assets:**
 - Um id certo pode falhar por alguns minutos depois do envio ("No asset content representation found", Studio
   2026-11-17). A camada com falha não aparece, e isso parece defeito de arte.

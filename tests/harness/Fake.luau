@@ -15,6 +15,7 @@ local Vector3, CFrame = roblox.Vector3, roblox.CFrame
 local SUPER = {
 	Part = "BasePart",
 	MeshPart = "BasePart",
+	WedgePart = "BasePart",
 	SpawnLocation = "Part",
 	BasePart = "PVInstance",
 	Model = "PVInstance",

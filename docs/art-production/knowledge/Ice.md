@@ -12,6 +12,10 @@ Não é um elemento do jogo: é a cristalização dentro de Water. Ler `Water.md
 - Na base, névoa fria desenhada em gomos redondos (dois tons), que é a única coisa curva. `[FOLHA KA-05]`
 - Crescimento em degraus: o conjunto reaparece maior a cada desenho e agulhas novas entram defasadas (amostras a cada 0,13 a 0,17 s nesta folha). `[FOLHA KA-05]`
 - Cristal grande: facetas claras, fragmentos grandes na ruptura, luz breve. `[NOTA ES-02]`
+- Antes do leque, uma linha clara fina sobe do chão; o leque (7–9 lâminas largas, ~1/4 da altura) cresce em ~0,5 s e fica parado. `[FOLHA ES-12]`
+- Na ruptura: um quadro de clarão, depois placas angulosas de 3–5 lados com uma face clara, voando para fora. Por dentro, linhas de fratura brancas finas. `[FOLHA ES-02]`
+- Arma conjurada: ponto de luz na palma, haste formada ao longo de uma linha, riscos paralelos e estrelas de 4 pontas. `[FOLHA ES-05]`
+- Superfície congelando: rede de trincas brancas em células, mais densa nas bordas, em ~0,7 s. `[FOLHA KA-08]`
 
 ## Decisões para o jogo (`[INF]`)
 - **Silhueta**: leque assimétrico de 5 a 9 pontas retas; a mais alta fora do centro; nenhuma paralela a outra.
@@ -23,6 +27,12 @@ Não é um elemento do jogo: é a cristalização dentro de Water. Ler `Water.md
 - **Massa**: rígida e opaca no miolo; translucidez só nas bordas.
 
 ## Implementação no Roblox
+- **Kit V1** (`docs/art-production/ice/STUDY_V1.md`, `[HARNESS]`, ainda sem `[RBX]`):
+  - cristais de placas triangulares (2 `WedgePart`s por triângulo), um tom chapado por face pela luz desenhada;
+  - crescimento em degraus;
+  - trincas por `Decal`;
+  - a quebra reaproveita as próprias placas;
+  - substitui a mesh e o flipbook `ice_spikes` abaixo nos estudos A/B/C.
 - Gelo que fica no mundo (parede, prisão, Frozen Tide sólida): **mesh**, com `Material` `Glass` ou `SmoothPlastic` e cor em 2 ou 3 partes; crescer por `Size` a partir da base (pivot no chão), agulhas com atrasos.
 - Gelo de impacto curto: flipbook `OneShot` (`ice_spikes`) num plano voltado para a câmera, de pé (`FacingCameraWorldUp`).
 - Congelamento de inimigo: casca de mesh por cima das partes do corpo ou `Highlight` azul claro com `FillTransparency` 0,4; o estado vem do servidor.
