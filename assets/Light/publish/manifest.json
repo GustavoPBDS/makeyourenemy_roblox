@@ -1,0 +1,68 @@
+{
+ "library": "Light",
+ "version": "study-v1",
+ "source": "assets/Light/generate.py (procedural, original); art: docs/art-production/light/STUDY_V1.md",
+ "tones": {
+  "white": [
+   255,
+   255,
+   248
+  ],
+  "pale": [
+   255,
+   238,
+   170
+  ],
+  "gold": [
+   255,
+   206,
+   96
+  ],
+  "amber": [
+   232,
+   150,
+   52
+  ]
+ },
+ "textures": {
+  "LightStar": {
+   "file": "LightStar.png",
+   "size": [
+    1024,
+    1024
+   ],
+   "use": "concentration point, impact star, flashes (ParticleEmitter, FacingCamera, no rotation)",
+   "mode": "Grid4x4 OneShot over the lifetime (8 drawings on 2s): opens, holds, closes by thinning; colours baked, Color white"
+  },
+  "LightRay": {
+   "file": "LightRay.png",
+   "size": [
+    512,
+    64
+   ],
+   "use": "rays, trails, refraction arcs (WindRibbon Beams, tapered by their widths)",
+   "mode": "Beam Wrap; colours baked"
+  },
+  "LightBeam": {
+   "file": "LightBeam.png",
+   "size": [
+    512,
+    128
+   ],
+   "use": "body of the continuous beam (Beam Wrap, TextureSpeed: the core nodes travel)",
+   "mode": "Beam Wrap, seamless along U; colours baked"
+  },
+  "LightRing": {
+   "file": "LightRing.png",
+   "size": [
+    1024,
+    1024
+   ],
+   "use": "expansion waves, the opening at the hand, rings along the beam (ParticleEmitter; flat = VelocityPerpendicular)",
+   "mode": "Grid4x4 OneShot (8 drawings on 2s): thin ring, inner refraction line, breaks into 4 arcs; colours baked"
+  }
+ },
+ "reused": {
+  "IceGlint": "small four-point sparkles (particles), tinted pale yellow"
+ }
+}

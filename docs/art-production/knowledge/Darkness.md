@@ -1,7 +1,7 @@
 # Darkness
 
 Elemento do jogo: Darkness (debuffs, ataques dimensionais e espaciais).
-**Aberto de fato em 2026-11-16**: folha LD-08. **Só texto**: guia Darkness, notas de LD-15, LD-17, DK-01, DK-03, DK-04. **Livro**: não há capítulo de escuridão. **Não aberto**: folhas DK.
+**Aberto de fato**: folha LD-08 (2026-11-16); folhas DK-01, DK-02, DK-03 e Yoshida p.261 (2026-11-17, `darkness/STUDY_V1.md`). **Só texto**: guia Darkness, notas de LD-15, LD-17, DK-04. **Livro**: não há capítulo de escuridão (p.261 é o ciclo lento genérico). **Não aberto**: DK-04.
 
 ## O que só a escuridão faz
 É o único estilo que se desenha **tirando luz**. Massas pretas de borda rasgada que só existem por contraste: precisam de uma orla ou de um fundo que as recorte. Move-se devagar, com pausa, e puxa em vez de empurrar.
@@ -11,6 +11,11 @@ Elemento do jogo: Darkness (debuffs, ataques dimensionais e espaciais).
 - Bordas rasgadas, com filamentos e respingos; nenhuma forma geométrica. `[FOLHA LD-08]`
 - Alternância de quadros quase totalmente escuros com quadros de alto contraste. `[FOLHA LD-08]`
 - Massa escura difusa que reduz a visibilidade num corredor; pontos escuros cercados por traços claros. `[NOTA DK-01, LD-17]`
+- O escuro das cenas é tom baixo azul-petróleo dessaturado, não roxo: a cena inteira chega a cair para quase preto e as figuras somem nele. `[FOLHA DK-01, DK-03]`
+- Silhuetas escuras lidas só por serem mais escuras que um fundo um pouco mais claro; o único brilho é um ponto pequeno e isolado. `[FOLHA DK-01]`
+- Fragmentos claros soltos contra o escuro, depois espalhados pelo chão. `[FOLHA DK-02]`
+- Planos gerais escuros alternados com closes iluminados; uma moldura escura irregular se fecha em volta do rosto. `[FOLHA DK-03]`
+- Ciclo lento: 4 desenhos segurados 3 quadros cada (8 por segundo). `[LIVRO p.261]`
 - Evoluções do guia: Black Mist = pulso → expansão turbulenta → zona persistente. Abyssal Gaze = trinca no céu → olho → sucção vertical → colapso → explosão → resíduos. `[NOTA guia]`
 
 ## Decisões para o jogo (`[INF]`)
@@ -21,9 +26,14 @@ Elemento do jogo: Darkness (debuffs, ataques dimensionais e espaciais).
 - **Antecipação / impacto / dissipação**: a luz local cai → trinca ou mancha abre → massa cresce por lóbulos → suga → colapsa num ponto → solta resíduos que caem para dentro, não para fora.
 - **Partículas**: grãos pretos pequenos flutuando e sendo puxados; nada brilha, exceto a orla.
 - **Massa**: densa no centro, rasgada na borda; nunca um degradê liso.
+- **Violeta**: pedido do dono para o kit V1, não evidência das folhas DK (que são azul-petróleo); por isso violeta escuro e pouco saturado, com o brilho só na orla.
+- **Pressão**: o escuro se fecha para dentro (juntar, absorver, retrair, partir em lóbulos que somem um a um); nada termina numa explosão que fica.
 
 ## Implementação no Roblox
-- Massa: flipbook em `Loop` (`dark_blot`) com `LightEmission` 0 (preto de verdade só existe sem aditivo) e `ZOffset` à frente; ou mesh preta com orla em segunda camada.
+- Massa (kit V1, Studio pendente): lóbulos num único canvas GUI em três camadas por `ZIndex` (células dilatadas = orla, corpo = faixa, erodidas = núcleo); a união lê como uma silhueta com orla só por fora. `BillboardGui` no ar, `SurfaceGui` numa peça fina alinhada à normal em superfície; `LightInfluence` 0. Como o canvas está sempre de frente, o arrasto dos lóbulos de trás se calcula no plano da tela. `[INF]`
+- Tendão (kit V1): fita de Beams (`Wind/WindRibbon`) com textura de perfil só na largura (sem costura nas juntas); borda rasgada por largura por vértice segurada por desenho; onda percorrendo a espinha, nula na raiz. `[INF]`
+- Absorção (kit V1): emissor em esfera com `ShapeInOut = Inward` e velocidade = raio/tempo: tudo chega ao centro junto. `[INF]`
+- Alternativa sem GUI: flipbook em `Loop` (`dark_blot`) com `LightEmission` 0 (preto de verdade só existe sem aditivo) e `ZOffset` à frente; ou mesh preta com orla em segunda camada.
 - Zona persistente (Black Mist): 4 a 8 partículas grandes de `dark_blot` girando devagar + grãos convergindo; a cegueira e a lentidão são estado do servidor, com efeito de tela **só no cliente afetado**.
 - Fenda no céu (Abyssal Gaze): mesh ou plano com textura de trinca irregular, acima do alvo; sucção por partículas com velocidade para cima e `Beam`s finas verticais.
 - Limites: não há distorção de espaço em shader; simular com linhas convergentes e escala. Escurecer a tela de todos os jogadores é proibido pelo design; qualquer `ColorCorrection` é local e curta.

@@ -2,20 +2,18 @@
 
 Cada sessão registra aqui a tarefa que está fazendo, na própria branch, e remove a linha quando a tarefa entra na `main`. Conflitos neste arquivo: manter as linhas das duas branches.
 
-**Base comum (2026-11-17, terceira):** `main`, `gameplay`, `content` e `integration` no mesmo commit, o merge `--no-ff`
-da `integration` na `main` que encerrou a etapa **Lava + Vento** (65 ids). Saíram desta tabela, por terem entrado na `main`:
-- Lava (`gameplay`): kit `Vfx/Lava`, `LavaStudy`;
-- Vento (`content`): kit `Vfx/Wind`, `WindStudy`, `Vfx/KitDriver`;
-- a validação integrada (`integration`): `assets/Publish/LavaWindV1/`, 6 ids.
+**Base comum (2026-11-17, quarta):** `main`, `gameplay`, `content` e `integration` no mesmo commit, o merge `--no-ff`
+da `integration` na `main` que encerrou a etapa **Luz + Escuridão + Fogo Azul** (76 ids) e a **produção inicial dos dez
+kits visuais**. Saíram desta tabela, por terem entrado na `main`:
+- Luz e Fogo Azul (`gameplay`): kits `Vfx/Light` e `Vfx/BlueFire`, `LightStudy`, `BlueFireStudy`;
+- Escuridão (`content`): kit `Vfx/Darkness`, `DarknessStudy`;
+- a validação integrada (`integration`): `assets/Publish/LightDarknessBlueFireV1/`, 11 ids.
 
-Pendências de refinamento artístico (não resolvidas), seção 6 de cada `STUDY_V1.md`:
-- `earth/` e `ice/`;
-- `lava/` e `wind/`.
+Pendências artísticas e técnicas de todos os kits (não resolvidas): `docs/art-production/BACKLOG.md`. Nenhuma produção
+nova em andamento; a próxima tarefa depende do dono.
 
 As 7 malhas da Terra (usadas também pela Lava) vivem só no place, em `ReplicatedStorage.Assets.Vfx.Earth`.
 
 | Branch | Tarefa | Arquivos / áreas principais | Depende de | Mudanças feitas no Studio |
 |---|---|---|---|---|
-| `gameplay` | **Luz** (Light), produção artística pelo ArtPipeline. **A iniciar**; registrar `base = main@<hash>` antes do primeiro commit. Começar por `knowledge/Light.md`; reaproveitar `Vfx/KitTuning`, `Vfx/KitDriver` e os kits existentes sem alterar o que foi aprovado | `docs/art-production/light/`, `assets/Light/`, kit/efeitos próprios em pasta só desta sessão. **Compartilhados (coordenar com `content`)**: bloco próprio no fim de `Config/VfxAssets.Textures`, lista de ids de `tests/specs/Vfx.spec.luau` (união ordenada), uma seção própria em `docs/VFX_LAB.md` (Luz 18, Escuridão 19) | Skills de Light ainda não definidas pelo dono | nenhuma |
-| `content` | **Escuridão** (Darkness), produção artística pelo ArtPipeline. **A iniciar**; registrar `base = main@<hash>` antes do primeiro commit. Começar por `knowledge/Darkness.md`; mesma reutilização | `docs/art-production/darkness/`, `assets/Darkness/`, kit/efeitos próprios em pasta só desta sessão. **Compartilhados (coordenar com `gameplay`)**: os mesmos três pontos da linha acima | Skills de Darkness ainda não definidas pelo dono | nenhuma |
 | content | Central HUB Art Pass V1 (entregue, aguardando avaliação visual; nada aplicado ao mapa) | `assets/Hub/*`, `tools/InstallHubArt.lua` | — | nenhuma |

@@ -1,0 +1,39 @@
+{
+ "library": "Darkness",
+ "version": "v1",
+ "source": "docs/art-production/darkness/STUDY_V1.md (references LD-08, DK-01, DK-02, DK-03, Yoshida p.261; original drawings)",
+ "colours": "DarknessMass: white masks tinted by the kit (Common.colors rim / band / core); DarknessTendril, DarknessFleck: baked (straight alpha), played with Color white",
+ "composite": "a mass = lobes in three layers on one GUI canvas: dilated cells (rim) under body cells (band) under eroded cells (core)",
+ "reused": {
+  "LightningStudySpark": "suction lines (tinted dark violet)"
+ },
+ "textures": {
+  "DarknessMass": {
+   "file": "DarknessMass.png",
+   "size": [
+    1024,
+    1024
+   ],
+   "use": "every shadow mass of the kit: lobes composited in three layers (rim, band, core)",
+   "mode": "ImageLabel ImageRectOffset/ImageRectSize 256 cells (row by row): 0-4 dilated (rim), 5-9 body (band), 10-14 eroded (core), 15 empty; white masks tinted by ImageColor3"
+  },
+  "DarknessTendril": {
+   "file": "DarknessTendril.png",
+   "size": [
+    64,
+    128
+   ],
+   "use": "tendrils, shadow currents, vortex streams and branches",
+   "mode": "Beam (Wrap; the strip does not change along its length, so the joints of a polyline show no seam); colours baked, Beam Color white"
+  },
+  "DarknessFleck": {
+   "file": "DarknessFleck.png",
+   "size": [
+    256,
+    256
+   ],
+   "use": "dark fragments that converge, burst and fall back inward",
+   "mode": "ParticleEmitter flipbook Grid2x2, mode Loop, random start, 0 fps (each particle keeps one shape); colours baked, Color white"
+  }
+ }
+}
