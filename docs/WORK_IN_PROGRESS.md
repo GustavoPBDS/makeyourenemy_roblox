@@ -16,4 +16,5 @@ As 7 malhas da Terra (usadas também pela Lava) vivem só no place, em `Replicat
 
 | Branch | Tarefa | Arquivos / áreas principais | Depende de | Mudanças feitas no Studio |
 |---|---|---|---|---|
+| gameplay | Validação de gameplay pelo MCP (testar2) e correções: liberação de lock após 403, "Grant all" sem skill inicial | `server/PlayerDataService`, `server/Data/SessionStore`, `server/AdminService`, `server/Admin/SkillActions`, `tests/`, `docs/studio-validation/` | — | nenhuma (place não salvo) |
 | content | Central HUB Art Pass V1 (entregue, aguardando avaliação visual; nada aplicado ao mapa) | `assets/Hub/*`, `tools/InstallHubArt.lua` | — | nenhuma |

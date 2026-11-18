@@ -3,7 +3,7 @@
 Atualizado em 2026-11-16. Jogo Roblox em Luau, sincronizado por Rojo.
 Regras de trabalho: `CLAUDE.md`. Como o código funciona: `docs/ARCHITECTURE.md`. Estado por parte: `docs/DEV_STATUS.md`. Ferramentas: `docs/TOOLKIT.md`.
 
-**Aviso principal:** quem escreve este código não tem acesso ao Roblox Studio. O que existe daqui é: testes automáticos da lógica do servidor num Roblox falso (`tests/`), scanner estático e `rojo build`. O que foi visto funcionando no Studio é só o que o usuário relatou (`docs/DEV_STATUS.md`). O estado do place (Workspace, ServerStorage) não é visível daqui.
+**Aviso principal:** quem escreve este código não tem acesso ao Studio do jogo publicado. O que existe daqui é: testes automáticos da lógica do servidor num Roblox falso (`tests/`), scanner estático, `rojo build` e, desde 2026-11-18, o MCP oficial do Studio num place de teste (testar2 para a sessão Gameplay; sem DataStore). O que foi visto no Studio é o que o usuário relatou ou o que está registrado em `docs/studio-validation/` (`docs/DEV_STATUS.md`). Particularidades do MCP: `docs/TOOLKIT.md` seção 4.
 
 ## 1. Ciclo do jogo
 
@@ -62,6 +62,8 @@ Um boss por servidor. Estados em `ArenaService`:
 - O bloqueio é por UserId e por id de encontro: sobrevive a reset e a sair e voltar ao servidor, e mover o personagem para dentro da arena não o contorna.
 
 ## 8. Pendente no Studio (TESTE MANUAL)
+
+Rodados via MCP em 2026-11-18 (`docs/studio-validation/2026-11-18-gameplay-mcp.md`): A2 e a abertura do A1; S1 a S3 e o bloqueio do S4 (pelo remote); P1, P3, P4 e o "+50 XP" do P2. Continuam pendentes: o resto do A1, A3 a A5, a mensagem e a persistência do S4, S5, a subida de nível e a persistência do P2, P5.
 
 Casos extremos da arena ainda não validados um a um (o fluxo principal já foi):
 1. Fila: fechar o criador passa a vez; desconectar com a reserva não trava; reserva expira em 60 s.

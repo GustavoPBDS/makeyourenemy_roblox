@@ -111,6 +111,13 @@ Os atalhos e nomes de menu mudam entre versões do Studio; se não baterem, proc
 
 Regra: instância/log/remote/estado observável ⇒ `MYEDiagnostics`; tempo e memória por função ⇒ ferramenta nativa. Não tentar reimplementar o MicroProfiler.
 
+### MCP do Studio (sessões automatizadas)
+Cada sessão usa só a sua instância (`list_roblox_studios`; Gameplay = testar2) e nunca salva nem publica o place. No relatório, marcar cada resultado como interação real, diagnóstico Luau, inspeção estática ou harness. Particularidades vistas em 2026-11-18 (detalhes em `docs/studio-validation/2026-11-18-gameplay-mcp.md` seção 3):
+- `require` pelo `execute_luau` devolve cópias dos módulos, não as do jogo: o estado vivo dos serviços se lê por atributos, Workspace e `LogService`.
+- Mouse em coordenadas da GUI (`AbsolutePosition`); esperar ~300 ms entre `moveTo` e o clique.
+- 5 a 18 s entre chamadas: em combate, enviar uma sequência longa de teclas numa só chamada.
+- Sem API de DataStore no place de teste, toda sessão é `DATA_SESSION_ONLY`: persistência real não se valida assim.
+
 ## 5. Formato de relatório
 
 Relatórios ficam em `docs/audits/AAAA-MM-DD-<rotina>.md`. Um achado por bloco:

@@ -43,7 +43,7 @@ O custo dessa escolha é não ter histórico em produção: os itens da seção 
 | Estrutura danificada ou não escrita pelo jogo | Removido: "There is a problem with your saved data..." | Sessão sem salvamento |
 | Versão mais nova que a do servidor | Removido: "This server is running an older version..." | Sessão sem salvamento |
 
-Em nenhuma linha um dado existente é trocado por um perfil padrão, e nada é escrito quando a carga não é concluída. A sessão sem salvamento existe só quando `RunService:IsStudio()` é verdadeiro. Enquanto o perfil não existe, o portão responde `DataLoading` e o jogador não participa de encontros.
+Em nenhuma linha um dado existente é trocado por um perfil padrão, e nada é escrito quando a carga não é concluída. Se o acquire falhou de forma incerta, uma liberação em segundo plano limpa o lock que ele possa ter gravado (só se for desta sessão; os dados não são tocados). Uma recusa definitiva (`403`, Studio sem acesso a API: `SessionStore.wasRejected`) não chegou ao dado, então nada mais é enviado. A sessão sem salvamento existe só quando `RunService:IsStudio()` é verdadeiro. Enquanto o perfil não existe, o portão responde `DataLoading` e o jogador não participa de encontros.
 
 ## 4. Salvamento híbrido
 
