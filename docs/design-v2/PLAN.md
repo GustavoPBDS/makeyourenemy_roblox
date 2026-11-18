@@ -197,3 +197,8 @@ Leitura (sob as hipóteses; nada foi alterado; detalhes no relatório):
   e corta o poder (~25% com 300 skills, ~45–52% com 1.000); marcos viram 55–88% do bônus a partir de 300. Reroll só pesa se valer também para as passivas
   (até +9% com 100 tentativas em 34 skills, 2.400–3.400 cristais).
 - Speed satura primeiro (300–500 skills na H1); DR e Regen não saturam na H1 até 1.000.
+
+**Passive Loadout adotado (dono, 2026-11-18) — marcos em decisão.** Relatório focado: `.tools\lune\lune.exe run
+tools/sim/milestones` → `docs/design-v2/SIMULATION_MILESTONES_2026-11-18.md` (4 ativas + 20 passivas; marcos 100%, 50% e
+decrescente por raridade 1–5 a 100% / 6–10 a 50% / 11+ a 25%, todos HIPÓTESE). Proposta de contrato (não congelada):
+`docs/design-v2/PROPOSAL_PASSIVE_LOADOUT.md`. Nada implementado.

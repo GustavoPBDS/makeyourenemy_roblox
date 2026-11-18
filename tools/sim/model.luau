@@ -117,7 +117,8 @@ end
 -- Sources for StatFormulas.compute. `assignment[i]` is "active", "passive" or nil.
 -- opts.system "current": active 100%, every other owned skill opts.share.
 -- opts.system "passive" (HYPOTHESIS): active 100%, "passive" opts.share, others 0.
--- opts.milestoneScale (HYPOTHESIS, 1 = runtime) scales the milestone modifiers.
+-- opts.milestoneScale (HYPOTHESIS, 1 = runtime) scales the milestone modifiers;
+-- opts.milestoneCurve(n) (HYPOTHESIS) = effective count of n milestones of one rarity.
 -- opts.starters: owned starter skills per rarity (count for milestones only).
 -- opts.mastery = { level, table } (PROJECTION).
 function Model.sources(rt: any, skills: { any }, assignment: { [number]: string }, opts: any): { [string]: { any } }
@@ -137,6 +138,22 @@ function Model.sources(rt: any, skills: { any }, assignment: { [number]: string 
 	end
 	local milestones = rt.Math.milestoneModifiers(counts, rt.Config, rt.PlayerStats.Order)
 	local scale = opts.milestoneScale or 1
+	if opts.milestoneCurve then
+		-- HYPOTHESIS: diminishing returns. The n-th milestone of a rarity is worth
+		-- curve(n) - curve(n - 1) of the runtime's value; earlier ones keep theirs.
+		-- Per rarity the runtime weight (n x multiplier) is rescaled by curve(n) / n.
+		local actual = rt.Math.milestoneWeight(counts, rt.Config)
+		local effective = 0
+		for rarity, count in counts do
+			local reached = math.floor(count / rt.Config.MilestoneStep)
+			if reached > 0 then
+				effective += rt.Math.milestoneWeight({ [rarity] = count }, rt.Config) * opts.milestoneCurve(reached) / reached
+			end
+		end
+		if actual > 0 then
+			scale *= effective / actual
+		end
+	end
 	if scale ~= 1 then
 		for _, modifier in milestones do
 			modifier.value *= scale
