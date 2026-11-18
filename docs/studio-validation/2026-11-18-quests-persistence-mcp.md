@@ -1,6 +1,6 @@
 # Validação por MCP: Quest System V1 e persistência normal (solo), 2026-11-18
 
-Branch `content` @ ce69f79. Instância de teste do Studio (universo 10776742534, confirmado pelo dono como separado do
+Branch `content` @ ce69f79 (registro movido para `docs/studio-validation/` na integração). Instância de teste do Studio (universo 10776742534, confirmado pelo dono como separado do
 jogo). Interação real (teclado, mouse, navegação) pelo MCP oficial do Roblox Studio; estado lido só por remotes do
 cliente, interface, Output e `GetAsync` (leitura). Nada destrutivo no DataStore; nenhum lock manipulado; place não
 salvo nem publicado. **Escopo: um jogador, Studio.** Aprovado pelo dono como concluído nos cenários executados.

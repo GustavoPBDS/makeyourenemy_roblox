@@ -45,7 +45,7 @@ Os demonstradores (`*Study`, `WaterStream`, `WaterHeal`) são experimentais e n�
 ## Carregamento
 | # | P | Kit | Pendência | Fonte |
 |---|---|---|---|---|
-| C1 | P1 | Todos | Validar no Studio e no cliente publicado o pré-carregamento com tentativas (`client/Vfx/Preload`), que hoje só tem harness. Histórico: falha na primeira busca (`LOAD FAILED` da Healing). | `water/V1_STUDIO_RECORD.md` 8; `DEV_STATUS.md` |
+| C1 | P1 | Todos | Validar no Studio e no cliente publicado o pré-carregamento com tentativas (`client/Vfx/Preload`), que hoje só tem harness. Histórico: falha na primeira busca (`LOAD FAILED` da Healing).<br>2026-11-18 (MCP): `VFX_ASSET_PRELOAD_FAILED` nas texturas da Fireball V2 / Burn nos dois places de teste, variando entre sessões. Hipótese da sessão Gameplay: `PreloadAsync` com strings `rbxassetid://` falha para Image fora do cache, enquanto um `Decal` com a mesma id carrega. Não confirmado se a textura aparece ao desenhar. | `water/V1_STUDIO_RECORD.md` 8; `DEV_STATUS.md`; `studio-validation/2026-11-18-gameplay-mcp.md` 2 |
 | C2 | P1 | Terra, Lava | As 7 malhas (`ReplicatedStorage.Assets.Vfx.Earth`) foram importadas à mão e vivem **só no place**, fora do Rojo. Um place novo ou uma cópia sem elas precisa reimportá-las; sem elas os dois kits caem para silhuetas lisas (`VFX_EARTH_NOT_READY`). Conferir antes de publicar. | `earth/STUDY_V1.md` 6; `assets/Publish/EarthIceV1/IMPORT_MESHES.md` |
 | C3 | P2 | Vento | Investigar o carregamento das fitas (pendência 2). | `wind/STUDY_V1.md` 6 |
 

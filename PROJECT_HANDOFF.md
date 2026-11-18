@@ -64,6 +64,7 @@ Um boss por servidor. Estados em `ArenaService`:
 ## 8. Pendente no Studio (TESTE MANUAL)
 
 Rodados via MCP em 2026-11-18 (`docs/studio-validation/2026-11-18-gameplay-mcp.md`): A2 e a abertura do A1; S1 a S3 e o bloqueio do S4 (pelo remote); P1, P3, P4 e o "+50 XP" do P2. Continuam pendentes: o resto do A1, A3 a A5, a mensagem e a persistência do S4, S5, a subida de nível e a persistência do P2, P5.
+Missões e persistência normal solo (resgate, resgate duplicado, salvar, sair e entrar) passaram via MCP no universo de teste com DataStore (`docs/studio-validation/2026-11-18-quests-persistence-mcp.md`). Multiplayer, migração real, lock entre servidores e dados corrompidos continuam pendentes.
 
 Casos extremos da arena ainda não validados um a um (o fluxo principal já foi):
 1. Fila: fechar o criador passa a vez; desconectar com a reserva não trava; reserva expira em 60 s.
