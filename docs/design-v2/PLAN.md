@@ -204,6 +204,8 @@ Hipóteses são cópias da configuração real com chaves trocadas (`Model.withC
 regra anterior ao §21 (`system = "unequipped"`, `LegacyUnequippedShare`), sempre sobre o sorteio e as fórmulas reais.
 `Simulation.spec` confere slots por nível, papéis 100/20/0, slots fechados, movimentação ativa↔passiva, marcos
 decrescentes e as cópias de configuração contra o jogo rodando. As tabelas dos relatórios anteriores não foram refeitas.
+Depois da etapa C, o custo do reroll vem de `Config/Substats.Reroll` (`Model.rerollCosts`); `params` não guarda mais custo,
+e `Simulation.spec` confere que o simulador cobra o mesmo que `RerollService` numa tentativa real.
 
 **Passive Loadout adotado (dono, 2026-11-18) — marcos em decisão.** Relatório focado: `.tools\lune\lune.exe run
 tools/sim/milestones` → `docs/design-v2/SIMULATION_MILESTONES_2026-11-18.md` (4 ativas + 20 passivas; marcos 100%, 50% e

@@ -297,6 +297,12 @@ function Model.select(rt: any, rng: any, skills: { any }, actives: number, passi
 	return assign(ranked(rt, skills, weights), actives, passives), weights
 end
 
+-- Cost of one reroll attempt, from the runtime (Config/Substats.Reroll, D3):
+-- coins by rarity and crystals, the same table RerollService charges.
+function Model.rerollCosts(rt: any): any
+	return { coins = rt.Config.Reroll.Coins, crystals = rt.Config.Reroll.Crystals }
+end
+
 -- Rerolls `attempts` times each skill whose role is in `roles`, keeping the
 -- better package by `weights` (the player sees old vs new and keeps one: the
 -- approved rule). Mutates `skills` (pass a clone). Returns coins and crystals.

@@ -31,7 +31,7 @@ return function(seed: number, PLAYERS: number)
 	local ORDER = rt.PlayerStats.Order
 	local LIMITS = rt.PlayerStats.Limits
 	local WATCHED = { "DamageReduction", "Speed", "HealthRegen" } -- stats whose limit bonuses can reach
-	local COSTS = { coins = P.RerollCoins, crystals = P.RerollCrystals }
+	local COSTS = Model.rerollCosts(rt) -- Config/Substats.Reroll
 	local SOURCES = { "Active", "Inactive", "Milestones", "Mastery" }
 
 	local DIST = {}

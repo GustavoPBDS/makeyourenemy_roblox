@@ -94,7 +94,7 @@ end
 say()
 
 say("## C. Reroll (H1, build de dano): ganho de dano esperado p50 sobre nenhum reroll")
-say(`N = tentativas **por skill**; cada tentativa custa exatamente 1 cristal (D3). Total = N × skills rerroladas ({ACTIVES} ativas + {PASSIVES} passivas = {REROLLED}): N = 1 custa {REROLLED} cristais, N = 100 custa {100 * REROLLED}. Última coluna: só as {ACTIVES} ativas com N = 100 ({100 * ACTIVES} cristais).`)
+say(`N = tentativas **por skill**; cada tentativa custa {L.COSTS.crystals} cristal(is) + as moedas da raridade (\`Config/Substats.Reroll\`, D3). Total = N × skills rerroladas ({ACTIVES} ativas + {PASSIVES} passivas = {REROLLED}): N = 1 custa {REROLLED} cristais, N = 100 custa {100 * REROLLED}. Última coluna: só as {ACTIVES} ativas com N = 100 ({100 * ACTIVES} cristais).`)
 say()
 say(`| Skills | Marcos | N=1 | N=5 | N=10 | N=25 | N=100 | Só ativas, N=100 |`)
 say("|---:|---|---:|---:|---:|---:|---:|---:|")
@@ -106,7 +106,7 @@ for _, size in SIZES do
 		for _, attempts in P.RerollSteps do
 			if attempts > 0 then
 				local s = run(with(spec, { rerolls = attempts }))
-				assert(math.abs(s.crystals.mean - attempts * math.min(REROLLED, size)) < 1e-6, "exactly one crystal per attempt")
+				assert(math.abs(s.crystals.mean - L.COSTS.crystals * attempts * math.min(REROLLED, size)) < 1e-6, "the runtime crystals per attempt")
 				table.insert(cells, gain(s.expected.p50, zero))
 			end
 		end

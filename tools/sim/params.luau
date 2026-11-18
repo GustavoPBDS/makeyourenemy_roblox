@@ -1,19 +1,15 @@
 -- Parameters of the stage E simulation (Game Design V2, Phase 1). NOT game data.
 --
--- Substat values, odds, quality, unequipped share and milestone step are NOT
--- here: the simulation reads them from the runtime (Config/Substats, through
--- the test harness). This file only holds what the runtime does not have:
+-- Substat values, odds, quality, passive share, milestones, slots and the reroll
+-- cost are NOT here: the simulation reads them from the runtime (Config/Substats,
+-- GameConfig, through the test harness). This file only holds what the runtime
+-- does not have:
 --   HYPOTHESIS   invented for the simulation (rarity mix, starters, scenarios,
---                Passive Loadout); none of it is a decision.
+--                alternative configurations); none of it is a decision.
 --   PROJECTION   designed in GAME_DESIGN_V2 but not implemented (Mastery).
---   PROVISIONAL  approved but not in the runtime yet (reroll cost, D3: stage C).
 local Params = {}
 
 Params.Rarities = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic" }
-
--- PROVISIONAL (D3, stage C not implemented): reroll cost per attempt.
-Params.RerollCoins = { Common = 100, Uncommon = 200, Rare = 350, Epic = 600, Legendary = 1000, Mythic = 1500 }
-Params.RerollCrystals = 1
 
 -- HYPOTHESIS: rarity shares of the skills a player owns.
 Params.Distributions = {
