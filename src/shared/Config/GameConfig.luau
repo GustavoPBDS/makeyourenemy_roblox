@@ -54,6 +54,7 @@ return {
 			60, 60, 60, 60, 60,
 		},
 		EquipCooldown = 0.25, -- seconds between loadout changes per player (active and passive share it)
+		RerollCooldown = 0.5, -- seconds between reroll requests per player (Get, Start, Accept, Decline)
 		-- The six official ways of obtaining a skill (id -> name shown to the player).
 		-- Every one of them must go through ProgressionService.unlockAbility.
 		Sources = {

@@ -52,4 +52,12 @@ return {
 	-- Milestones 1-5 count fully, 6-10 half, from the 11th a quarter. No cap; a new
 	-- milestone never lowers the earlier ones. The last band has no `upTo`.
 	MilestoneReturns = { { upTo = 5, factor = 1 }, { upTo = 10, factor = 0.5 }, { factor = 0.25 } },
+	-- Reroll (D3, PROVISIONAL): one attempt costs exactly `Crystals` of `Resource`
+	-- plus the coins of the skill's rarity, spent whether the new roll is kept or
+	-- not. No increase with previous rerolls.
+	Reroll = {
+		Resource = "ReforgeCrystal",
+		Crystals = 1,
+		Coins = { Common = 100, Uncommon = 200, Rare = 350, Epic = 600, Legendary = 1000, Mythic = 1500 },
+	},
 }
