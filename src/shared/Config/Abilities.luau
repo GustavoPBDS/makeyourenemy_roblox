@@ -4,7 +4,8 @@
 -- The fixed Dash on Q is not a skill: it lives in GameConfig.Combat.Dash.
 --
 -- Official skills: Fireball (the first one, and the quality reference for the
--- rest: docs/ART_PIPELINE.md). Energy Blast is test content (`provisional`).
+-- rest: docs/ART_PIPELINE.md). Energy Blast and the six Test<Rarity> skills
+-- (substats, Game Design V2 §20 D5) are test content (`provisional`).
 -- Planned, NOT to be added until each one is fully produced: the other five
 -- starter skills (docs/GAME_DESIGN.md).
 --
@@ -18,10 +19,6 @@
 --   kind                combat behaviour: a module in server/Skills (Projectile, ...)
 --   cooldown, damage    seconds; base damage before the player's stats
 --   ...                 whatever else that behaviour reads (range, speed, radius...)
---   bonuses             { { stat, kind, value }, ... } permanent stat bonus for owning
---                       the skill, equipped or not. Rules in Config/PlayerStats, e.g.
---                         { stat = "MaxHealth", kind = "percent", value = 0.02 }   +2% Max HP
---                         { stat = "CritChance", kind = "flat", value = 0.01 }     +1 percentage point
 --   obtain              { sourceId, ... } how it can be obtained, for the interface
 --                       (ids in GameConfig.Skills.Sources). Information only.
 --   requirements        { level = n } needed before it can be unlocked (optional)
@@ -29,9 +26,17 @@
 --   canCrit             false: never a critical hit
 --   provisional         true: test content. Owned by everyone while GameConfig.DevMode
 --                       is on, never saved in a collection, gone when DevMode is off.
+--                       No substats and no collection milestone (Energy Blast).
+--   substatTest         true (with provisional and rarity): a DevMode skill for testing
+--                       substats of one rarity (Game Design V2 §20 D5). Owned only after
+--                       the owner panel grants it; its roll is kept apart (testRolls) and
+--                       nothing of it counts or gives anything with DevMode off.
 --   starter             true: every player has it from the start, new or old profile.
 --                       Never saved in a collection (nothing to grant, nothing to
---                       migrate) and never gives `bonuses`. Needs no `obtain`.
+--                       migrate) and has no substats; it counts for collection
+--                       milestones by its rarity. Needs no `obtain`.
+-- Substats are not part of an entry: each player rolls their own when obtaining
+-- the skill (Config/Substats, server/ProgressionService).
 --   status              effect left on a target that was hit (server/StatusEffects):
 --                       { id, duration, interval, damage, canCrit } = `damage` every
 --                       `interval` seconds for `duration` seconds. `id` names the
@@ -72,5 +77,89 @@ return {
 		range = 60, -- studs
 		speed = 80, -- studs per second
 		radius = 3, -- hit radius
+	},
+	TestCommon = {
+		provisional = true,
+		substatTest = true,
+		rarity = "Common",
+		name = "Test Common",
+		description = "DevMode test skill for Common substats. Same behaviour as Energy Blast.",
+		buttonTitle = "T-Com",
+		kind = "Projectile",
+		cooldown = 3,
+		damage = 25,
+		range = 60,
+		speed = 80,
+		radius = 3,
+	},
+	TestUncommon = {
+		provisional = true,
+		substatTest = true,
+		rarity = "Uncommon",
+		name = "Test Uncommon",
+		description = "DevMode test skill for Uncommon substats. Same behaviour as Energy Blast.",
+		buttonTitle = "T-Unc",
+		kind = "Projectile",
+		cooldown = 3,
+		damage = 25,
+		range = 60,
+		speed = 80,
+		radius = 3,
+	},
+	TestRare = {
+		provisional = true,
+		substatTest = true,
+		rarity = "Rare",
+		name = "Test Rare",
+		description = "DevMode test skill for Rare substats. Same behaviour as Energy Blast.",
+		buttonTitle = "T-Rar",
+		kind = "Projectile",
+		cooldown = 3,
+		damage = 25,
+		range = 60,
+		speed = 80,
+		radius = 3,
+	},
+	TestEpic = {
+		provisional = true,
+		substatTest = true,
+		rarity = "Epic",
+		name = "Test Epic",
+		description = "DevMode test skill for Epic substats. Same behaviour as Energy Blast.",
+		buttonTitle = "T-Epi",
+		kind = "Projectile",
+		cooldown = 3,
+		damage = 25,
+		range = 60,
+		speed = 80,
+		radius = 3,
+	},
+	TestLegendary = {
+		provisional = true,
+		substatTest = true,
+		rarity = "Legendary",
+		name = "Test Legendary",
+		description = "DevMode test skill for Legendary substats. Same behaviour as Energy Blast.",
+		buttonTitle = "T-Leg",
+		kind = "Projectile",
+		cooldown = 3,
+		damage = 25,
+		range = 60,
+		speed = 80,
+		radius = 3,
+	},
+	TestMythic = {
+		provisional = true,
+		substatTest = true,
+		rarity = "Mythic",
+		name = "Test Mythic",
+		description = "DevMode test skill for Mythic substats. Same behaviour as Energy Blast.",
+		buttonTitle = "T-Myt",
+		kind = "Projectile",
+		cooldown = 3,
+		damage = 25,
+		range = 60,
+		speed = 80,
+		radius = 3,
 	},
 }

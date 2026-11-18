@@ -1,17 +1,21 @@
 -- Owner administration: the skill collection. Granting goes through the
 -- administrative entry of ProgressionService (same guarantees as a normal
--- unlock, without source and requirements); removing through removeAbility,
--- which also drops the bonus and empties the slot. Quests are never touched here.
+-- unlock, without source and requirements, and the same single substat roll);
+-- removing through removeAbility, which also drops the bonuses and empties the
+-- slot (the roll stays saved). Quests are never touched here.
+-- In DevMode only, one more action gives the test skills of the six rarities
+-- (Game Design V2 §20 D5); it does not exist in a public build.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Abilities = require(ReplicatedStorage.Shared.Config.Abilities)
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local ProgressionService = require(script.Parent.Parent.ProgressionService)
 
 local function count(player: Player): string
 	return `{#ProgressionService.getUnlockedAbilities(player)} skills`
 end
 
-return {
+local group = {
 	category = "Skills",
 	actions = {
 		{
@@ -69,3 +73,19 @@ return {
 		},
 	},
 }
+
+if GameConfig.DevMode then
+	table.insert(group.actions, {
+		name = "GrantTestSkills",
+		label = "Grant substat test skills (DevMode)",
+		blockedInCombat = true,
+		persistent = true,
+		run = function(context)
+			local before = count(context.target)
+			local granted, reason = ProgressionService.grantTestSkillsAsAdmin(context.target)
+			return granted > 0, reason, before, `{before}, {granted} test skills given`
+		end,
+	})
+end
+
+return group
