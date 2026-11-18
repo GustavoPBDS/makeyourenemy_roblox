@@ -182,7 +182,7 @@ editá-los. F vem por último.
 (`--quick` = 40 jogadores, ~1,5 min; completo = 200 jogadores, ~11 min). Sem cópia de valores nem de fórmulas: sorteio por
 `Progression/SubstatRoller`, valores por `Config/Substats`, modificadores por `Progression/SubstatMath`, atributos finais por
 `Progression/StatFormulas` + `Config/PlayerStats`, slots por nível por `GameConfig.Skills.SlotLevels`. `tools/sim/params.luau`
-guarda só o que o runtime não tem (distribuições, iniciais, cenários e Passive Loadout = HIPÓTESE; Mastery = PROJEÇÃO;
+guarda só o que o runtime não tem (distribuições, iniciais, cenários e variantes de configuração = HIPÓTESE; Mastery = PROJEÇÃO;
 custo de reroll D3 = PROVISÓRIO até a etapa C). `tests/specs/Simulation.spec.luau` (no `check`) confere que o modelo dá os
 atributos do jogo rodando e que `params` não copia valores do runtime.
 Relatório definitivo: `docs/design-v2/SIMULATION_RUNTIME_2026-11-18.md` (semente 20261118). O preliminar
@@ -197,6 +197,13 @@ Leitura (sob as hipóteses; nada foi alterado; detalhes no relatório):
   e corta o poder (~25% com 300 skills, ~45–52% com 1.000); marcos viram 55–88% do bônus a partir de 300. Reroll só pesa se valer também para as passivas
   (até +9% com 100 tentativas em 34 skills, 2.400–3.400 cristais).
 - Speed satura primeiro (300–500 skills na H1); DR e Regen não saturam na H1 até 1.000.
+
+**Realinhamento ao runtime do Passive Loadout (2026-11-18, P-B integrada):** o simulador usa `PassiveShare`,
+`PassiveSlotLevels`/`SlotLevels` (`Model.slotsAt`) e `MilestoneReturns` reais; skill sem papel ativo/passivo dá 0%.
+Hipóteses são cópias da configuração real com chaves trocadas (`Model.withConfig`: marcos lineares, qualidade ±10%) ou a
+regra anterior ao §21 (`system = "unequipped"`, `LegacyUnequippedShare`), sempre sobre o sorteio e as fórmulas reais.
+`Simulation.spec` confere slots por nível, papéis 100/20/0, slots fechados, movimentação ativa↔passiva, marcos
+decrescentes e as cópias de configuração contra o jogo rodando. As tabelas dos relatórios anteriores não foram refeitas.
 
 **Passive Loadout adotado (dono, 2026-11-18) — marcos em decisão.** Relatório focado: `.tools\lune\lune.exe run
 tools/sim/milestones` → `docs/design-v2/SIMULATION_MILESTONES_2026-11-18.md` (4 ativas + 20 passivas; marcos 100%, 50% e
