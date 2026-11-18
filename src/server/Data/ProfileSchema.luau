@@ -16,6 +16,8 @@
 --               DevMode test skills, like testRolls). Roll = { v, stats = { { stat, q } } }:
 --               the stat name and the rolled quality q (10000 = 100%), never the final value.
 --               passives = { p1..p20 = abilityId } (Passive Loadout; absent = none chosen).
+--               rerollRev = whole number >= 0 (absent = 0): revision of the reroll state,
+--               raised by every reroll change, so an old Start can be recognised.
 --   quests      { states = { [questId] = ... } }   quest progress; owned by QuestService
 --   receipts    { [receiptId] = unix time }    purchases already granted
 --   meta        { createdAt?, updatedAt, migratedFrom?, migratedAt?, saveToken? }
@@ -198,6 +200,23 @@ end
 local PENDING_FIELDS = { "pendingReroll", "testPendingReroll" }
 ProfileSchema.PENDING_FIELDS = PENDING_FIELDS
 
+-- The identity of a saved pending (abilityId, txn), even when the rest of it is
+-- unusable: enough for the player to decline it (C2). nil when not even that can
+-- be read; then only the owner panel recovers it.
+function ProfileSchema.pendingIdentity(pending: any): (string?, string?)
+	if type(pending) == "table" and isId(pending.abilityId) and isId(pending.txn) then
+		return pending.abilityId, pending.txn
+	end
+	return nil, nil
+end
+
+-- abilities.rerollRev (S2): a whole number >= 0, or nil (= 0). Raised by one on
+-- every change of the reroll state; a Start must name the revision it saw.
+function ProfileSchema.rerollRevision(abilities: any): number
+	local rev = type(abilities) == "table" and abilities.rerollRev
+	return if isWhole(rev, 0) then rev else 0
+end
+
 function ProfileSchema.validatePending(pending: any): (any?, string?)
 	if type(pending) ~= "table" then
 		return nil, "NotATable"
@@ -250,6 +269,14 @@ local function normalizeRolls(abilities: any, repairs: { string })
 	-- A pending reroll choice is never dropped nor changed here: it already cost
 	-- coins and a crystal. One that is not exactly valid stays saved as it is and
 	-- is only reported; the runtime reads it through validatePending.
+	-- The revision only goes up: an unreadable one becomes the next whole number
+	-- above what can be read, never lower, so an old request stays old.
+	local rev = abilities.rerollRev
+	if rev ~= nil and not isWhole(rev, 0) then
+		local fixed = if isFinite(rev) and rev > 0 then math.ceil(rev) else nil
+		table.insert(repairs, `abilities.rerollRev {tostring(rev)} -> {tostring(fixed)}`)
+		abilities.rerollRev = fixed
+	end
 	for _, field in PENDING_FIELDS do
 		local pending = abilities[field]
 		if pending ~= nil and not ProfileSchema.validatePending(pending) then

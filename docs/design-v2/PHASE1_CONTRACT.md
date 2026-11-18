@@ -176,7 +176,8 @@ TESTE MANUAL). MCP só no universo de teste 10776742534, depois da integração,
 | 2026-11-18 | Seção 8: Passive Loadout, marcos decrescentes (P3) e regras P1–P4 congelados; parte P-A (persistência estrutural, CLI) entregue | dono (P1–P4) |
 | 2026-11-18 | P-B integrada na `main` (conferida com a seção 8). Seção 9 (etapa C, reroll) revisada pelo CLI | CLI |
 | 2026-11-18 | C1 aprovado: `abilities.testPendingReroll`; pendências nunca descartadas automaticamente; um reroll por vez no ambiente; V3 mantida. `ProfileSchema.validatePending` e testes de persistência entregues (CLI) | dono (C1) |
-| 2026-11-18 | Etapa C integrada; revisão de segurança (9.7: sem falha crítica; S1/C2 aguarda o dono); rascunho da seção 10 (etapa D) | CLI; C2 e seção 10 pendentes do dono |
+| 2026-11-18 | Etapa C integrada; revisão de segurança (9.7: sem falha crítica); rascunho da seção 10 (etapa D) | CLI |
+| 2026-11-18 | Seção 10 aprovada. C2 (recusar pendência inutilizável com identidade legível) e S2 (revisão `abilities.rerollRev` contra `Start` antigo) aprovados: seção 9.8. Persistência (`ProfileSchema.pendingIdentity`, `rerollRevision`) entregue pelo CLI; `RerollService` e interface com o Desktop (etapa D). S3 mantido | dono (C2, S2, S3) |
 
 ## 8. Passive Loadout e marcos decrescentes (congelado em 2026-11-18)
 Decisões: `docs/GAME_DESIGN_V2.md` §21 (P1–P4). Valores PROVISÓRIOS; regras REGRA. Etapas: **P-A** (CLI,
@@ -313,8 +314,8 @@ Etapa do Desktop sobre a `main` com A, B, P-A e P-B integradas.
 - **Um reroll por vez no ambiente:** as pendências visíveis são a oficial e, com DevMode ligado, a de teste. Iniciar
   qualquer reroll com alguma pendência visível (válida ou não) é recusado (`Pending`, devolvendo a válida). Com DevMode
   desligado a de teste fica salva, invisível, e não bloqueia o sistema oficial.
-- **Pendência inutilizável** (`validatePending` falha): bloqueia novos rerolls (`PendingUnusable`), não pode ser aceita
-  nem recusada pelo jogador e só sai por `ClearPendingReroll`.
+- **Pendência inutilizável** (`validatePending` falha): bloqueia novos rerolls (`PendingUnusable`) e não pode ser aceita.
+  Com identidade legível o jogador pode recusá-la (C2, 9.8); sem identidade, só `ClearPendingReroll` a retira.
 - Compatibilidade: continua V3. Campos desconhecidos já eram preservados; as duas pendências sobrevivem a outras
   mudanças da seção e ao save (teste em `PlayerData.spec`).
 
@@ -328,7 +329,7 @@ Etapa do Desktop sobre a `main` com A, B, P-A e P-B integradas.
 - **Elegibilidade:** a de 8.3 (oficial possuída com rolagem e raridade de `Config/Substats`, sistema ligado; nunca inicial
   nem Energy Blast/provisória; `Test<Raridade>` só com DevMode e rolagem em `testRolls`), seja qual for o papel (ativa,
   passiva, nenhum). Conferida ao iniciar **e de novo ao aceitar**.
-- **Iniciar `start(player, abilityId)`**, nesta ordem, sem gastar nada nas recusas: rate limit; perfil pronto; sistema
+- **Iniciar `start(player, abilityId, rev)`** (`rev`: 9.8), nesta ordem, sem gastar nada nas recusas: rate limit; perfil pronto; sistema
   ligado; `InCombat` (`ArenaService.getBossFor`, P2); `NotPersistent` (D7, antes de sortear); posse e elegibilidade;
   alguma pendência visível (9.1) → recusa `Pending` **devolvendo a pendência salva** (repetir o pedido nunca cobra
   duas vezes) ou `PendingUnusable`. Então:
@@ -357,7 +358,7 @@ Etapa do Desktop sobre a `main` com A, B, P-A e P-B integradas.
 - **Sistema desligado (D8):** iniciar/aceitar/recusar dão `SystemOff`; pendência e rolagens intactas.
 
 ### 9.4 Interfaces
-- Remote `Reroll` (RemoteFunction) `(action, arg)`: `action` ∈ `"Get"`, `"Start"` (arg = abilityId, string ≤ 100 chars do
+- Remote `Reroll` (RemoteFunction) `(action, arg, rev)` (`rev` só em `Start`, 9.8): `action` ∈ `"Get"`, `"Start"` (arg = abilityId, string ≤ 100 chars do
   catálogo), `"Accept"`/`"Decline"` (arg = txn, string ≤ 64 chars); qualquer outro tipo recusado sem gasto. Resposta
   `{ ok, reason?, pending?, confirmed? }`, `pending = { abilityId, txn, current = stats, candidate = stats }` (só `stat`/`q`;
   o cliente nunca envia custo, valor nem rolagem). Declarado em `default.project.json`, ligado só em `Main.server`,
@@ -407,7 +408,52 @@ Sem falha crítica. Registro completo: `docs/studio-validation/2026-11-18-reroll
   novo), `txn` antigo (`NoPending`), combate (nenhuma espera entre a checagem `InCombat` e a gravação; o `flush` vem
   depois) e isolamento teste/oficial: conformes.
 
-## 10. Etapa D: interface provisória de skills, substats e reroll (rascunho do CLI, 2026-11-18; aguarda o dono)
+### 9.8 C2 e S2 (aprovados pelo dono, 2026-11-18; persistência entregue pelo CLI, runtime na etapa D pelo Desktop)
+**S2: revisão monotônica `abilities.rerollRev`** (escolhida em vez de um histórico de pedidos: um inteiro por jogador).
+- Dados:
+  - `rerollRev` é um inteiro ≥ 0; ausente = 0;
+  - leitura por `ProfileSchema.rerollRevision(section)`;
+  - na leitura do perfil, um valor ilegível é arredondado **para cima** ou, se não houver número, vira ausente; a revisão
+    nunca desce para um valor que um pedido antigo possa ter visto. Registrado em `repairs`;
+  - salva no perfil, ela vale depois de reconectar e de trocar de servidor;
+  - continua V3.
+- Toda mudança do estado de reroll sobe a revisão em 1, **na mesma gravação** da mudança:
+  - `Start` aceito (dentro da `transact`, com o débito e a pendência);
+  - `Accept` e `Decline`;
+  - `ClearPendingReroll`.
+- O servidor devolve `rev` em toda resposta do remote `Reroll` (`Get`, recusas, sucessos) e em `GetSkillDetails`.
+- `Start` exige `rev` (inteiro ≥ 0) igual à revisão atual:
+  - `rev` diferente → recusa `StaleRequest`, sem sorteio nem cobrança, devolvendo a revisão e a pendência visível atuais;
+  - `rev` ausente ou inválido → `InvalidRequest`;
+  - a comparação é refeita dentro do mutador da `transact`, junto com a checagem de pendência.
+- Efeito: um `Start` antigo (atrasado, repetido ou de antes de uma reconexão) carrega uma revisão já ultrapassada e
+  nunca cobra outra vez. Uma nova tentativa intencional usa a revisão recebida na última resposta e funciona
+  normalmente.
+- `Accept`/`Decline` continuam idempotentes pelo `txn`, sem `rev`.
+
+**C2: recusar uma pendência inutilizável**
+- Identidade recuperável = `ProfileSchema.pendingIdentity(raw)` devolve `abilityId` e `txn` válidos, mesmo que o candidato
+  seja inválido.
+- `Get` (e `GetSkillDetails`) passa a devolver, para ela, `pending = { abilityId, txn, unusable = true }`, sem `current` e
+  sem `candidate`.
+- `Decline(txn)` com `txn` igual à identidade da pendência visível inutilizável:
+  - remove a pendência e sobe `rerollRev`, numa `update` com save importante e `flush`;
+  - não devolve moedas nem cristal;
+  - não toca nas rolagens;
+  - log info `REROLL_DECLINED` com `unusable = true`.
+- `Accept` continua recusado (`PendingUnusable`).
+- Mesmas recusas de antes: `InCombat` (P2), `SystemOff`, `NotReady`, `TooFast`.
+- Isolamento:
+  - só a pendência **visível** pode ser recusada: a de teste só com DevMode;
+  - a de teste nunca é tocada por um pedido sobre a oficial, e vice-versa.
+- **Sem identidade recuperável:**
+  - continua `PendingUnusable` e só o painel recupera (`ClearPendingReroll`, destrutiva, com confirmação);
+  - antes de remover, o painel registra em log warn `REROLL_PENDING_RECOVERED` o campo e o conteúdo bruto truncado (até
+    500 caracteres de `JSONEncode`, ou o tipo quando não for serializável);
+  - a remoção sobe `rerollRev`;
+  - nada é removido sem esse registro, e nada é descartado sozinho.
+
+## 10. Etapa D: interface provisória de skills, substats e reroll (aprovada pelo dono em 2026-11-18, com C2 e S2 da seção 9.8)
 Base: seções 8 e 9, `GAME_DESIGN_V2.md` §4–§6 e §21. Etapa do Desktop. Interface **provisória e clara**, sem redesign
 definitivo da HUD, sem arte nova, sem asset id inventado. Nenhum número de balanceamento no cliente.
 
@@ -431,7 +477,8 @@ os substats por skill não chegam. A etapa D acrescenta uma leitura no servidor,
     - custo por raridade (`Config/Substats.Reroll`);
     - cristais do jogador;
     - `saved` (= `isPersistent`; sem ele o reroll é recusado);
-    - a pendência visível no formato de `RerollService.get`.
+    - a pendência visível no formato de `RerollService.get` (com `unusable = true` no caso C2);
+    - `rev` (S2), que o cliente envia no próximo `Start`.
 - Nunca dados de outro jogador. O cliente nunca envia valor, parcela, custo nem rolagem. Formatação (% e casas decimais)
   no cliente; números, só os do servidor.
 - O remote é declarado em `default.project.json`, ligado só em `Main.server` e classificado em `Remotes.spec`. O `rojo
@@ -457,7 +504,11 @@ os substats por skill não chegam. A etapa D acrescenta uma leitura no servidor,
   - `NotConfirmed` em `Start`: "Pago; candidato salvo, confirmação do salvamento pendente", mostrando a comparação (não é
     falha sem custo);
   - `confirmed = false` em `Accept`/`Decline`: aplicado, salvamento a confirmar;
-  - mensagens curtas para `Pending` (abre a comparação), `PendingUnusable` (contatar o suporte; ver C2), `InCombat`,
+  - pendência inutilizável (C2): mostrar "Esta escolha não pode ser aplicada" e só o botão "Descartar (sem devolução)", que
+    envia `Decline(txn)`;
+  - `StaleRequest` (S2): atualizar a janela com a revisão nova, sem repetir o `Start` sozinho; o jogador confirma de novo
+    se quiser outra tentativa;
+  - mensagens curtas para `Pending` (abre a comparação), `PendingUnusable` sem identidade (contatar o suporte), `InCombat`,
     `InsufficientCoins`, `InsufficientResource`, `NotEligible`, `NotOwned`, `NotPersistent`, `SystemOff`, `NoPending`
     (atualiza a janela) e `TooFast` (uma nova tentativa automática após o intervalo, só para leitura).
 - **Correção de layout:** a lista de skills (`ScrollingFrame`) termina por cima dos botões de slot. Visto no MCP: último
@@ -468,8 +519,10 @@ os substats por skill não chegam. A etapa D acrescenta uma leitura no servidor,
 | Arquivo | Dono |
 |---|---|
 | `client/Ui/SkillsWindow`, `client/Interface.client`, outros `client/Ui/*` necessários | Desktop |
+| `server/RerollService`, `Admin/SkillActions` (C2 e S2, seção 9.8), `Reroll.spec` | Desktop |
+| `ProfileSchema` (`rerollRevision`, `pendingIdentity`: **entregue**), `PlayerData.spec` | CLI |
 | `SkillService` / `ProgressionService` (leitura `describe`), `GameConfig` (rate limit), `default.project.json`, `Main.server`, `Remotes.spec`, spec novo da leitura | Desktop |
-| `tools/sim/*`, `Simulation.spec`, `ProfileSchema`, `PlayerData.spec` | CLI (sem mudança prevista) |
+| `tools/sim/*`, `Simulation.spec` | CLI (sem mudança prevista) |
 
 ### 10.4 Testes exigidos da D
 - Harness:
@@ -477,6 +530,18 @@ os substats por skill não chegam. A etapa D acrescenta uma leitura no servidor,
     `PlayerStatsService` aplica (soma conferida);
   - os marcos batem com `SubstatMath`;
   - a pendência é a de `RerollService.get`;
+  - S2:
+    - `Start` com revisão antiga → `StaleRequest`, sem cobrança, inclusive depois de reconectar e depois de aceitar ou
+      recusar;
+    - `Start` com a revisão atual funciona;
+    - a revisão sobe em `Start`, `Accept`, `Decline` e `ClearPendingReroll`, e é salva junto da mudança;
+    - dois `Start` simultâneos com a mesma revisão cobram uma vez;
+  - C2:
+    - recusar uma pendência inutilizável com identidade: nada devolvido, rolagens intactas;
+    - recusado em combate;
+    - a pendência de teste fica invisível e intocada com DevMode desligado;
+    - `Accept` dela recusado;
+    - sem identidade: só o painel, com o log `REROLL_PENDING_RECOVERED`;
   - não vaza a pendência de teste com DevMode desligado;
   - remote hostil e rate limit.
 - TESTE MANUAL (MCP, universo de teste, sem salvar o place):

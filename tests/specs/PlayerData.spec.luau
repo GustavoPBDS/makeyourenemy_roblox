@@ -957,6 +957,43 @@ return function(T)
 		T.ok(reported["abilities.pendingReroll unusable (kept as saved)"] and reported["abilities.testPendingReroll unusable (kept as saved)"], "both reported")
 	end)
 
+	T.test("reroll revision and pending identity (S2, C2): read safely, kept across saves, never lowered", function()
+		local Schema = T.env().server("Data.ProfileSchema")
+		-- identity readable even when the candidate is not (C2: the player may decline it)
+		local unusable = { abilityId = "A", txn = "t-1", v = 1, at = 1, stats = { { stat = "Nope", q = 1 } } }
+		T.eq({ Schema.validatePending(unusable) }, { nil, "Stats" })
+		T.eq({ Schema.pendingIdentity(unusable) }, { "A", "t-1" })
+		for index, bad in { "x", {}, { abilityId = "A" }, { txn = "t" }, { abilityId = "", txn = "t" }, { abilityId = "A", txn = string.rep("x", 101) } } do
+			T.eq({ Schema.pendingIdentity(bad) }, { nil, nil }, `no identity {index}: only the panel recovers it`)
+		end
+		-- revision: absent = 0; whole numbers kept; an unreadable one is never lowered
+		T.eq({ Schema.rerollRevision({}), Schema.rerollRevision({ rerollRev = 7 }), Schema.rerollRevision(nil) }, { 0, 7, 0 })
+		local cases = { { 7, 7 }, { 0, 0 }, { 7.2, 8 }, { -3, nil }, { 0 / 0, nil }, { math.huge, nil }, { "9", nil } }
+		for index, case in cases do
+			local document = Schema.read({ version = 3, currencies = { coins = 0 }, items = {}, abilities = { rerollRev = case[1] } }, 1)
+			T.eq(document.abilities.rerollRev, case[2], `case {index}`)
+		end
+		local _, _, info = Schema.read({ version = 3, currencies = { coins = 0 }, items = {}, abilities = { rerollRev = 7.2 } }, 1)
+		T.ok(#info.repairs >= 1, "a repaired revision is reported")
+
+		-- kept across another change of the section and a save; still V3
+		local s = setup(function(store)
+			local document = v2(10)
+			document.version = 3
+			document.resources = {}
+			document.abilities = { rerollRev = 41, testPendingReroll = table.clone(unusable) }
+			store.data[KEY] = document
+		end)
+		local player = s.env.addPlayer(1)
+		T.eq(Schema.rerollRevision(s.Data.getSection(player, "abilities")), 41)
+		s.Data.update(player, "abilities", function(section)
+			section.loadout = { s1 = "A" }
+		end)
+		s.env.removePlayer(player)
+		local saved = s.store.data[KEY]
+		T.eq({ saved.version, saved.abilities.rerollRev, saved.abilities.testPendingReroll }, { 3, 41, unusable })
+	end)
+
 	T.test("transact: coins, resources and a section change happen together or not at all", function()
 		local s = setup()
 		local player = s.env.addPlayer(1)
