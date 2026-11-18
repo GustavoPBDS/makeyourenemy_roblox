@@ -112,7 +112,7 @@ Pending = { abilityId = string, txn = string, test = boolean?, v = inteiro >= 1,
 - `start()` chamado por `Main.server`.
 
 ### 3.3 `Config/Resources` (A)
-- `ReforgeCrystal = { name = "Reforge Crystal", description = ... }` (D4).
+- `Definitions.ReforgeCrystal = { name = "Reforge Crystal", description = ... }` (D4).
 - `Sources = { "Admin", "Quest" }` (D10).
 - Sem raridade e sem preço.
 
@@ -167,3 +167,4 @@ TESTE MANUAL). MCP só no universo de teste 10776742534, depois da integração,
 | Data | Mudança | Acordo |
 |---|---|---|
 | 2026-11-18 | Versão inicial | dono (D1–D10) |
+| 2026-11-18 | A: definições em `Config/Resources.Definitions`; `Granted.resources` ausente quando a missão não dá recurso; A altera em `Admin.spec` só a lista de categorias do painel (acrescenta `Resources`) | A (sem efeito sobre B) |
