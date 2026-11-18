@@ -8,7 +8,7 @@ Para retomar o projeto: `PROJECT_HANDOFF.md` (estado e prioridades) e `docs/ARCH
 - Economia de tokens: ler só arquivos da tarefa; respostas curtas; sem subagentes/pesquisas sem necessidade. Para achar arquivos, usar `docs/ARCHITECTURE.md` e `tools/dev/scan map` em vez de reler `src/`.
 - Implementar somente o que foi pedido; não antecipar etapas futuras.
 - Não inventar Asset IDs nem elementos (Fire, Water, Wind, Earth, Light, Darkness).
-- Sem armaduras, armas, pets nem distribuição manual de pontos (direção de progressão em `docs/GAME_DESIGN.md`).
+- Sem armaduras, armas, pets nem distribuição manual de pontos (direção de progressão em `docs/GAME_DESIGN_V2.md`).
 - Controles: M1 ataque, Q Dash fixo, Z/X/C/V slots de skill, E só interação com o mundo (`GameConfig.Controls`). Nenhuma skill tem tecla própria nem usa E.
 - Não inventar skills oficiais: o catálogo (`Config/Abilities`) só recebe conteúdo definido pelo usuário. Skills do jogador e itens de boss são separados.
 - Depois de mexer em `src/` ou `default.project.json`: rodar `.tools\lune\lune.exe run tools/dev/check` e mostrar o resultado.
@@ -74,7 +74,9 @@ Detalhes, pastas e comandos em `docs/WORKFLOW.md`. Regras permanentes:
 - `docs/TOOLKIT.md` — ferramentas, testes, diagnóstico, formato de relatório.
 - `docs/ART_PIPELINE.md` — padrão de produção de skill: estrutura, animação, VFX, áudio, importação e publicação de assets, testes.
 - `docs/art-production/` — conhecimento por estilo visual (`knowledge/`), planos e registros por skill (`fireball/PLAN-V2.md`).
-- `docs/GAME_DESIGN.md` — decisões de gameplay e o que está planejado.
+- `docs/GAME_DESIGN_V2.md` — design normativo (REGRA / PROVISÓRIO / ABERTO); nada dele é implementado sem fase autorizada.
+- `docs/design-v2/PLAN.md` — divergências V2 × código, dependências, divisão Desktop × CLI, plano da Fase 1.
+- `docs/GAME_DESIGN.md` — o que o V1 implementa hoje, com as marcas do que o V2 substitui.
 - `docs/DEV_STATUS.md` — estado de cada parte.
 - `docs/audits/` — achados de auditoria e sua situação.
 - `docs/WORKFLOW.md` — Git, worktrees, integração, Studio com duas sessões.

@@ -172,7 +172,7 @@ Fila e reserva não fazem yield: cada checar-e-mudar é atômico. Os únicos yie
 | Efeito com duração num boss (dano ao longo do tempo) | campo `status` da definição + `StatusEffects.apply(boss, player, def.status, def)` no comportamento |
 | Aprimoramento por relíquia e despertar | modificadores sobre a definição (campos reservados `upgrades`, `awakening`) e fontes em `PlayerStatsService`; nunca uma segunda cópia da skill |
 | DPS das skills equipadas na escala do boss | `SkillService.getLoadout(player)` já entrega os ids; a fórmula entra em `EncounterScaling.getPlayerPower` quando houver skills e danos definidos |
-| Bônus permanente de uma habilidade | campo `bonuses` da definição em `Config/Abilities` (formato e regras em `Config/PlayerStats`) |
+| Bônus permanente de uma habilidade | V1: campo `bonuses` da definição em `Config/Abilities` (formato e regras em `Config/PlayerStats`). **V2 o substitui** por substats por jogador e marcos de coleção (`docs/design-v2/PLAN.md` seção 4; não implementado) |
 | Nova fonte de atributos (relíquia, maestria, despertar, buff, efeito negativo) | `PlayerStatsService.setSource(player, "NomeDaFonte", modificadores)` sempre que a fonte mudar; `clearSource` ao terminar. Não criar outro cálculo de atributos |
 | Conteúdo liberado por nível (30: relíquias, bosses Enhanced; 60: despertar, bosses Ascended) | `ProgressionService.meetsLevel` / `getStage` no servidor; `onLevelChanged` para reagir à subida |
 | XP diferente por tipo de boss | `category` e `xpMultiplier` na configuração do boss + `RewardConfig.Xp.CategoryMult` |

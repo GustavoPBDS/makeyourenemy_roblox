@@ -17,5 +17,6 @@ As 7 malhas da Terra (usadas também pela Lava) vivem só no place, em `Replicat
 | Branch | Tarefa | Arquivos / áreas principais | Depende de | Mudanças feitas no Studio |
 |---|---|---|---|---|
 | gameplay | Validação de gameplay pelo MCP (testar2) e correções: liberação de lock após 403, "Grant all" sem skill inicial | `server/PlayerDataService`, `server/Data/SessionStore`, `server/AdminService`, `server/Admin/SkillActions`, `tests/`, `docs/studio-validation/` | — | nenhuma (place não salvo) |
+| content | Game Design V2 na documentação e plano da Fase 1 (só docs; aguardando decisões D1–D10) | `docs/GAME_DESIGN_V2.md`, `docs/GAME_DESIGN.md`, `docs/design-v2/PLAN.md`, `CLAUDE.md`, `PROJECT_HANDOFF.md`, `docs/DEV_STATUS.md`, `docs/ARCHITECTURE.md` | — | nenhuma |
 | content | Validação MCP de missões e persistência solo (concluída, só registro) | `docs/studio-validation/2026-11-18-quests-persistence-mcp.md` | — | nenhuma (place não salvo) |
 | content | Central HUB Art Pass V1 (entregue, aguardando avaliação visual; nada aplicado ao mapa) | `assets/Hub/*`, `tools/InstallHubArt.lua` | — | nenhuma |

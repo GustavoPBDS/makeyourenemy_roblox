@@ -76,7 +76,7 @@ Não rodar nenhum deles sem pedido: o mapa atual está aprovado.
 ## Provisório / limitações conhecidas
 - A interface atual é provisória e será substituída. Ícones são emojis; "Voltar ao HUB" em português, resto em inglês.
 - Poder do jogador na escala do boss = dano esperado relativo ao jogador base. Como nenhuma habilidade real tem bônus ainda, todos valem 1 e o boss segue escalando só pela quantidade.
-- Uma skill oficial: Fireball (Fire, inicial; números provisórios). As outras cinco iniciais estão só planejadas (`docs/GAME_DESIGN.md`). Energy Blast segue como teste (`DevMode`). A concessão (`unlockAbility`) é testada com skills de teste, e nenhum sistema de obtenção a chama ainda.
+- Uma skill oficial: Fireball (Fire, inicial; números provisórios). As outras cinco iniciais estão só planejadas (`docs/GAME_DESIGN_V2.md` §16). Energy Blast segue como teste (`DevMode`). A concessão (`unlockAbility`) é testada com skills de teste, e nenhum sistema de obtenção a chama ainda.
 - ArtPipeline (2026-11-16): skill `/mye-art-production`, base de conhecimento dos nove estilos visuais (`docs/art-production/knowledge/`), biblioteca de 14 assets originais de demonstração (`assets/VfxLibrary/`) e proposta da Fireball V2 (`docs/art-production/fireball/PLAN-V2.md`). A biblioteca da geração 1 foi conferida só em render. A Fireball V2 (iteração C2) foi implementada, publicada e aprovada no Studio e é a versão ativa.
 - Fireball sem assets publicados: `Config/VfxAssets` está com todos os ids vazios (texturas, animação, sons). Até o dono importar e publicar, o jogo usa partículas padrão do Roblox, sem animação (fora do Studio) e sem som.
 - Cooldowns ficam na memória do servidor: sair e entrar zera o cooldown de uma skill.
@@ -95,7 +95,7 @@ Não rodar nenhum deles sem pedido: o mapa atual está aprovado.
 
 ## Pendente
 - 13 achados abertos em `docs/audits/2026-11-14-baseline.md` (1 médio: MYE-003; 12 baixos). Corrigidos: MYE-001, 002, 004, 005, 006, 017.
-- Sistemas de progressão (`docs/GAME_DESIGN.md`, "Planejado"): nada implementado. Em discussão (não definida, nada implementado): substats aleatórios, buffs equipados/desequipados e reroll.
+- Game Design V2 (`docs/GAME_DESIGN_V2.md`, 2026-11-18): **nada implementado**. Substats, reroll, recursos empilháveis, marcos de coleção, Mastery, relíquias, Awakening, diárias, contratos, bênção, Guardiões, Enhanced/Ascended, modificadores e mercador estão só especificados. Plano e decisões pendentes: `docs/design-v2/PLAN.md`. O bônus fixo por skill (`bonuses`) é o mecanismo V1 a ser substituído.
 - Validação 2026-11-18, ainda pendente: multiplayer; migração real de dados; session lock entre servidores diferentes; recuperação de dados corrompidos; mobile; aprimoramento visual da HUD; notificação de conclusão de missão.
 - Distância do Dash (~20,5 studs com `distance = 18`; até ~23,5 sob carga): decidir se é aceitável ou corrigir o embalo/`Debris` (registro `docs/studio-validation/2026-11-18-gameplay-mcp.md` seção 2). Não alterado.
 - Tutorial solo (não iniciado). Acessórios dos outros 5 itens; peças corporais.

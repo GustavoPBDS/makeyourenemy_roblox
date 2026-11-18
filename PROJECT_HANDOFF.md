@@ -160,7 +160,7 @@ Verificações pedidas pela auditoria (`docs/audits/2026-11-14-baseline.md`):
 
 ## 9. Futuro (nada implementado)
 
-Direção de progressão, conteúdo e o que está fora de escopo: `docs/GAME_DESIGN.md`, seção "Planejado".
+Direção de progressão, conteúdo e o que está fora de escopo: `docs/GAME_DESIGN_V2.md` (normativo desde 2026-11-18). O que o V1 já faz e o que o V2 substitui: `docs/GAME_DESIGN.md`. Fases, dependências e divisão Desktop × CLI: `docs/design-v2/PLAN.md`.
 Onde cada sistema se encaixa: `docs/ARCHITECTURE.md` seção 9.
 
 **Tutorial solo (não iniciado):** primeira entrada nasce na FrozenForest diante do portão; primeiro boss sozinho em arena isolada; vencer desbloqueia o respawn permanente no HUB. Já existe: cada encontro tem `id` e `kind` (hoje só `Public`) e os alvos do boss vêm de uma função por encontro. Falta: segundo tipo de encontro, arena própria, flag persistente, regra de respawn.
@@ -169,9 +169,14 @@ Servidores VIP usam o recurso nativo do Roblox (nenhuma lógica própria).
 
 ## 10. Próximas prioridades recomendadas
 
+**Desde 2026-11-18 (Game Design V2):** gameplay funcional primeiro; mapa, modelos, HUD, animações e arte ficam para depois.
+1. Fase 1 do V2 (substats, RNG, reroll, recursos empilháveis, marcos de coleção): decisões D1–D10 do dono e etapas A–F em `docs/design-v2/PLAN.md` seção 4. Nada iniciado.
+2. Continuam pendentes da validação de 2026-11-18: multiplayer, migração real, lock entre servidores, dados corrompidos, mobile (`docs/DEV_STATUS.md`).
+
+Lista anterior (histórico; os itens de arte e de skills seguem a ordem do V2 §18):
 1. Próxima etapa: Lightning na `gameplay` (Desktop) e Water na `content` (CLI), em paralelo pela `docs/WORKFLOW.md` seção 8. Water: estudo e demonstrador V1 entregues para avaliação do dono (`docs/art-production/water/STUDY_V1.md`, só render). Antes de código de skill, o dono define as skills (`Config/Abilities`). Integrado na `main` em 2026-11-16 (`7d2e100`): VFX Lab, versionamento, impostor e Fireball V2 ativa; push e publicação ainda não.
 1. (Concluído) Fireball V2: arte e validação técnica aprovadas (configuração padrão). V2 ativa na `integration` e aprovada no combate normal (Z1–Z9); falta só, com autorização, o merge (`docs/VFX_LAB_INTEGRATION.md` 11.10); depois, sincronizar `gameplay` e `content` para Lightning × Water (`docs/WORKFLOW.md` seção 8). Rodar no Studio os testes da Fireball (seção 8, F1 a F5); depois os do Owner Panel (A1 a A5), do Notification System V1 (N1 a N3), os que faltam do Quest System V1 (Q4, Q5), do Skill System V1 (S1 a S5) e da Progression V1 (P1 a P5). O painel ajuda nos demais: nível, moedas, missões e arena podem ser ajustados por ele.
 2. Validar a persistência nova com DataStore real e dois servidores (`docs/PERSISTENCE.md` seção 6) antes de construir a progressão sobre ela.
 3. Produzir as outras cinco skills iniciais no padrão da Fireball (`docs/ART_PIPELINE.md`; definições em `docs/GAME_DESIGN.md`) e as referências Frozen Tide e Abyssal Gaze. Definir o resto do conteúdo: o catálogo oficial de skills (elemento, raridade, dano, cooldown, bônus), as missões oficiais e os objetos do mapa que elas usam. Os sistemas (coleção, slots, loadout, missões, objetos interativos) estão prontos para recebê-lo; como cadastrar em `docs/ARCHITECTURE.md` seções 9 e 12.
 4. Demais achados abertos (MYE-003, MYE-006 e os baixos), conforme autorização.
-5. Tutorial solo. Interface definitiva.
+5. Tutorial solo. Interface definitiva (adiada pelo V2).
