@@ -8,6 +8,10 @@
 -- A picked skill also shows the quests that give it (views sent by the server,
 -- which leaves secret quests and hidden steps out), with their progress and
 -- the button to claim or start them. Progress is never sent from here.
+-- PROVISIONAL Passive Loadout control (not the final interface): a picked owned
+-- skill gets one button, "Set as passive" (first empty slot of the attribute
+-- Passives) or "Remove from passives", asked through the SetPassive remote. The
+-- server decides slots, eligibility and level; this only shows its answer.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
@@ -37,6 +41,8 @@ local REASONS = {
 	NotOwned = "You don't have this skill yet.",
 	UnknownSkill = "That skill isn't available.",
 	InvalidSlot = "That slot doesn't exist.",
+	NotEligible = "This skill can't be a passive.",
+	SystemOff = "Passive skills are off right now.",
 }
 
 local SkillsWindow = {}
@@ -81,6 +87,7 @@ end
 
 -- callbacks.onMessage(text): short feedback for the player (toast).
 -- callbacks.equip(slot, abilityId?) -> { ok, reason }: asks the server (yields).
+-- callbacks.setPassive(slot, abilityId?) -> { ok, reason }: asks the server (yields).
 -- callbacks.questAction(action, questId) -> { ok, reason, quest, granted }: "Claim"
 --   or "Activate", asked to the server (yields).
 -- callbacks.onQuestsChanged(views): the quest views this window knows changed
@@ -184,6 +191,37 @@ function SkillsWindow.new(gui: ScreenGui, player: Player, callbacks)
 
 	local refreshList -- defined below
 
+	-- Provisional: the passive slot holding this skill (attribute Passives,
+	-- written by the server), or the first empty one to try.
+	local passiveBusy = false
+	local function addPassiveButton(abilityId: string)
+		local passives = string.split(player:GetAttribute("Passives") or "", ";")
+		local holding = table.find(passives, abilityId)
+		local slot = holding or table.find(passives, "") or 1
+		detailsOrder += 1
+		local button = Instance.new("TextButton")
+		button.Size = UDim2.new(1, -8, 0, QUEST_BUTTON_HEIGHT)
+		button.LayoutOrder = detailsOrder
+		button.BackgroundColor3 = Theme.Panel
+		button.Font = Theme.Font
+		button.TextSize = DETAILS_TEXT_SIZE
+		button.TextColor3 = Theme.Text
+		button.Text = if holding then `Remove from passives (slot {holding})` else "Set as passive"
+		button.Parent = details
+		Theme.corner(button, 6)
+		button.Activated:Connect(function()
+			if passiveBusy then
+				return
+			end
+			passiveBusy = true
+			local result = callbacks.setPassive(slot, if holding then nil else abilityId)
+			passiveBusy = false
+			if type(result) ~= "table" or not result.ok then
+				callbacks.onMessage(REASONS[type(result) == "table" and result.reason] or "Couldn't change the passives.")
+			end
+		end)
+	end
+
 	local function addQuestButton(text: string, action: string, questId: string)
 		detailsOrder += 1
 		local button = Instance.new("TextButton")
@@ -272,6 +310,9 @@ function SkillsWindow.new(gui: ScreenGui, player: Player, callbacks)
 			addText("No skills exist yet.", Theme.Muted)
 		elseif selected then
 			addText(describe(selected, owned[selected] == true), (Abilities[selected].element and Elements[Abilities[selected].element]) or Theme.Muted)
+			if owned[selected] and Abilities[selected].rarity then
+				addPassiveButton(selected)
+			end
 			for _, view in questsFor(selected) do
 				addText(QuestText.describe(view), Theme.Text)
 				if view.canClaim then
@@ -371,6 +412,7 @@ function SkillsWindow.new(gui: ScreenGui, player: Player, callbacks)
 	end
 
 	player:GetAttributeChangedSignal("Skills"):Connect(refreshList)
+	player:GetAttributeChangedSignal("Passives"):Connect(refreshList)
 	player:GetAttributeChangedSignal("Loadout"):Connect(refreshSlots)
 	player:GetAttributeChangedSignal("Level"):Connect(refreshSlots)
 	refreshList()

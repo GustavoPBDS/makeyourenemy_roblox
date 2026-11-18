@@ -69,6 +69,12 @@ local skillsWindow = SkillsWindow.new(gui, Players.LocalPlayer, {
 		end)
 		return if ok then result else nil
 	end,
+	setPassive = function(slot: number, abilityId: string?)
+		local ok, result = pcall(function()
+			return Remotes.SetPassive:InvokeServer(slot, abilityId)
+		end)
+		return if ok then result else nil
+	end,
 	-- Quest rewards waiting to be claimed light the Skills button. Recomputed
 	-- from the views every time they change: on load, completion and claim.
 	onQuestsChanged = function(views)
