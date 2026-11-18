@@ -162,6 +162,11 @@ local function describePlayer(player: Player)
 	info.stats = table.clone(PlayerStatsService.get(player))
 	info.skills = ProgressionService.getUnlockedAbilities(player)
 	info.loadout = slots
+	local passives, passiveSlots = SkillService.getPassives(player), {} -- dense list: sparse tables do not cross remotes intact
+	for slot = 1, SkillService.PASSIVE_SLOT_COUNT do
+		passiveSlots[slot] = passives[slot] or ""
+	end
+	info.passives = passiveSlots
 	info.coins = PlayerDataService.getCoins(player) or 0
 	info.items = InventoryService.getItemIds(player)
 	info.resources = PlayerDataService.getResources(player)

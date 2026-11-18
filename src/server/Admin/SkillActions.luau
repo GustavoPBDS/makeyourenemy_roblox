@@ -2,7 +2,8 @@
 -- administrative entry of ProgressionService (same guarantees as a normal
 -- unlock, without source and requirements, and the same single substat roll);
 -- removing through removeAbility, which also drops the bonuses and empties the
--- slot (the roll stays saved). Quests are never touched here.
+-- slot (the roll stays saved). Clearing the Passive Loadout goes through
+-- SkillService. Quests are never touched here.
 -- In DevMode only, one more action gives the test skills of the six rarities
 -- (Game Design V2 §20 D5); it does not exist in a public build.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,9 +11,18 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Abilities = require(ReplicatedStorage.Shared.Config.Abilities)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local ProgressionService = require(script.Parent.Parent.ProgressionService)
+local SkillService = require(script.Parent.Parent.SkillService)
 
 local function count(player: Player): string
 	return `{#ProgressionService.getUnlockedAbilities(player)} skills`
+end
+
+local function passiveCount(player: Player): string
+	local total = 0
+	for _ in SkillService.getPassives(player) do
+		total += 1
+	end
+	return `{total} passive skills`
 end
 
 local group = {
@@ -41,6 +51,19 @@ local group = {
 				local before = count(context.target)
 				local ok, reason = ProgressionService.removeAbility(context.target, context.value)
 				return ok, reason, before, count(context.target)
+			end,
+		},
+		{
+			-- Empties the Passive Loadout; every skill stays owned.
+			name = "ClearPassives",
+			label = "Clear passive skills",
+			destructive = true,
+			blockedInCombat = true,
+			persistent = true,
+			run = function(context)
+				local before = passiveCount(context.target)
+				local ok = SkillService.clearPassivesAsAdmin(context.target)
+				return ok, if ok then nil else "NotReady", before, passiveCount(context.target)
 			end,
 		},
 		{

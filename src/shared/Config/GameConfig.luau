@@ -45,7 +45,15 @@ return {
 	-- Skill collection and loadout (catalog in Config/Abilities).
 	Skills = {
 		SlotLevels = { 1, 1, 30, 60 }, -- level that opens each slot: Z, X from the start; C in Mid Game; V in Endgame
-		EquipCooldown = 0.25, -- seconds between loadout changes per player
+		-- Passive Loadout (Game Design V2 §21, PROVISIONAL): level that opens each of the 20
+		-- passive slots. As many entries as ProfileSchema.PASSIVE_SLOTS_MAX.
+		PassiveSlotLevels = {
+			1, 1, 1, 1, 1,
+			10, 10, 10, 10, 10,
+			30, 30, 30, 30, 30,
+			60, 60, 60, 60, 60,
+		},
+		EquipCooldown = 0.25, -- seconds between loadout changes per player (active and passive share it)
 		-- The six official ways of obtaining a skill (id -> name shown to the player).
 		-- Every one of them must go through ProgressionService.unlockAbility.
 		Sources = {

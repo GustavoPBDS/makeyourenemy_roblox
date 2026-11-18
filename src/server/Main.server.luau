@@ -70,6 +70,13 @@ Remotes.EquipSkill.OnServerInvoke = function(player: Player, slot: any, abilityI
 	return { ok = ok, reason = reason }
 end
 
+-- Passive Loadout: slot number and a skill id (nil empties the slot). Validated in
+-- SkillService.requestPassive (rate limit shared with EquipSkill). Never returns data.
+Remotes.SetPassive.OnServerInvoke = function(player: Player, slot: any, abilityId: any)
+	local ok, reason = SkillService.requestPassive(player, slot, abilityId)
+	return { ok = ok, reason = reason }
+end
+
 -- Quests the player may see (secret ones are left out by the server).
 Remotes.GetQuests.OnServerInvoke = function(player: Player)
 	PlayerDataService.waitUntilReady(player) -- yields until data is loaded
