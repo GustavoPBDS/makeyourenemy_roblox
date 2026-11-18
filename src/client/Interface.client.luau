@@ -75,6 +75,27 @@ local skillsWindow = SkillsWindow.new(gui, Players.LocalPlayer, {
 		end)
 		return if ok then result else nil
 	end,
+	getDetails = function()
+		local ok, result = pcall(function()
+			return Remotes.GetSkillDetails:InvokeServer()
+		end)
+		return if ok then result else nil
+	end,
+	reroll = function(action: string, arg: string?, rev: number?)
+		local ok, result = pcall(function()
+			return Remotes.Reroll:InvokeServer(action, arg, rev)
+		end)
+		return if ok then result else nil
+	end,
+	-- Coins shown by the HUD and the indicator of a reroll waiting for a choice.
+	onDetails = function(details)
+		if type(details.reroll) == "table" then
+			if type(details.reroll.coins) == "number" then
+				hud.setCoins(details.reroll.coins)
+			end
+			notifications.set(Notifications.Channels.Skills, "Reroll", if details.reroll.pending or details.reroll.unusable then 1 else 0)
+		end
+	end,
 	-- Quest rewards waiting to be claimed light the Skills button. Recomputed
 	-- from the views every time they change: on load, completion and claim.
 	onQuestsChanged = function(views)
@@ -245,14 +266,18 @@ else
 	hud.showToast("Couldn't load your items.")
 end
 
--- PROVISIONAL (stage D owns the reroll interface): a reroll paid before a
--- disconnect is still waiting for the player's choice; only say so.
+-- A reroll paid before a disconnect is still waiting for the player's choice:
+-- the Skills button lights up and the window opens on that skill's comparison.
 task.spawn(function()
-	local ok, result = pcall(function()
-		return Remotes.Reroll:InvokeServer("Get")
+	local ok, details = pcall(function()
+		return Remotes.GetSkillDetails:InvokeServer()
 	end)
-	if ok and type(result) == "table" and type(result.pending) == "table" then
-		hud.showToast("A substat reroll is waiting for your choice.")
+	if ok and type(details) == "table" and details.ok then
+		skillsWindow.setDetails(details)
+		notifications.set(Notifications.Channels.Skills, "Reroll", if details.reroll.pending or details.reroll.unusable then 1 else 0)
+		if details.reroll.pending then
+			hud.showToast("A substat reroll is waiting for your choice in Skills.")
+		end
 	end
 end)
 

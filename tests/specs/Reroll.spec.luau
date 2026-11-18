@@ -649,6 +649,18 @@ return function(T)
 		local result = start(g, player, "SynRare", 0)
 		local after = Details.describe(player)
 		T.eq({ after.reroll.pending, after.reroll.rev, after.reroll.crystals }, { result.pending, 1, 2 }, "the pending of RerollService.get")
+		local compare = after.reroll.compare
+		T.eq({ compare.abilityId, compare.role, compare.share }, { "SynRare", "active", 1 })
+		local currentById = {}
+		for _, skill in after.skills do
+			currentById[skill.id] = skill
+		end
+		T.eq(compare.current, currentById.SynRare.stats, "current = the values applied now")
+		local expected = g.SubstatMath.rollModifiers({ stats = result.pending.candidate }, "Rare", 1, g.config)
+		for index, entry in compare.candidate do
+			T.near(entry.applied, expected[index].value, EPSILON, "candidate values computed on the server")
+			T.eq(entry.q, result.pending.candidate[index].q)
+		end
 
 		g.env.advance(g.env.GameConfig.Skills.DetailsCooldown + 0.01)
 		local viaRemote = g.env.invoke("GetSkillDetails", player, "ignored", {})

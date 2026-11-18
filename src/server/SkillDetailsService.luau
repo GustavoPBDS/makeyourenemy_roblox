@@ -9,7 +9,8 @@
 --                share, stats = { { stat, kind, q, full, applied } } } },   sorted by id
 --   milestones = { { rarity, owned, reached, step, next, modifiers = { { stat, kind, value } } } },
 --   slots = { level, activeOpen, activeLevels, passiveOpen, passiveLevels },
---   reroll = { costs, resource, crystalCost, crystals, coins, saved, pending?, unusable?, rev },
+--   reroll = { costs, resource, crystalCost, crystals, coins, saved, pending?, unusable?, rev,
+--              compare? = { abilityId, role, share, current = stats, candidate = stats } },
 --   systemOn,
 -- }
 local Players = game:GetService("Players")
@@ -127,6 +128,29 @@ function SkillDetailsService.describe(player: Player): any
 	end
 
 	local rerollView = RerollService.get(player)
+	-- Current x candidate with the values of the skill's role now (both at the same share).
+	local compare = nil
+	local pending = rerollView.pending
+	if pending and not pending.unusable then
+		local definition = Abilities[pending.abilityId]
+		local rarity = definition and definition.rarity
+		if rarity and Substats.Rarities[rarity] then
+			local current = nil
+			for _, skill in skills do
+				if skill.id == pending.abilityId then
+					current = skill
+				end
+			end
+			local share = if current then current.share else 0
+			compare = {
+				abilityId = pending.abilityId,
+				role = if current then current.role else "none",
+				share = share,
+				current = describeStats({ stats = pending.current }, rarity, share),
+				candidate = describeStats({ stats = pending.candidate }, rarity, share),
+			}
+		end
+	end
 	local reroll = {
 		costs = table.clone(Substats.Reroll.Coins),
 		resource = Substats.Reroll.Resource,
@@ -135,6 +159,7 @@ function SkillDetailsService.describe(player: Player): any
 		coins = PlayerDataService.getCoins(player) or 0,
 		saved = PlayerDataService.isPersistent(player),
 		pending = rerollView.pending,
+		compare = compare,
 		unusable = rerollView.reason == "PendingUnusable" or nil,
 		rev = rerollView.rev or 0,
 	}
