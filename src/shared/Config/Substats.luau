@@ -4,9 +4,13 @@
 -- because a saved roll keeps only the stat and its quality, never the value.
 --
 --   value of one substat = Base[stat].value * Rarities[r].multiplier
---                          * quality / Quality.One * (1 equipped | UnequippedShare)
---   milestone weight     = sum over rarities of floor(owned[r] / MilestoneStep) * multiplier[r]
+--                          * quality / Quality.One * (1 active | PassiveShare passive | 0 otherwise)
+--   milestones of r      = floor(owned[r] / MilestoneStep)
+--   milestone weight     = sum over rarities of (sum of the MilestoneReturns factors of
+--                          milestones 1..n) * multiplier[r]
 --   milestone bonus      = Base[stat].value * weight, for each of the seven stats
+-- Active = in a usable Z/X/C/V slot; passive = in an open Passive Loadout slot
+-- (Game Design V2 §21; slots by level in GameConfig.Skills.PassiveSlotLevels).
 --
 -- Rules (who rolls, when, what counts) live in server/ProgressionService and
 -- server/Progression/SubstatRoller; formulas in server/Progression/SubstatMath.
@@ -42,6 +46,10 @@ return {
 	-- 10000 = 100% of the raw value. Same range as the saved profile accepts.
 	Quality = { Min = 9500, Max = 10500, One = 10000 },
 
-	UnequippedShare = 0.2, -- an owned skill outside the loadout gives 20% of its substats
+	PassiveShare = 0.2, -- a skill in an open passive slot gives 20% of its substats; any other owned skill, 0
 	MilestoneStep = 10, -- a milestone every 10 owned skills of the same rarity
+	-- Diminishing returns per rarity (§21 P3): the factor of each milestone by its number.
+	-- Milestones 1-5 count fully, 6-10 half, from the 11th a quarter. No cap; a new
+	-- milestone never lowers the earlier ones. The last band has no `upTo`.
+	MilestoneReturns = { { upTo = 5, factor = 1 }, { upTo = 10, factor = 0.5 }, { factor = 0.25 } },
 }

@@ -83,15 +83,17 @@ return function(T)
 		table.sort(sources)
 		T.eq(sources, { "BossDrop", "DailyReward", "Event", "GuardianDrop", "SkillQuest", "WeeklyContract" })
 
-		local unequipped = 100 * (1 + 0.05 * 0.95 * 0.2) -- env.random.force = 0: MaxHealth at 95%, 20% while unequipped
+		local passive = 100 * (1 + 0.05 * 0.95 * 0.2) -- env.random.force = 0: MaxHealth at 95%, 20% as a passive
 		g.env.random.force = 0
 		T.eq({ g.Progression.unlockAbility(player, "TestGuard", "BossDrop") }, { true })
 		g.env.random.force = nil
-		T.near(g.Stats.get(player).MaxHealth, unequipped, 1e-9, "substats applied")
+		T.eq(g.Stats.get(player), g.Stats.get(nil), "owned without a role: nothing")
+		T.eq({ g.Skills.setPassive(player, 1, "TestGuard") }, { true })
+		T.near(g.Stats.get(player).MaxHealth, passive, 1e-9, "substats applied")
 		for _, sourceId in sources do -- whoever grants it again changes nothing
 			T.eq({ g.Progression.unlockAbility(player, "TestGuard", sourceId) }, { false, "AlreadyUnlocked" })
 		end
-		T.near(g.Stats.get(player).MaxHealth, unequipped, 1e-9, "no second roll")
+		T.near(g.Stats.get(player).MaxHealth, passive, 1e-9, "no second roll")
 		g.env.advance(g.env.GameConfig.Data.PrioritySaveDelay + 2)
 		T.eq(store.data.u_1.abilities.unlocked, { TestGuard = true }, "saved with priority")
 		T.eq(store.data.u_1.abilities.rolls, { TestGuard = { v = 1, stats = { { stat = "MaxHealth", q = 9500 } } } }, "with its roll")
