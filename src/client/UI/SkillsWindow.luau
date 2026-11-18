@@ -575,6 +575,7 @@ function SkillsWindow.new(gui: ScreenGui, player: Player, callbacks)
 
 	local function makeRow(key: string, order: number): TextButton
 		local row = Instance.new("TextButton")
+		row.Name = if key == MILESTONES then "Milestones" else key
 		row.Size = UDim2.new(1, -4, 0, ROW_HEIGHT)
 		row.LayoutOrder = order
 		row.Font = Theme.Font
@@ -634,7 +635,10 @@ function SkillsWindow.new(gui: ScreenGui, player: Player, callbacks)
 			local rarity = def.rarity and Rarities[def.rarity]
 			local isOwned = owned[abilityId] or skillInfo(abilityId) ~= nil
 			row.Text = `{if isOwned then "" else Theme.LockIcon .. " "}{roleTag(skillInfo(abilityId))}{Theme.ElementIcons[def.element] or ""} {def.name}`
-			row.TextColor3 = if not isOwned then Theme.Disabled elseif rarity then rarity.color else Theme.Text
+			row.TextColor3 = if abilityId == selected then Theme.Text -- readable on the highlight
+				elseif not isOwned then Theme.Disabled
+				elseif rarity then rarity.color
+				else Theme.Text
 			row.BackgroundColor3 = if abilityId == selected then Theme.Accent else Theme.Card
 		end
 	end
