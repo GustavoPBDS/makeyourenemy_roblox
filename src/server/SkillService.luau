@@ -219,6 +219,12 @@ local function refresh(player: Player)
 	refreshSubstats(player, roles)
 end
 
+-- The role of every skill that has one now: { [id] = "active" | "passive" }
+-- (the same rule the Substats source uses; read by SkillDetailsService).
+function SkillService.getRoles(player: Player): { [string]: string }
+	return getRoles(player)
+end
+
 -- Rebuilds everything above right away (RerollService, after a roll changed).
 function SkillService.refresh(player: Player)
 	refresh(player)
