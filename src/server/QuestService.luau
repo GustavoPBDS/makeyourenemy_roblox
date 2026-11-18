@@ -177,7 +177,7 @@ local function buildView(player: Player, quest: any, state: QuestLogic.State, fu
 		status = status,
 		requirements = requirements,
 		steps = steps,
-		rewards = { abilities = table.clone(rewards.abilities or {}), coins = rewards.coins, xp = rewards.xp },
+		rewards = { abilities = table.clone(rewards.abilities or {}), coins = rewards.coins, xp = rewards.xp, resources = table.clone(rewards.resources or {}) },
 		canClaim = state.completed and not state.claimed,
 		rewardTaken = state.claimed, -- the reward was already given (it is never given twice)
 		canActivate = status == "Inactive" and quest.activationObject == nil,
@@ -279,7 +279,7 @@ function QuestService.claim(player: Player, questId: any): (boolean, string?, Qu
 		return false, "NotReady", nil
 	end
 	local granted = QuestRewards.grant(player, quest)
-	Log.info("QUEST_CLAIMED", MODULE, { userId = player.UserId, quest = quest.id, abilities = table.concat(granted.abilities, ","), coins = granted.coins, xp = granted.xp })
+	Log.info("QUEST_CLAIMED", MODULE, { userId = player.UserId, quest = quest.id, abilities = table.concat(granted.abilities, ","), coins = granted.coins, xp = granted.xp, resources = QuestRewards.describeResources(granted.resources) })
 	return true, nil, granted
 end
 

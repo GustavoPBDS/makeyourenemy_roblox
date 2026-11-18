@@ -1,6 +1,6 @@
 -- Grants what a quest gives. It only calls the entry points every other reward
--- already uses (ProgressionService.unlockAbility, grantXp and
--- PlayerDataService.addCoins): no reward rule lives here.
+-- already uses (ProgressionService.unlockAbility, grantXp,
+-- PlayerDataService.addCoins and ResourceService.grant): no reward rule lives here.
 -- Nothing in this module yields, so a claim is atomic with the "claimed" mark
 -- QuestService writes just before calling grant.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,8 +8,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local PlayerDataService = require(script.Parent.Parent.PlayerDataService)
 local ProgressionService = require(script.Parent.Parent.ProgressionService)
+local ResourceService = require(script.Parent.Parent.ResourceService)
 
-export type Granted = { abilities: { string }, coins: number, totalCoins: number?, xp: number, level: number?, levelsGained: number }
+export type Granted = { abilities: { string }, coins: number, totalCoins: number?, xp: number, level: number?, levelsGained: number, resources: { [string]: number }? }
 
 local QuestRewards = {}
 
@@ -35,10 +36,20 @@ function QuestRewards.check(player: Player, quest: any): (boolean, string?)
 	return true, nil
 end
 
+-- "ReforgeCrystal:2,..." for logs (sorted, stable).
+function QuestRewards.describeResources(resources: { [string]: number }?): string
+	local parts = {}
+	for resourceId, amount in resources or {} do
+		table.insert(parts, `{resourceId}:{amount}`)
+	end
+	table.sort(parts)
+	return table.concat(parts, ",")
+end
+
 -- Grants the rewards and tells what was actually given.
 function QuestRewards.grant(player: Player, quest: any): Granted
 	local rewards = quest.rewards or {}
-	local granted: Granted = { abilities = {}, coins = 0, totalCoins = nil, xp = 0, level = nil, levelsGained = 0 }
+	local granted: Granted = { abilities = {}, coins = 0, totalCoins = nil, xp = 0, level = nil, levelsGained = 0, resources = nil }
 	for _, abilityId in rewards.abilities or {} do
 		if ProgressionService.unlockAbility(player, abilityId, sourceOf(quest)) then
 			table.insert(granted.abilities, abilityId)
@@ -48,6 +59,12 @@ function QuestRewards.grant(player: Player, quest: any): Granted
 		local total = PlayerDataService.addCoins(player, rewards.coins)
 		if total then
 			granted.coins, granted.totalCoins = rewards.coins, total
+		end
+	end
+	for resourceId, amount in rewards.resources or {} do
+		if ResourceService.grant(player, resourceId, amount, "Quest") then
+			granted.resources = granted.resources or {} -- absent when the quest gives no resource
+			granted.resources[resourceId] = amount
 		end
 	end
 	if rewards.xp then

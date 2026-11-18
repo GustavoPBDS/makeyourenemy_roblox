@@ -42,7 +42,7 @@ local QuestCatalog = require(script.Parent.Quests.QuestCatalog)
 local SkillService = require(script.Parent.SkillService)
 
 local MODULE = "AdminService"
-local ACTION_MODULES = { "ProgressionActions", "SkillActions", "InventoryActions", "QuestActions", "PlayerActions", "ArenaActions" }
+local ACTION_MODULES = { "ProgressionActions", "SkillActions", "InventoryActions", "ResourceActions", "QuestActions", "PlayerActions", "ArenaActions" }
 local REFRESH = "Refresh" -- built in: only returns the current picture
 local MAX_ID_LENGTH = 100
 
@@ -164,6 +164,7 @@ local function describePlayer(player: Player)
 	info.loadout = slots
 	info.coins = PlayerDataService.getCoins(player) or 0
 	info.items = InventoryService.getItemIds(player)
+	info.resources = PlayerDataService.getResources(player)
 	info.quests = quests
 	return info
 end
