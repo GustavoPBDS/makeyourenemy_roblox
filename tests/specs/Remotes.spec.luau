@@ -7,7 +7,7 @@ return function(T)
 
 	local CLIENT_TO_SERVER_EVENTS = { "BasicAttack", "UseAbility", "ArenaAction" }
 	local SERVER_TO_CLIENT_EVENTS = { "CombatFx", "Reward", "ArenaEvent", "QuestUpdate" }
-	local CLIENT_TO_SERVER_FUNCTIONS = { "GetInventory", "CreateBoss", "EquipSkill", "SetPassive", "GetQuests", "QuestAction", "AdminRequest" }
+	local CLIENT_TO_SERVER_FUNCTIONS = { "GetInventory", "CreateBoss", "EquipSkill", "SetPassive", "Reroll", "GetQuests", "QuestAction", "AdminRequest" }
 
 	local LEGAL_TRANSITIONS = {
 		["IDLE>RESERVED"] = true,

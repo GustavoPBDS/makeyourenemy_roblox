@@ -11,6 +11,7 @@ local PlayerStatsService = require(script.Parent.PlayerStatsService)
 local ProgressionService = require(script.Parent.ProgressionService)
 local QuestService = require(script.Parent.QuestService)
 local ResourceService = require(script.Parent.ResourceService)
+local RerollService = require(script.Parent.RerollService)
 local SkillService = require(script.Parent.SkillService)
 local WorldInteractionService = require(script.Parent.WorldInteractionService)
 
@@ -27,6 +28,7 @@ ArenaService.start()
 QuestService.start()
 WorldInteractionService.start()
 ResourceService.start()
+RerollService.init()
 
 Remotes.GetInventory.OnServerInvoke = function(player: Player)
 	local ready = PlayerDataService.waitUntilReady(player) -- yields until data is loaded
@@ -75,6 +77,13 @@ end
 Remotes.SetPassive.OnServerInvoke = function(player: Player, slot: any, abilityId: any)
 	local ok, reason = SkillService.requestPassive(player, slot, abilityId)
 	return { ok = ok, reason = reason }
+end
+
+-- Substat reroll (action "Get" | "Start" abilityId | "Accept" txn | "Decline" txn).
+-- RerollService.request validates everything and holds its own rate limit.
+-- Returns { ok, reason?, pending?, confirmed? }; the client never sends a cost or a roll.
+Remotes.Reroll.OnServerInvoke = function(player: Player, action: any, arg: any)
+	return RerollService.request(player, action, arg)
 end
 
 -- Quests the player may see (secret ones are left out by the server).
