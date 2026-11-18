@@ -77,6 +77,13 @@ return function(T)
 		end
 		env.equip(player, 1, "SynMythic1")
 		env.equip(player, 2, "SynCommon3")
+		-- Passive Loadout (contract section 8): once the runtime has it, the model
+		-- must follow it (active 100%, passive PassiveShare, others 0).
+		local passiveSystem = rt.Config.PassiveShare ~= nil
+		if passiveSystem then
+			T.eq({ Skills.setPassive(player, 1, "SynRare1") }, { true })
+			T.eq({ Skills.setPassive(player, 2, "SynCommon5") }, { true })
+		end
 
 		local starters = {}
 		for _, def in catalog do
@@ -87,15 +94,22 @@ return function(T)
 
 		local function check(label: string)
 			local skills, assignment = {}, {}
-			local loadout = {}
+			local role = {}
+			if passiveSystem then
+				for _, id in Skills.getPassives(player) do
+					role[id] = "passive"
+				end
+			end
 			for _, id in Skills.getLoadout(player) do
-				loadout[id] = true
+				role[id] = "active"
 			end
 			for index, skill in Progression.getRolledSkills(player) do
 				skills[index] = { rarity = skill.rarity, roll = skill.roll }
-				assignment[index] = if loadout[skill.id] then "active" else nil
+				assignment[index] = role[skill.id]
 			end
-			local opts = { system = "current", share = rt.Config.UnequippedShare, starters = starters }
+			local opts = if passiveSystem
+				then { system = "passive", share = rt.Config.PassiveShare, starters = starters }
+				else { system = "current", share = rt.Config.UnequippedShare, starters = starters }
 			local expected = rt.Formulas.compute(Model.sources(rt, skills, assignment, opts))
 			local actual = Stats.get(player)
 			for _, stat in rt.PlayerStats.Order do
@@ -130,8 +144,9 @@ return function(T)
 		T.eq({ #sources.Active, #sources.Inactive }, { 0, 0 })
 		-- current system with the runtime share: an unequipped skill gives SubstatMath at that share
 		local one = { skills[1] }
-		local current = Model.sources(rt, one, {}, { system = "current", share = rt.Config.UnequippedShare, starters = {} })
-		local direct = rt.Math.rollModifiers(one[1].roll, one[1].rarity, rt.Config.UnequippedShare, rt.Config)
+		local share = rt.Config.PassiveShare or rt.Config.UnequippedShare
+		local current = Model.sources(rt, one, {}, { system = "current", share = share, starters = {} })
+		local direct = rt.Math.rollModifiers(one[1].roll, one[1].rarity, share, rt.Config)
 		for _, modifier in direct do
 			T.near(Model.contribution(current.Inactive, modifier.stat), modifier.value, EPSILON, modifier.stat)
 		end
@@ -154,6 +169,14 @@ return function(T)
 		end
 		local full, half, falling = variants["Marcos 100%"], variants["Marcos 50%"], variants["Decrescente"]
 		local base = rt.Config.Base.Damage.value
+		if rt.Config.MilestoneReturns ~= nil then
+			-- P3 is in the runtime: the variants were the comparison before the
+			-- decision; now the runtime itself must give the approved curve.
+			T.near(runtimeDamage({ Common = 120 }), 8 * base * rt.Config.Rarities.Common.multiplier, EPSILON, "5 x 1 + 5 x 0.5 + 2 x 0.25")
+			T.near(runtimeDamage({ Common = 50, Mythic = 30 }), (5 * rt.Config.Rarities.Common.multiplier + 3 * rt.Config.Rarities.Mythic.multiplier) * base, EPSILON, "up to 5 per rarity: full value")
+			T.near(damage({ Common = 120 }, full), runtimeDamage({ Common = 120 }), EPSILON, "the model takes the runtime milestones as they are")
+			return
+		end
 		for _, counts in { { Common = 9 }, { Common = 50, Mythic = 30 }, { Common = 120, Rare = 70 } } do
 			T.near(damage(counts, full), runtimeDamage(counts), EPSILON, "100% = runtime")
 			T.near(damage(counts, half), runtimeDamage(counts) * 0.5, EPSILON, "50% = half of the runtime")

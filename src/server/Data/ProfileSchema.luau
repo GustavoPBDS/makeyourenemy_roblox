@@ -14,6 +14,7 @@
 --               abilities: unlocked, loadout (V1); rolls, testRolls = { [abilityId] = Roll } and
 --               pendingReroll = Pending? (V2 substats). Roll = { v, stats = { { stat, q } } }:
 --               the stat name and the rolled quality q (10000 = 100%), never the final value.
+--               passives = { p1..p20 = abilityId } (Passive Loadout; absent = none chosen).
 --   quests      { states = { [questId] = ... } }   quest progress; owned by QuestService
 --   receipts    { [receiptId] = unix time }    purchases already granted
 --   meta        { createdAt?, updatedAt, migratedFrom?, migratedAt?, saveToken? }
@@ -25,6 +26,9 @@ ProfileSchema.VERSION = 3
 ProfileSchema.ROLL_QUALITY_MIN = 9500
 ProfileSchema.ROLL_QUALITY_MAX = 10500
 ProfileSchema.ROLL_QUALITY_ONE = 10000
+-- Passive Loadout storage bound (slots p1..p20). The slots a level opens are
+-- GameConfig.Skills.PassiveSlotLevels; it never lists more than this.
+ProfileSchema.PASSIVE_SLOTS_MAX = 20
 ProfileSchema.MAX_AMOUNT = 2 ^ 53 -- largest whole number a Luau number holds exactly
 -- Sections that future systems fill through PlayerDataService.update.
 ProfileSchema.RESERVED_SECTIONS = { "progression", "abilities", "relics", "mastery", "awakening", "quests" }
@@ -216,6 +220,54 @@ local function normalizeRolls(abilities: any, repairs: { string })
 	end
 end
 
+-- abilities.passives = { p1..p20 = abilityId }: structure only. A key that is
+-- not a slot, a value that is not an id, an id repeated (the lowest slot keeps
+-- it) or an id that is also in the active loadout (the active slot wins) is
+-- dropped and reported; never "Corrupt". Ownership, eligibility, DevMode and
+-- the slots the level opens are SkillService's rules, applied on use: an entry
+-- that fails them is kept and gives nothing.
+local function normalizePassives(abilities: any, repairs: { string })
+	local passives = abilities.passives
+	if passives == nil then
+		return
+	end
+	if type(passives) ~= "table" then
+		table.insert(repairs, "abilities.passives dropped")
+		abilities.passives = nil
+		return
+	end
+	local active = {}
+	if type(abilities.loadout) == "table" then
+		for _, abilityId in abilities.loadout do
+			if isId(abilityId) then
+				active[abilityId] = true
+			end
+		end
+	end
+	local bySlot = {}
+	for key, abilityId in passives do
+		local slot = type(key) == "string" and tonumber(string.match(key, "^p(%d+)$"))
+		if not slot or key ~= `p{slot}` or slot < 1 or slot > ProfileSchema.PASSIVE_SLOTS_MAX or not isId(abilityId) then
+			table.insert(repairs, `abilities.passives[{tostring(key)}] dropped`)
+		elseif active[abilityId] then
+			table.insert(repairs, `abilities.passives.{key} dropped: {abilityId} is in an active slot`)
+		else
+			bySlot[slot] = abilityId
+		end
+	end
+	local clean, seen = {}, {}
+	for slot = 1, ProfileSchema.PASSIVE_SLOTS_MAX do
+		local abilityId = bySlot[slot]
+		if abilityId and seen[abilityId] then
+			table.insert(repairs, `abilities.passives.p{slot} dropped: {abilityId} repeated`)
+		elseif abilityId then
+			seen[abilityId] = true
+			clean[`p{slot}`] = abilityId
+		end
+	end
+	abilities.passives = clean
+end
+
 -- Brings a current-version document to a state the game can use. Structural
 -- damage returns "Corrupt"; a bad leaf value is repaired and reported in `repairs`.
 local function normalize(doc: any, now: number, repairs: { string }): string?
@@ -288,6 +340,7 @@ local function normalize(doc: any, now: number, repairs: { string }): string?
 		doc.meta.updatedAt = now
 	end
 	normalizeRolls(doc.abilities, repairs)
+	normalizePassives(doc.abilities, repairs)
 
 	local session = doc.session
 	if session ~= nil and (type(session) ~= "table" or type(session.id) ~= "string" or not isFinite(session.at)) then

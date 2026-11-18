@@ -200,5 +200,8 @@ Leitura (sob as hipóteses; nada foi alterado; detalhes no relatório):
 
 **Passive Loadout adotado (dono, 2026-11-18) — marcos em decisão.** Relatório focado: `.tools\lune\lune.exe run
 tools/sim/milestones` → `docs/design-v2/SIMULATION_MILESTONES_2026-11-18.md` (4 ativas + 20 passivas; marcos 100%, 50% e
-decrescente por raridade 1–5 a 100% / 6–10 a 50% / 11+ a 25%, todos HIPÓTESE). Proposta de contrato (não congelada):
-`docs/design-v2/PROPOSAL_PASSIVE_LOADOUT.md`. Nada implementado.
+decrescente por raridade 1–5 a 100% / 6–10 a 50% / 11+ a 25%, todos HIPÓTESE).
+**Decidido (dono, P1–P4):** Passive Loadout e marcos decrescentes (`GAME_DESIGN_V2.md` §21); contrato congelado em
+`PHASE1_CONTRACT.md` seção 8. P-A (persistência estrutural, CLI) entregue; P-B com o Desktop
+(`docs/design-v2/PROMPT_DESKTOP_PASSIVE_LOADOUT.md`). Pendência futura: baixa eficiência marginal do reroll em coleções grandes (regras e
+custos sem mudança).

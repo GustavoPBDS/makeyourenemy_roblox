@@ -73,9 +73,9 @@ O dono ressalta que crítico base é 2× sem bônus adicional; preferiu reduzir 
 
 Cada habilidade adquirida (exceto iniciais e de teste) tem substats aleatórios próprios daquele jogador. Sorteiam-se quantidade, tipos (dos sete atributos, sem repetição dentro da habilidade) e potência individual. Cada aquisição única gera uma vez; não sortear novamente ao equipar/desquipar/reconectar. Um jogador possui a habilidade uma vez, sem duplicatas. As seis iniciais gratuitas não têm buff próprio, não recebem reroll, porém contam para marcos de coleção. Energy Blast é provisória de DevMode, não entra na coleção, substats ou marcos.
 
-- Equipada: 100% do buff sorteado.
-- Desequipada e possuída: 20% do buff sorteado (cinco vezes menor).
-- Não possuída: zero. Não somar 20% + 100%; o estado equipado substitui o outro.
+- Equipada (slot ativo): 100% do buff sorteado.
+- ~~Desequipada e possuída: 20%~~ — **substituído em 18/11/2026 pelo Passive Loadout (§21):** só as passivas escolhidas dão 20%; o resto da coleção dá 0%.
+- Não possuída: zero. Nunca somar ativa + passiva: uma skill ocupa no máximo um slot.
 - Variação de potência: ±5% **relativos ao valor bruto daquele buff**, individualmente por atributo. Ex.: base 0,5% DR vira 0,475–0,525%, não +/- 5 p.p.
 - Fórmula: `buff = baseDoAtributo * multDaRaridade * qualidadeSorteada`; qualidade no intervalo [0,95,1,05]; aplicar 0,2 quando desequipada. Uniformidade e precisão do RNG são proposta técnica; persistir com precisão suficiente. Não fazer sorteio no cliente.
 
@@ -118,7 +118,9 @@ Fontes garantidas aprovadas: 1 cristal a cada ciclo de 7 dias diários completos
 
 **REGRA:** a cada 10 habilidades únicas de **cada raridade**, concede bônus a todos os sete atributos baseado naquela raridade. Iniciais contam segundo suas raridades, mesmo sem substats. Teste não conta. Marcos 10,20,30... independentes por raridade; equipar ou despertar não muda contagem. Não contar variantes aprimoradas ou despertadas como outra habilidade.
 
-**PROVISÓRIO:** cada marco concede uma vez o vetor base Common multiplicado pelo multiplicador da raridade, 100% da potência, sem RNG, cumulativo. `peso = sum(floor(count[r]/10)*mult[r])`; bônus de cada atributo = base × peso. Exemplo tabela por marco:
+**REGRA (18/11/2026, P3):** retornos decrescentes por raridade: os marcos 1–5 de uma raridade valem 100%, os marcos 6–10 valem 50%, do 11º em diante 25%. Cada faixa afeta só os marcos novos (nenhum valor anterior diminui); sem limite de marcos. Valores das faixas PROVISÓRIOS (§21).
+
+**PROVISÓRIO (valor de cada marco a 100%):** cada marco concede uma vez o vetor base Common multiplicado pelo multiplicador da raridade, sem RNG, cumulativo. `peso = sum(floor(count[r]/10)*mult[r])`; bônus de cada atributo = base × peso. Exemplo tabela por marco:
 
 | Atributo | C | U | R | E | L | M |
 |---|---:|---:|---:|---:|---:|---:|
@@ -334,3 +336,16 @@ Valores de balanceamento continuam **PROVISÓRIOS** (ajustáveis sem migração)
 - **Persistência:** perfil V3 com migração segura e proteção contra servidores antigos sobrescrevendo perfis V3; cada substat salvo como tipo + qualidade sorteada (não o valor final), preservando os resultados em mudanças de balanceamento; moedas, cristal e candidato do reroll numa única transação persistente e idempotente; nunca informar sucesso não confirmado; dados e recursos de teste isolados dos benefícios de produção.
 - Skills iniciais não têm substats nem reroll, mas contam para os marcos de coleção.
 - **Marcos:** a cada 10 skills possuídas de uma mesma raridade, o buff base × multiplicador da raridade nos sete atributos, sem RNG.
+
+## 21. Passive Loadout e marcos decrescentes (dono, 18/11/2026)
+
+Decisões tomadas sobre as simulações de `docs/design-v2/` (`SIMULATION_RUNTIME_2026-11-18.md`, `SIMULATION_MILESTONES_2026-11-18.md`). Contrato técnico congelado: `docs/design-v2/PHASE1_CONTRACT.md` seção 8. **Não implementado** ainda.
+
+- **REGRA:** Passive Loadout substitui os 20% de toda skill desequipada. Slots ativos (Z/X/C/V, por nível como hoje) dão 100% dos substats; slots passivos escolhidos manualmente dão 20%; o resto da coleção dá 0%. Todas as skills elegíveis continuam contando para os marcos.
+- **PROVISÓRIO:** slots passivos por nível: 1 → 5, 10 → 10, 30 → 15, 60 → 20. Parcela passiva 20%.
+- **P1 (REGRA):** colocar numa categoria uma skill que está na outra a move automaticamente, numa só operação validada pelo servidor; uma skill nunca ocupa slot ativo e passivo ao mesmo tempo; nenhuma skill possuída se perde.
+- **P2 (REGRA):** durante encontro ativo ficam proibidos: reroll, aceitação de substats novos e mudanças dos loadouts ativo e passivo. Uma decisão de reroll pendente continua salva até poder ser resolvida.
+- **P3 (REGRA, faixas PROVISÓRIAS):** marcos com retornos decrescentes por raridade (§6).
+- **P4 (REGRA):** skills iniciais e Energy Blast não podem ser passivas nem receber reroll. Iniciais continuam contando para os marcos; Energy Blast continua fora.
+- Mantidos: Speed máximo 32; DR base Common 0,2 p.p.; D2; preços D3; exatamente 1 Reforge Crystal por tentativa.
+- **ABERTO / futuro:** seleção automática de passivas; baixa eficiência marginal do reroll em coleções grandes (simulação: ~+1,7% de dano com 100 tentativas em 24 skills com 1.000 skills) — regras e custos do reroll não mudam agora; `EncounterScaling` revisado com os bosses avançados.
