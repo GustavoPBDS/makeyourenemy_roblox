@@ -58,9 +58,26 @@ Params.Scenarios = {
 Params.PassiveLimits = { 10, 15, 20, 30 }
 Params.PassiveShare = 0.2
 -- HYPOTHESIS: passive slots unlocked by level (active slots by level come from
--- the runtime, GameConfig.Controls.SlotLevels). Level is treated as independent
+-- the runtime, GameConfig.Skills.SlotLevels). Level is treated as independent
 -- of collection size.
 Params.PassiveByLevel = { { level = 1, slots = 5 }, { level = 10, slots = 10 }, { level = 30, slots = 15 }, { level = 60, slots = 20 } }
+
+-- HYPOTHESIS (2026-11-18, owner's comparison for the Passive Loadout): milestone
+-- strength. `curve(n)` = what n milestones of ONE rarity are worth, in runtime
+-- milestones; diminishing returns only lower the new ones, never the earlier.
+Params.MilestoneVariants = {
+	{ id = "Marcos 100%", label = "potência original (runtime)" },
+	{ id = "Marcos 50%", label = "metade da potência", scale = 0.5 },
+	{
+		id = "Decrescente",
+		label = "por raridade: marcos 1–5 a 100%, 6–10 a 50%, 11+ a 25%",
+		curve = function(n: number): number
+			return math.min(n, 5) + 0.5 * math.clamp(n - 5, 0, 5) + 0.25 * math.max(n - 10, 0)
+		end,
+	},
+}
+Params.FocusCollections = { 25, 100, 300, 500, 1000 }
+Params.FocusPassives = 20 -- level 60: 4 actives (runtime SlotLevels) + 20 passives
 
 -- Selection methods: random; automatic by overall power; player-optimized for a goal.
 Params.Goals = { "damage", "crit", "survival", "speed" }

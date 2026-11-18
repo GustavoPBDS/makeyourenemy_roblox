@@ -136,4 +136,38 @@ return function(T)
 			T.near(Model.contribution(current.Inactive, modifier.stat), modifier.value, EPSILON, modifier.stat)
 		end
 	end)
+
+	T.test("milestone variants (hypothesis) start from the runtime milestones and never lower earlier ones", function()
+		local env = T.env()
+		local rt = runtime(env)
+		local order = rt.PlayerStats.Order
+		local function damage(counts: { [string]: number }, variant: any): number
+			local opts = { system = "passive", share = Params.PassiveShare, starters = counts, milestoneScale = variant.scale, milestoneCurve = variant.curve }
+			return Model.contribution(Model.sources(rt, {}, {}, opts).Milestones, "Damage")
+		end
+		local function runtimeDamage(counts: { [string]: number }): number
+			return Model.contribution(rt.Math.milestoneModifiers(counts, rt.Config, order), "Damage")
+		end
+		local variants = {}
+		for _, variant in Params.MilestoneVariants do
+			variants[variant.id] = variant
+		end
+		local full, half, falling = variants["Marcos 100%"], variants["Marcos 50%"], variants["Decrescente"]
+		local base = rt.Config.Base.Damage.value
+		for _, counts in { { Common = 9 }, { Common = 50, Mythic = 30 }, { Common = 120, Rare = 70 } } do
+			T.near(damage(counts, full), runtimeDamage(counts), EPSILON, "100% = runtime")
+			T.near(damage(counts, half), runtimeDamage(counts) * 0.5, EPSILON, "50% = half of the runtime")
+		end
+		-- up to 5 milestones per rarity the diminishing variant equals the runtime
+		T.near(damage({ Common = 50, Mythic = 30 }, falling), runtimeDamage({ Common = 50, Mythic = 30 }), EPSILON)
+		-- 12 Common milestones: 5 x 1 + 5 x 0.5 + 2 x 0.25 = 8 runtime milestones
+		T.near(damage({ Common = 120 }, falling), 8 * base * rt.Config.Rarities.Common.multiplier, EPSILON)
+		-- each new milestone adds, never removes
+		local last = 0
+		for count = 0, 200, 10 do
+			local value = damage({ Rare = count }, falling)
+			T.ok(value >= last - EPSILON, `monotonic at {count}`)
+			last = value
+		end
+	end)
 end
