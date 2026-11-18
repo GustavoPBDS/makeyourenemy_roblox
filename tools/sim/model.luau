@@ -6,12 +6,14 @@
 -- require and tests/specs/Simulation.spec.luau can load it the same way and
 -- compare its output with the running game.
 --
---   rt = { Roller, Math, Formulas, Config (= Config/Substats), PlayerStats }
+--   rt = { Roller, Math, Formulas, Config (= Config/Substats), PlayerStats, GameConfig }
 --
 -- What IS defined here (and labelled in the report): how a simulated player
 -- assigns skills (random, overall power, a goal), how it decides to keep a
--- reroll, and the HYPOTHETICAL systems (Passive Loadout, share/milestone
--- variants) expressed only as the share passed to SubstatMath.
+-- reroll, and HYPOTHETICAL alternatives, expressed only as (a) a copy of the
+-- runtime config with some values changed (Model.withConfig: the real roller
+-- and formulas then run on it), (b) the share passed to SubstatMath, or (c) the
+-- pre-§21 rule where every unequipped skill gives a share (system "unequipped").
 local Model = {}
 
 -- Reproducible PRNG (xorshift32) with the Random interface the roller uses.
@@ -75,13 +77,58 @@ function Model.cloneSkills(skills: { any }): { any }
 	return copy
 end
 
--- SubstatMath.rollModifiers of a skill at a share, remembered per roll (the
--- simulation asks for the same few shares many times).
+-- A runtime whose Config/Substats is a deep copy with `overrides` (top-level
+-- keys replaced): the real roller and formulas run on hypothetical values. The
+-- runtime's own table is never changed.
+local function deepCopy(value: any): any
+	if type(value) ~= "table" then
+		return value
+	end
+	local copy = {}
+	for key, item in value do
+		copy[key] = deepCopy(item)
+	end
+	return copy
+end
+function Model.withConfig(rt: any, overrides: { [string]: any }?): any
+	if not overrides then
+		return rt
+	end
+	local config = deepCopy(rt.Config)
+	for key, value in overrides do
+		config[key] = deepCopy(value)
+	end
+	local copy = table.clone(rt)
+	copy.Config = config
+	return copy
+end
+
+-- Active and passive slots open at `level`, from GameConfig.Skills (runtime).
+function Model.slotsAt(rt: any, level: number): (number, number)
+	local function open(levels: { number }): number
+		local count = 0
+		for _, needed in levels do
+			if level >= needed then
+				count += 1
+			end
+		end
+		return count
+	end
+	return open(rt.GameConfig.Skills.SlotLevels), open(rt.GameConfig.Skills.PassiveSlotLevels)
+end
+
+-- SubstatMath.rollModifiers of a skill at a share, remembered per roll and per
+-- config table (the simulation asks for the same few shares many times).
 local function modsAt(rt: any, skill: any, share: number): { any }
-	local byShare = skill.mods
+	local byConfig = skill.mods
+	if not byConfig then
+		byConfig = {}
+		skill.mods = byConfig
+	end
+	local byShare = byConfig[rt.Config]
 	if not byShare then
 		byShare = {}
-		skill.mods = byShare
+		byConfig[rt.Config] = byShare
 	end
 	local modifiers = byShare[share]
 	if not modifiers then
@@ -115,10 +162,11 @@ local function list(sums: { [string]: any }): { any }
 end
 
 -- Sources for StatFormulas.compute. `assignment[i]` is "active", "passive" or nil.
--- opts.system "current": active 100%, every other owned skill opts.share.
--- opts.system "passive" (HYPOTHESIS): active 100%, "passive" opts.share, others 0.
--- opts.milestoneScale (HYPOTHESIS, 1 = runtime) scales the milestone modifiers;
--- opts.milestoneCurve(n) (HYPOTHESIS) = effective count of n milestones of one rarity.
+-- opts.system "passive" (the runtime rule, Game Design V2 §21): active 100%,
+--   "passive" opts.share (runtime: Config/Substats.PassiveShare), others 0.
+-- opts.system "unequipped" (HYPOTHESIS: the rule before §21): active 100%, every
+--   other owned skill opts.share.
+-- opts.milestoneScale (HYPOTHESIS, 1 = runtime) scales the milestone modifiers.
 -- opts.starters: owned starter skills per rarity (count for milestones only).
 -- opts.mastery = { level, table } (PROJECTION).
 function Model.sources(rt: any, skills: { any }, assignment: { [number]: string }, opts: any): { [string]: { any } }
@@ -132,28 +180,12 @@ function Model.sources(rt: any, skills: { any }, assignment: { [number]: string 
 		local role = assignment[index]
 		if role == "active" then
 			add(active, modsAt(rt, skill, 1))
-		elseif opts.system == "current" or role == "passive" then
+		elseif opts.system == "unequipped" or role == "passive" then
 			add(inactive, modsAt(rt, skill, opts.share))
 		end
 	end
 	local milestones = rt.Math.milestoneModifiers(counts, rt.Config, rt.PlayerStats.Order)
 	local scale = opts.milestoneScale or 1
-	if opts.milestoneCurve then
-		-- HYPOTHESIS: diminishing returns. The n-th milestone of a rarity is worth
-		-- curve(n) - curve(n - 1) of the runtime's value; earlier ones keep theirs.
-		-- Per rarity the runtime weight (n x multiplier) is rescaled by curve(n) / n.
-		local actual = rt.Math.milestoneWeight(counts, rt.Config)
-		local effective = 0
-		for rarity, count in counts do
-			local reached = math.floor(count / rt.Config.MilestoneStep)
-			if reached > 0 then
-				effective += rt.Math.milestoneWeight({ [rarity] = count }, rt.Config) * opts.milestoneCurve(reached) / reached
-			end
-		end
-		if actual > 0 then
-			scale *= effective / actual
-		end
-	end
 	if scale ~= 1 then
 		for _, modifier in milestones do
 			modifier.value *= scale

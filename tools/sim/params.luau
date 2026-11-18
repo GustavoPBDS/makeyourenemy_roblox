@@ -40,11 +40,15 @@ Params.Mastery = {
 }
 Params.MasteryLevels = { 0, 25, 50, 75, 100 } -- the same level in all six elements
 
--- HYPOTHESIS: share/milestone variants of the current system. `share` = what an
--- owned skill outside the loadout gives; `milestones` scales the milestone bonus.
--- "Atual" uses the runtime's own Config/Substats.UnequippedShare.
+-- HYPOTHESIS (history): the rule before Game Design V2 section 21, where every
+-- owned skill outside the active loadout gave this share. Only for comparisons;
+-- the runtime rule is the Passive Loadout (Config/Substats.PassiveShare).
+Params.LegacyUnequippedShare = 0.2
+
+-- HYPOTHESIS (history): share/milestone variants of that pre-section-21 rule.
+-- `share` = what an unequipped skill gives; `milestones` scales the runtime milestones.
 Params.Scenarios = {
-	{ id = "Atual", share = nil, milestones = 1 },
+	{ id = "Anterior", share = 0.20, milestones = 1 },
 	{ id = "A", share = 0.15, milestones = 1 },
 	{ id = "B", share = 0.10, milestones = 1 },
 	{ id = "C", share = 0.05, milestones = 1 },
@@ -52,32 +56,26 @@ Params.Scenarios = {
 	{ id = "E", share = 0.10, milestones = 0.5 },
 }
 
--- HYPOTHESIS (Passive Loadout, not implemented): 4 actives at 100%, up to N
--- selected passives at PassiveShare, every other skill 0%; milestones unchanged;
--- a skill is never active and passive at once.
+-- HYPOTHESIS: passive limits other than the runtime one (20 at level 60).
 Params.PassiveLimits = { 10, 15, 20, 30 }
-Params.PassiveShare = 0.2
--- HYPOTHESIS: passive slots unlocked by level (active slots by level come from
--- the runtime, GameConfig.Skills.SlotLevels). Level is treated as independent
--- of collection size.
-Params.PassiveByLevel = { { level = 1, slots = 5 }, { level = 10, slots = 10 }, { level = 30, slots = 15 }, { level = 60, slots = 20 } }
+-- Levels shown in the progressive-slot tables (slots by level come from the runtime).
+Params.Levels = { 1, 10, 30, 60 }
 
--- HYPOTHESIS (2026-11-18, owner's comparison for the Passive Loadout): milestone
--- strength. `curve(n)` = what n milestones of ONE rarity are worth, in runtime
--- milestones; diminishing returns only lower the new ones, never the earlier.
+-- HYPOTHESIS: alternative configurations, as a copy of the runtime
+-- Config/Substats with these top-level keys replaced (Model.withConfig): the
+-- real roller and formulas run on them. "Runtime" = the game as it is.
 Params.MilestoneVariants = {
-	{ id = "Marcos 100%", label = "potência original (runtime)" },
-	{ id = "Marcos 50%", label = "metade da potência", scale = 0.5 },
-	{
-		id = "Decrescente",
-		label = "por raridade: marcos 1–5 a 100%, 6–10 a 50%, 11+ a 25%",
-		curve = function(n: number): number
-			return math.min(n, 5) + 0.5 * math.clamp(n - 5, 0, 5) + 0.25 * math.max(n - 10, 0)
-		end,
-	},
+	{ id = "Runtime", label = "marcos decrescentes do runtime (P3: 1–5 a 100%, 6–10 a 50%, 11+ a 25%)" },
+	{ id = "Linear 100%", label = "todos os marcos a 100% (regra anterior a P3)", config = { MilestoneReturns = { { factor = 1 } } } },
+	{ id = "Linear 50%", label = "todos os marcos a 50%", config = { MilestoneReturns = { { factor = 0.5 } } } },
+}
+-- Future balance hypothesis (owner, 2026-11-18; NOT decided, the runtime stays
+-- 9500-10500): quality margin of +-10% instead of +-5%.
+Params.QualityVariants = {
+	{ id = "Runtime", label = "qualidade do runtime (95–105%)" },
+	{ id = "Qualidade ±10%", label = "HIPÓTESE futura: qualidade 90–110%", config = { Quality = { Min = 9000, Max = 11000, One = 10000 } } },
 }
 Params.FocusCollections = { 25, 100, 300, 500, 1000 }
-Params.FocusPassives = 20 -- level 60: 4 actives (runtime SlotLevels) + 20 passives
 
 -- Selection methods: random; automatic by overall power; player-optimized for a goal.
 Params.Goals = { "damage", "crit", "survival", "speed" }

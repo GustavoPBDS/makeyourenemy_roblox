@@ -1,8 +1,10 @@
 -- Stage E simulation (tools/sim) against the runtime: the simulator owns no
 -- substat value and no formula, and for a real player (skills, rolls drawn by
--- the game, loadout, milestones, DevMode test skills) it gives the same final
--- stats as PlayerStatsService. If this fails, the balance report is out of date
--- with the game. Syn* skills are synthetic catalog entries (Energy Blast clones).
+-- the game, active and passive loadouts, slots opening and closing with the
+-- level, milestones with diminishing returns, DevMode test skills) it gives the
+-- same final stats as PlayerStatsService. If this fails, the balance reports
+-- are out of date with the game. Syn* skills are synthetic catalog entries
+-- (Energy Blast clones).
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 
@@ -18,12 +20,13 @@ return function(T)
 			Formulas = env.server("Progression.StatFormulas"),
 			Config = env.shared("Config.Substats"),
 			PlayerStats = env.shared("Config.PlayerStats"),
+			GameConfig = env.shared("Config.GameConfig"),
 		}
 	end
 
-	T.test("params hold only hypotheses: no copy of a runtime substat value", function()
-		for _, key in { "Base", "BaseCommon", "Rarity", "Quality", "QualityMin", "QualityMax", "QualityOne", "UnequippedShare", "MilestoneStep" } do
-			T.eq(Params[key], nil, `tools/sim/params.luau must not define {key}: read Config/Substats`)
+	T.test("params hold only hypotheses: no copy of a runtime substat value, share or slot table", function()
+		for _, key in { "Base", "BaseCommon", "Rarity", "Quality", "QualityMin", "QualityMax", "QualityOne", "UnequippedShare", "PassiveShare", "MilestoneStep", "MilestoneReturns", "PassiveSlotLevels", "SlotLevels" } do
+			T.eq(Params[key], nil, `tools/sim/params.luau must not define {key}: read the runtime`)
 		end
 		local env = T.env()
 		local config = env.shared("Config.Substats")
@@ -50,10 +53,17 @@ return function(T)
 		T.eq(#roll.roll.stats, 5, "drawn by the real roller with the Mythic rule")
 	end)
 
-	T.test("the model gives the game's final stats for a real player: rolls, loadout, milestones, test skills", function()
+	T.test("slots by level come from the runtime (2/5, 2/10, 3/15, 4/20)", function()
+		local rt = runtime(T.env())
+		for level, expected in { [1] = { 2, 5 }, [9] = { 2, 5 }, [10] = { 2, 10 }, [30] = { 3, 15 }, [59] = { 3, 15 }, [60] = { 4, 20 } } do
+			T.eq({ Model.slotsAt(rt, level) }, expected, `level {level}`)
+		end
+	end)
+
+	T.test("the model gives the game's final stats for a real player: loadouts, closed slots, milestones, test skills", function()
 		local env = T.env()
 		local catalog = env.shared("Config.Abilities")
-		local owned = { Common = 12, Rare = 3, Mythic = 2 }
+		local owned = { Common = 62, Rare = 3, Mythic = 2 } -- 62 + Fireball = 6 Common milestones: the 6th at 50%
 		for rarity, count in owned do
 			for index = 1, count do
 				local def = table.clone(catalog.EnergyBlast)
@@ -75,15 +85,15 @@ return function(T)
 				assert(Progression.unlockAbility(player, `Syn{rarity}{index}`, "SkillQuest"))
 			end
 		end
-		env.equip(player, 1, "SynMythic1")
-		env.equip(player, 2, "SynCommon3")
-		-- Passive Loadout (contract section 8): once the runtime has it, the model
-		-- must follow it (active 100%, passive PassiveShare, others 0).
-		local passiveSystem = rt.Config.PassiveShare ~= nil
-		if passiveSystem then
-			T.eq({ Skills.setPassive(player, 1, "SynRare1") }, { true })
-			T.eq({ Skills.setPassive(player, 2, "SynCommon5") }, { true })
+		local function change(ok, reason)
+			T.eq({ ok, reason }, { true, nil })
+			env.advance(rt.GameConfig.Skills.EquipCooldown + 0.01)
 		end
+		change(Skills.setPassive(player, 1, "SynRare1"))
+		change(Skills.setPassive(player, 2, "SynCommon5"))
+		change(Skills.setPassive(player, 3, "SynMythic2"))
+		change(Skills.equip(player, 1, "SynMythic1"))
+		change(Skills.equip(player, 2, "SynCommon3"))
 
 		local starters = {}
 		for _, def in catalog do
@@ -92,24 +102,25 @@ return function(T)
 			end
 		end
 
+		-- Roles as the model sees them: active = in the loadout the level opens;
+		-- passive = in a passive slot the level opens and not active; others none.
 		local function check(label: string)
-			local skills, assignment = {}, {}
+			local _, openPassives = Model.slotsAt(rt, Progression.getLevel(player))
 			local role = {}
-			if passiveSystem then
-				for _, id in Skills.getPassives(player) do
+			for slot, id in Skills.getPassives(player) do
+				if slot <= openPassives then
 					role[id] = "passive"
 				end
 			end
 			for _, id in Skills.getLoadout(player) do
 				role[id] = "active"
 			end
+			local skills, assignment = {}, {}
 			for index, skill in Progression.getRolledSkills(player) do
 				skills[index] = { rarity = skill.rarity, roll = skill.roll }
 				assignment[index] = role[skill.id]
 			end
-			local opts = if passiveSystem
-				then { system = "passive", share = rt.Config.PassiveShare, starters = starters }
-				else { system = "current", share = rt.Config.UnequippedShare, starters = starters }
+			local opts = { system = "passive", share = rt.Config.PassiveShare, starters = starters }
 			local expected = rt.Formulas.compute(Model.sources(rt, skills, assignment, opts))
 			local actual = Stats.get(player)
 			for _, stat in rt.PlayerStats.Order do
@@ -118,19 +129,28 @@ return function(T)
 			return skills
 		end
 
-		local skills = check("production skills")
-		T.eq(#skills, 17)
+		T.eq(#check("2 active, 3 passive, 62 with no role"), 67)
+		change(Skills.setPassive(player, 4, "SynCommon3")) -- an active skill moved to the passives (P1)
+		T.eq(Skills.getLoadout(player)[2], nil)
+		check("after moving an active skill to a passive slot")
+		T.eq(Progression.setProgress(player, 10, 0), true)
+		change(Skills.setPassive(player, 8, "SynRare2"))
+		check("level 10: a passive in slot 8")
+		T.eq(Progression.setProgress(player, 1, 0), true)
+		T.eq(Skills.getPassives(player)[8], "SynRare2", "a closed slot keeps its skill")
+		check("level 1 again: slot 8 closed gives nothing")
 		T.eq(Progression.grantTestSkillsAsAdmin(player), 6)
-		check("with the six DevMode test skills")
-		env.equip(player, 2, nil)
-		check("after unequipping")
+		change(Skills.setPassive(player, 5, "TestLegendary"))
+		check("with the six DevMode test skills, one of them passive")
+		change(Skills.equip(player, 1, nil))
+		check("after unequipping: the skill gives 0")
 	end)
 
-	T.test("hypothetical systems are expressed only through shares: roles are disjoint and bounded", function()
+	T.test("an owned skill with no role gives 0; a passive one gives SubstatMath at PassiveShare", function()
 		local env = T.env()
 		local rt = runtime(env)
 		local skills = Model.collection(rt, Model.rng(3), 60, { 40, 25, 17, 10, 6, 2 }, Params.Rarities)
-		local opts = { system = "passive", share = Params.PassiveShare, starters = {} }
+		local opts = { system = "passive", share = rt.Config.PassiveShare, starters = {} }
 		for _, method in { "random", "power", "damage", "crit", "survival", "speed" } do
 			local assignment = Model.select(rt, Model.rng(5), skills, 4, 20, method, opts)
 			local count = { active = 0, passive = 0 }
@@ -139,58 +159,59 @@ return function(T)
 			end
 			T.eq(count, { active = 4, passive = 20 }, method)
 		end
-		-- passive system with nothing selected: only the milestones remain
 		local sources = Model.sources(rt, skills, {}, opts)
-		T.eq({ #sources.Active, #sources.Inactive }, { 0, 0 })
-		-- current system with the runtime share: an unequipped skill gives SubstatMath at that share
+		T.eq({ #sources.Active, #sources.Inactive }, { 0, 0 }, "nothing chosen: only the milestones remain")
 		local one = { skills[1] }
-		local share = rt.Config.PassiveShare or rt.Config.UnequippedShare
-		local current = Model.sources(rt, one, {}, { system = "current", share = share, starters = {} })
-		local direct = rt.Math.rollModifiers(one[1].roll, one[1].rarity, share, rt.Config)
-		for _, modifier in direct do
-			T.near(Model.contribution(current.Inactive, modifier.stat), modifier.value, EPSILON, modifier.stat)
+		local passive = Model.sources(rt, one, { "passive" }, opts)
+		for _, modifier in rt.Math.rollModifiers(one[1].roll, one[1].rarity, rt.Config.PassiveShare, rt.Config) do
+			T.near(Model.contribution(passive.Inactive, modifier.stat), modifier.value, EPSILON, modifier.stat)
 		end
 	end)
 
-	T.test("milestone variants (hypothesis) start from the runtime milestones and never lower earlier ones", function()
+	T.test("milestones: the runtime gives the approved curve; alternative configs run on the real formulas", function()
 		local env = T.env()
 		local rt = runtime(env)
 		local order = rt.PlayerStats.Order
-		local function damage(counts: { [string]: number }, variant: any): number
-			local opts = { system = "passive", share = Params.PassiveShare, starters = counts, milestoneScale = variant.scale, milestoneCurve = variant.curve }
-			return Model.contribution(Model.sources(rt, {}, {}, opts).Milestones, "Damage")
+		local base = rt.Config.Base.Damage.value
+		local common, mythic = rt.Config.Rarities.Common.multiplier, rt.Config.Rarities.Mythic.multiplier
+		local function damage(model: any, counts: { [string]: number }): number
+			local opts = { system = "passive", share = model.Config.PassiveShare, starters = counts }
+			return Model.contribution(Model.sources(model, {}, {}, opts).Milestones, "Damage")
 		end
 		local function runtimeDamage(counts: { [string]: number }): number
 			return Model.contribution(rt.Math.milestoneModifiers(counts, rt.Config, order), "Damage")
 		end
+		-- P3 in the runtime: 1-5 at 100%, 6-10 at 50%, 11+ at 25%, per rarity
+		T.near(runtimeDamage({ Common = 120 }), 8 * base * common, EPSILON, "5 x 1 + 5 x 0.5 + 2 x 0.25")
+		T.near(runtimeDamage({ Common = 50, Mythic = 30 }), (5 * common + 3 * mythic) * base, EPSILON, "up to 5 per rarity: full value")
+		T.near(damage(rt, { Common = 120 }), runtimeDamage({ Common = 120 }), EPSILON, "the model takes the runtime milestones as they are")
+		local last = 0
+		for count = 0, 200, 10 do
+			local value = damage(rt, { Rare = count })
+			T.ok(value >= last - EPSILON, `a new milestone never lowers the total ({count})`)
+			last = value
+		end
+
 		local variants = {}
 		for _, variant in Params.MilestoneVariants do
 			variants[variant.id] = variant
 		end
-		local full, half, falling = variants["Marcos 100%"], variants["Marcos 50%"], variants["Decrescente"]
-		local base = rt.Config.Base.Damage.value
-		if rt.Config.MilestoneReturns ~= nil then
-			-- P3 is in the runtime: the variants were the comparison before the
-			-- decision; now the runtime itself must give the approved curve.
-			T.near(runtimeDamage({ Common = 120 }), 8 * base * rt.Config.Rarities.Common.multiplier, EPSILON, "5 x 1 + 5 x 0.5 + 2 x 0.25")
-			T.near(runtimeDamage({ Common = 50, Mythic = 30 }), (5 * rt.Config.Rarities.Common.multiplier + 3 * rt.Config.Rarities.Mythic.multiplier) * base, EPSILON, "up to 5 per rarity: full value")
-			T.near(damage({ Common = 120 }, full), runtimeDamage({ Common = 120 }), EPSILON, "the model takes the runtime milestones as they are")
-			return
+		local linear = Model.withConfig(rt, variants["Linear 100%"].config)
+		local half = Model.withConfig(rt, variants["Linear 50%"].config)
+		T.near(damage(linear, { Common = 120 }), 12 * base * common, EPSILON, "linear: every milestone at 100%")
+		T.near(damage(half, { Common = 120 }), 6 * base * common, EPSILON, "linear 50%")
+		T.eq(Model.withConfig(rt, nil), rt, "no overrides: the runtime itself")
+		T.near(runtimeDamage({ Common = 120 }), 8 * base * common, EPSILON, "the runtime config was not changed by the copies")
+
+		-- the future quality hypothesis draws with the real roller on the copy
+		local wide = Model.withConfig(rt, Params.QualityVariants[2].config)
+		local low, high = math.huge, -math.huge
+		for _, skill in Model.collection(wide, Model.rng(11), 400, { 1, 1, 1, 1, 1, 1 }, Params.Rarities) do
+			for _, entry in skill.roll.stats do
+				low, high = math.min(low, entry.q), math.max(high, entry.q)
+			end
 		end
-		for _, counts in { { Common = 9 }, { Common = 50, Mythic = 30 }, { Common = 120, Rare = 70 } } do
-			T.near(damage(counts, full), runtimeDamage(counts), EPSILON, "100% = runtime")
-			T.near(damage(counts, half), runtimeDamage(counts) * 0.5, EPSILON, "50% = half of the runtime")
-		end
-		-- up to 5 milestones per rarity the diminishing variant equals the runtime
-		T.near(damage({ Common = 50, Mythic = 30 }, falling), runtimeDamage({ Common = 50, Mythic = 30 }), EPSILON)
-		-- 12 Common milestones: 5 x 1 + 5 x 0.5 + 2 x 0.25 = 8 runtime milestones
-		T.near(damage({ Common = 120 }, falling), 8 * base * rt.Config.Rarities.Common.multiplier, EPSILON)
-		-- each new milestone adds, never removes
-		local last = 0
-		for count = 0, 200, 10 do
-			local value = damage({ Rare = count }, falling)
-			T.ok(value >= last - EPSILON, `monotonic at {count}`)
-			last = value
-		end
+		T.ok(low < rt.Config.Quality.Min and high > rt.Config.Quality.Max, "rolls outside 9500-10500 only on the hypothetical copy")
+		T.eq({ rt.Config.Quality.Min, rt.Config.Quality.Max }, { 9500, 10500 }, "the runtime range stays 9500-10500")
 	end)
 end

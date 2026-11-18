@@ -41,13 +41,34 @@ return function(seed: number, PLAYERS: number)
 
 	-- Collections depend only on (seed, distribution, size, player): every system,
 	-- method and scenario compares the same players. Cached for the H1 sections.
+	-- A variant whose overrides change how rolls are drawn gets its own collections.
+	local ROLL_KEYS = { "Quality", "Rarities", "Base", "RuleVersion" }
+	local variants = {}
+	local function runtimeFor(variant: any?): (any, string)
+		if not variant or not variant.config then
+			return rt, ""
+		end
+		local entry = variants[variant.id]
+		if not entry then
+			local rollKey = ""
+			for _, key in ROLL_KEYS do
+				if variant.config[key] ~= nil then
+					rollKey = variant.id
+				end
+			end
+			entry = { rt = Model.withConfig(rt, variant.config), rollKey = rollKey }
+			variants[variant.id] = entry
+		end
+		return entry.rt, entry.rollKey
+	end
+
 	local cache = {}
-	local function collectionOf(distId: string, size: number, player: number, keep: boolean): { any }
-		local key = `{distId}|{size}|{player}`
+	local function collectionOf(vrt: any, rollKey: string, distId: string, size: number, player: number, keep: boolean): { any }
+		local key = `{rollKey}|{distId}|{size}|{player}`
 		local skills = cache[key]
 		if not skills then
 			local rng = Model.rng(Model.hash(seed, DIST[distId], size, player))
-			skills = Model.collection(rt, rng, size, P.Distributions[DIST[distId]].weights, P.Rarities)
+			skills = Model.collection(vrt, rng, size, P.Distributions[DIST[distId]].weights, P.Rarities)
 			if keep then
 				cache[key] = skills
 			end
@@ -55,7 +76,7 @@ return function(seed: number, PLAYERS: number)
 		return skills
 	end
 
-	local function evaluate(sources: { [string]: { any } }): any
+	local function evaluate(sources: { [string]: { any } }, vrt: any?): any
 		local stats = rt.Formulas.compute(sources)
 		local raw = rawRt.Formulas.compute(sources)
 		local metrics = {
@@ -73,7 +94,7 @@ return function(seed: number, PLAYERS: number)
 		end
 		local units, total = {}, 0
 		for _, name in SOURCES do
-			units[name] = Model.units(rt, sources[name])
+			units[name] = Model.units(vrt or rt, sources[name])
 			total += units[name]
 		end
 		for _, name in SOURCES do
@@ -83,35 +104,41 @@ return function(seed: number, PLAYERS: number)
 	end
 
 	-- One scenario for PLAYERS players. spec fields (defaults): dist "H1-realista",
-	-- size, system "current", share (runtime UnequippedShare), milestones 1,
-	-- curve (none), actives 4, passives 0, method "random", mastery 0, rerolls 0, roles {active},
-	-- cache true, keepSources false.
+	-- size, variant (none = runtime config), system "passive" (runtime rule) or
+	-- "unequipped" (pre-section-21 hypothesis), share (runtime PassiveShare; the
+	-- legacy share for "unequipped"), milestones 1, level 60 -> active / passive
+	-- slots open at that level (runtime; spec.actives / spec.passives override),
+	-- method "random", mastery 0, rerolls 0, roles {active}, cache true, keepSources false.
 	local function run(spec: any): (any, { any })
 		local distId = spec.dist or "H1-realista"
+		local vrt, rollKey = runtimeFor(spec.variant)
+		local system = spec.system or "passive"
+		local openActives, openPassives = Model.slotsAt(rt, spec.level or 60)
+		local actives = spec.actives or openActives
+		local passives = if system == "passive" then (spec.passives or openPassives) else 0
 		local opts = {
-			system = spec.system or "current",
-			share = spec.share or rt.Config.UnequippedShare,
+			system = system,
+			share = spec.share or (if system == "passive" then vrt.Config.PassiveShare else P.LegacyUnequippedShare),
 			milestoneScale = spec.milestones or 1,
-			milestoneCurve = spec.curve,
 			starters = P.Starters,
 			mastery = { level = spec.mastery or 0, table = P.Mastery },
 		}
 		local columns, kept = {}, {}
 		local spent = { coins = {}, crystals = {} }
 		for player = 1, PLAYERS do
-			local skills = collectionOf(distId, spec.size, player, spec.cache ~= false)
+			local skills = collectionOf(vrt, rollKey, distId, spec.size, player, spec.cache ~= false)
 			local selectRng = Model.rng(Model.hash(seed, DIST[distId], spec.size, player, 77))
-			local assignment, weights = Model.select(rt, selectRng, skills, spec.actives or 4, spec.passives or 0, spec.method or "random", opts)
+			local assignment, weights = Model.select(vrt, selectRng, skills, actives, passives, spec.method or "random", opts)
 			if (spec.rerolls or 0) > 0 then
 				skills = Model.cloneSkills(skills)
-				weights = weights or Model.weights(rt, rt.Formulas.compute(Model.sources(rt, skills, assignment, opts)), "damage")
+				weights = weights or Model.weights(vrt, vrt.Formulas.compute(Model.sources(vrt, skills, assignment, opts)), "damage")
 				local rerollRng = Model.rng(Model.hash(seed, DIST[distId], spec.size, player, 99))
-				local coins, crystals = Model.reroll(rt, rerollRng, skills, assignment, spec.roles or { active = true }, spec.rerolls, weights :: any, COSTS)
+				local coins, crystals = Model.reroll(vrt, rerollRng, skills, assignment, spec.roles or { active = true }, spec.rerolls, weights :: any, COSTS)
 				table.insert(spent.coins, coins)
 				table.insert(spent.crystals, crystals)
 			end
-			local sources = Model.sources(rt, skills, assignment, opts)
-			for key, value in evaluate(sources) do
+			local sources = Model.sources(vrt, skills, assignment, opts)
+			for key, value in evaluate(sources, vrt) do
 				columns[key] = columns[key] or {}
 				table.insert(columns[key], value)
 			end

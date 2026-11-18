@@ -170,6 +170,7 @@ TESTE MANUAL). MCP só no universo de teste 10776742534, depois da integração,
 | 2026-11-18 | A: definições em `Config/Resources.Definitions`; `Granted.resources` ausente quando a missão não dá recurso; A altera em `Admin.spec` só a lista de categorias do painel (acrescenta `Resources`) | A (sem efeito sobre B) |
 | 2026-11-18 | Integração A + B (`integration` → `main`): faixa de qualidade única conferida por teste (`ProfileSchema.ROLL_QUALITY_*` = `Config/Substats.Quality`); rolagens de teste só em `testRolls`, posse de `Test<Raridade>` = rolagem em `testRolls` com DevMode, concedida pelo Owner Panel (`GrantTestSkills`) | dono |
 | 2026-11-18 | Seção 8: Passive Loadout, marcos decrescentes (P3) e regras P1–P4 congelados; parte P-A (persistência estrutural, CLI) entregue | dono (P1–P4) |
+| 2026-11-18 | P-B integrada na `main` (conferida com a seção 8). Seção 9 (etapa C, reroll) revisada pelo CLI; contradição C1 (pendência de teste × pendência única) aguarda o dono | CLI; C1 pendente |
 
 ## 8. Passive Loadout e marcos decrescentes (congelado em 2026-11-18)
 Decisões: `docs/GAME_DESIGN_V2.md` §21 (P1–P4). Valores PROVISÓRIOS; regras REGRA. Etapas: **P-A** (CLI,
@@ -283,4 +284,83 @@ persistência estrutural, entregue), **P-B** (Desktop: runtime do Passive Loadou
 - Remote com argumentos hostis e rate limit compartilhado com `equip`.
 - `ClearPassives` exige confirmação.
 - Marcos decrescentes: 5, 6, 10, 11 e 30 marcos por raridade; nunca diminuem ao ganhar uma skill.
+- `Simulation.spec` verde sem edição.
+
+## 9. Etapa C: reroll de substats (revisão 2026-11-18; aguarda o dono só em C1)
+Base: `GAME_DESIGN_V2.md` §5, D3, D7, D9, P2, P4; seções 2, 3.1, 4 e 8.3 deste contrato. Valores PROVISÓRIOS (D3).
+Etapa do Desktop sobre a `main` com A, B, P-A e P-B integradas.
+
+### 9.1 Ponto que o contrato atual deixa contraditório
+- **C1 (decisão do dono):** a seção 4 diz que uma `Pending` de teste, com DevMode desligado, "não bloqueia reroll real e
+  não é apagada", mas `abilities.pendingReroll` guarda uma só. **Recomendação:** campo próprio
+  `abilities.testPendingReroll` (mesmo formato, sem `test`), espelhando `rolls` × `testRolls` (D5); `pendingReroll` passa a
+  ser só de produção. Uma por espaço; produção nunca lê nem apaga a de teste. Não exige `VERSION` nova (campos
+  desconhecidos já são preservados); a leitura estrutural é do CLI (`ProfileSchema`, `PlayerData.spec`). Alternativa sem
+  campo novo: com DevMode desligado, a pendência de teste bloqueia o reroll real (`PendingTest`) até ser resolvida com DevMode.
+
+### 9.2 Configuração (Desktop)
+- `Config/Substats.Reroll = { Resource = "ReforgeCrystal", Crystals = 1, Coins = { Common = 100, Uncommon = 200, Rare = 350,
+  Epic = 600, Legendary = 1000, Mythic = 1500 } }` (D3, PROVISÓRIO; sem aumento por rerolls anteriores).
+- `GameConfig.Skills.RerollCooldown`: intervalo por jogador entre pedidos de reroll (valor proposto pelo Desktop).
+- Depois da integração, o CLI tira `RerollCoins` de `tools/sim/params` e passa a ler `Config/Substats.Reroll`.
+
+### 9.3 Operações (servidor, `server/RerollService`)
+- **Elegibilidade:** a de 8.3 (oficial possuída com rolagem e raridade de `Config/Substats`, sistema ligado; nunca inicial
+  nem Energy Blast/provisória; `Test<Raridade>` só com DevMode e rolagem em `testRolls`), seja qual for o papel (ativa,
+  passiva, nenhum). Conferida ao iniciar **e de novo ao aceitar**.
+- **Iniciar `start(player, abilityId)`**, nesta ordem, sem gastar nada nas recusas: rate limit; perfil pronto; sistema
+  ligado; `InCombat` (`ArenaService.getBossFor`, P2); `NotPersistent` (D7, antes de sortear); posse e elegibilidade;
+  pendência existente no mesmo espaço → recusa `Pending` **devolvendo a pendência salva** (repetir o pedido nunca cobra
+  duas vezes). Então:
+  1. sorteia o candidato com `SubstatRoller.roll` (regra atual, `v` atual) **fora** da transação;
+  2. `PlayerDataService.transact(player, { coins = Coins[rarity], resources = { ReforgeCrystal = Crystals } },
+     "abilities", mutate)`, em que `mutate` só grava `{ abilityId, txn = GUID do servidor, v, stats, at }` (com `test = true`
+     ou no campo de teste, conforme C1). Débito e pendência ficam no mesmo documento: são salvos juntos ou não são salvos;
+  3. `flush(player)`: `true` → `{ ok = true, pending }`; `false` → `{ ok = false, reason = "NotConfirmed", pending }`. O
+     estado em memória continua consistente e é salvo na próxima oportunidade; nunca se anuncia sucesso sem `flush`.
+- **Aceitar `accept(player, txn)`:** recusas sem mudança: `TooFast`, `NotReady`, `SystemOff`, `InCombat`, `NoPending`
+  (nada pendente ou `txn` diferente: repetir um aceite já feito não tem efeito), `NotEligible` (skill não é mais elegível;
+  a pendência fica). Sucesso, numa única `update("abilities")`: `rolls[id]` (ou `testRolls[id]`) = `{ v, stats }` do
+  candidato e a pendência vira nil; save importante; **recálculo imediato** da fonte `Substats` antes de responder (o papel
+  da skill não muda: ativa ×1, passiva em slot aberto × `PassiveShare`, nenhum 0); estado publicado; `flush` →
+  `{ ok = true, confirmed = boolean }`.
+- **Recusar `decline(player, txn)`:** mesmas recusas menos `NotEligible`; pendência vira nil, rolagem atual intacta, save
+  importante, `flush` → `confirmed`. Custo nunca é devolvido.
+- **Consultar `get(player)`:** pendência do jogador (a de teste só com DevMode), para a interface reabrir exatamente o
+  candidato salvo. Nunca dados de outro jogador.
+- **Não muda nada nos slots:** reroll não equipa, não desequipa e não mexe em `passives`.
+- **Desconexão / falha:** ao reconectar a pendência volta como salva (sem novo sorteio, sem devolução). Queda do servidor
+  antes de qualquer save = nada aconteceu (o jogador não recebeu sucesso confirmado).
+- **Skill removida pelo painel** (`SkillRemoved`): a pendência dela é descartada sem devolução, com log.
+- **Sistema desligado (D8):** iniciar/aceitar/recusar dão `SystemOff`; pendência e rolagens intactas.
+
+### 9.4 Interfaces
+- Remote `Reroll` (RemoteFunction) `(action, arg)`: `action` ∈ `"Get"`, `"Start"` (arg = abilityId, string ≤ 100 chars do
+  catálogo), `"Accept"`/`"Decline"` (arg = txn, string ≤ 64 chars); qualquer outro tipo recusado sem gasto. Resposta
+  `{ ok, reason?, pending?, confirmed? }`, `pending = { abilityId, txn, current = stats, candidate = stats }` (só `stat`/`q`;
+  o cliente nunca envia custo, valor nem rolagem). Declarado em `default.project.json`, ligado só em `Main.server`,
+  classificado em `Remotes.spec` (argumentos hostis); `rojo serve` reiniciado.
+- Motivos: `TooFast`, `NotReady`, `SystemOff`, `InCombat`, `NotPersistent`, `NotOwned`, `NotEligible`, `Pending`,
+  `NoPending`, `InsufficientCoins`, `InsufficientResource`, `NotConfirmed`, `InvalidRequest`. Recusas esperadas = log debug;
+  `REROLL_STARTED` / `REROLL_ACCEPTED` / `REROLL_DECLINED` = info; `NotConfirmed` = warn.
+- Owner Panel: `info.pendingReroll` no retrato; ação `ClearPendingReroll` (destrutiva, confirmação, sem devolução),
+  ADMINISTRATION ONLY, para restaurar perfis de teste.
+
+### 9.5 Propriedade de arquivos
+| Arquivo | Dono |
+|---|---|
+| `server/Data/ProfileSchema` (`testPendingReroll`, se C1 aprovar o campo), `PlayerData.spec`, `docs/PERSISTENCE.md`, `tools/sim/*`, `Simulation.spec` | CLI |
+| `server/RerollService` (novo), `Config/Substats` (`Reroll`), `GameConfig` (`RerollCooldown`), `SkillService` (só o gancho de `SkillRemoved`, se preciso), `default.project.json` (`Reroll`), `Main.server`, `Remotes.spec`, `AdminService` (`info.pendingReroll`), `Admin/SkillActions`, `Reroll.spec` (novo) | Desktop |
+
+### 9.6 Testes exigidos da C
+- Débito de moedas e cristal e gravação da pendência juntos; saldo insuficiente de cada um não muda nada.
+- Idempotência: `Start` repetido devolve a mesma pendência sem cobrar; `Accept`/`Decline` repetidos ou com `txn` antigo não
+  mudam nada.
+- Persistência e reconexão com pendência; `flush` falho → `NotConfirmed` e estado consistente salvo depois.
+- `InCombat` em iniciar, aceitar e recusar, com a pendência preservada; `NotPersistent` sem gasto.
+- Elegibilidade: não possuída, inicial, Energy Blast, `Test*` com e sem DevMode, elegibilidade perdida antes do aceite.
+- Aceitar com a skill ativa, passiva em slot aberto, passiva em slot fechado e sem papel: atributos recalculados na hora,
+  sem dupla contagem; slots inalterados.
+- Isolamento do teste (conforme C1); `SkillRemoved`; sistema desligado; remote hostil e rate limit; `ClearPendingReroll`
+  exige confirmação.
 - `Simulation.spec` verde sem edição.

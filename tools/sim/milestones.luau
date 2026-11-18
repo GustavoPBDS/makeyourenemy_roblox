@@ -1,12 +1,15 @@
--- Stage E, focused report (2026-11-18): milestone strength under the adopted
--- Passive Loadout (4 actives at 100%, 20 chosen passives at 20%, others 0%).
--- Compares milestone variants (params.MilestoneVariants, HYPOTHESIS) on power,
--- build specialisation, reroll value, Mastery weight and stat saturation.
+-- Stage E, focused report: milestone strength under the runtime Passive Loadout
+-- (level 60: 4 actives at 100%, 20 chosen passives at PassiveShare, others 0%).
+-- Compares the runtime milestones (P3) with alternative configurations
+-- (params.MilestoneVariants, HYPOTHESIS, run on the real formulas through
+-- Model.withConfig) on power, build specialisation, reroll value, Mastery
+-- weight and stat saturation.
 -- Changes no value. Run from the project root:
 --   .tools\lune\lune.exe run tools/sim/milestones [seed] [--quick] [--out <file.md>]
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 
+local Model = require("./model")
 local P = require("./params")
 
 local seed, quick, out = 20261118, false, nil
@@ -34,15 +37,14 @@ local function say(text: string?)
 	table.insert(lines, text or "")
 end
 
-local PASSIVES = P.FocusPassives
 local SIZES = P.FocusCollections
 local MASTERY = 50
-local ACTIVES = #L.rt.GameConfig.Skills.SlotLevels -- level 60: every active slot is open
+local ACTIVES, PASSIVES = Model.slotsAt(L.rt, 60) -- runtime slots at level 60
 local REROLLED = ACTIVES + PASSIVES
 
 -- The adopted system with one milestone variant.
 local function base(variant: any, fields: any): any
-	local spec = { system = "passive", actives = ACTIVES, passives = PASSIVES, share = P.PassiveShare, milestones = variant.scale, curve = variant.curve, mastery = MASTERY, method = "power" }
+	local spec = { variant = variant, level = 60, mastery = MASTERY, method = "power" }
 	return with(spec, fields or {})
 end
 
@@ -51,8 +53,8 @@ say("# Marcos de coleção com o Passive Loadout adotado (simulação focada)")
 say()
 say(`Gerado por \`tools/sim/milestones.luau\`, semente {seed}, {PLAYERS} jogadores por cenário{if quick then " (modo --quick)" else ""}. **Nenhum valor foi alterado.**`)
 say()
-say("**Runtime** (módulos reais pelo harness): sorteio, valores, qualidade, fórmulas de substats e marcos, atributos finais, limites (Speed 32, DR base Common 0,2 p.p.), slots ativos por nível.")
-say(`**Hipótese**: distribuição H1 (H2, uniforme e só Mythic na saturação), 6 iniciais Common, Passive Loadout ({ACTIVES} ativas a 100%, {PASSIVES} passivas a {pct(P.PassiveShare, 0)}, demais 0%), as três variantes de marcos, Mastery projetada {MASTERY} (V2 §7) salvo onde indicado, escolha das skills pelo jogador (heurística).`)
+say(`**Runtime** (módulos reais pelo harness): sorteio, valores, qualidade, fórmulas de substats e marcos decrescentes, atributos finais, limites (Speed 32, DR base Common 0,2 p.p.), Passive Loadout no nível 60 ({ACTIVES} ativas a 100%, {PASSIVES} passivas a {pct(L.rt.Config.PassiveShare, 0)}, demais 0%).`)
+say(`**Hipótese**: distribuição H1 (H2, uniforme e só Mythic na saturação), 6 iniciais Common, as variantes de marcos que não são "Runtime" (cópia da configuração real com valores trocados), Mastery projetada {MASTERY} (V2 §7) salvo onde indicado, escolha das skills pelo jogador (heurística).`)
 say()
 say("Variantes de marcos:")
 for _, variant in P.MilestoneVariants do
