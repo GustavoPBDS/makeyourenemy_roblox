@@ -757,6 +757,80 @@ return function(T)
 		T.eq(section.testRolls, { TestEpic = drawn.S4 }, "test rolls kept in their own field")
 	end)
 
+	---------------------------------------------------------------- Passive Loadout storage (contract section 8, CLI part)
+	local function v3(abilities: any): any
+		local document = v2(0)
+		document.version = 3
+		document.resources = {}
+		document.abilities = abilities
+		return document
+	end
+
+	T.test("abilities.passives: structure repaired on read (slots, ids, repeats, active wins), never Corrupt", function()
+		local s = setup(function(store)
+			store.data[KEY] = v3({
+				loadout = { s1 = "Fireball", s2 = "Act" },
+				passives = {
+					p1 = "A",
+					p2 = "B",
+					p3 = "A", -- repeated: p1 keeps it
+					p4 = "Act", -- also active: the active slot wins
+					p20 = "Z",
+					p21 = "Over", -- beyond the storage bound
+					p0 = "Zero",
+					p07 = "Padded",
+					x1 = "Bad",
+					[5] = "NumberKey",
+					p6 = 42,
+					p7 = "",
+					p8 = string.rep("a", 101),
+				},
+			})
+		end)
+		local player = s.env.addPlayer(1)
+		T.eq(s.Data.isReady(player), true, "the profile loads")
+		T.eq(s.Data.getSection(player, "abilities").passives, { p1 = "A", p2 = "B", p20 = "Z" })
+		T.eq(#s.env.logs("DATA_REPAIRED") >= 10, true, "every dropped entry is reported")
+
+		local t = setup(function(store)
+			store.data[KEY] = v3({ passives = "nonsense" })
+		end)
+		local other = t.env.addPlayer(1)
+		T.eq(t.Data.isReady(other), true)
+		T.eq(t.Data.getSection(other, "abilities").passives, nil, "an unreadable field is dropped, not the profile")
+
+		local u = setup(function(store)
+			store.data[KEY] = v3({ loadout = { s1 = "Fireball" } })
+		end)
+		T.eq(u.Data.getSection(u.env.addPlayer(1), "abilities").passives, nil, "existing profiles: absent = nothing chosen, nothing invented")
+	end)
+
+	T.test("compatibility: the runtime without the Passive Loadout keeps abilities.passives through play and saves", function()
+		local passives = { p1 = "SynA", p2 = "TestEpic", p9 = "Unknown" }
+		local s = setup(function(store, env)
+			local catalog = env.shared("Config.Abilities")
+			for _, id in { "SynA", "SynB" } do
+				local def = table.clone(catalog.EnergyBlast)
+				def.provisional = nil
+				def.name = id
+				def.rarity = "Rare"
+				catalog[id] = def
+			end
+			store.data[KEY] = v3({ unlocked = { SynA = true }, loadout = { s1 = "Fireball" }, passives = table.clone(passives) })
+		end)
+		local player = s.env.addPlayer(1)
+		local Progression = s.env.server("ProgressionService")
+		T.eq(Progression.unlockAbility(player, "SynB", "SkillQuest"), true)
+		s.env.equip(player, 2, "SynB")
+		s.env.equip(player, 2, nil)
+		s.env.removePlayer(player)
+		local stored = s.store.data[KEY].abilities
+		T.eq(stored.passives, passives, "saved untouched: no entry lost, none rewritten")
+		T.eq(stored.unlocked.SynB, true, "and the rest of the play was saved with it")
+		local again = s.env.addPlayer(1)
+		T.eq(s.Data.getSection(again, "abilities").passives, passives, "read back on the next session")
+	end)
+
 	T.test("resources: whole positive amounts, never negative, copies only, repaired on read", function()
 		local s = setup(function(store)
 			local document = v2(0)
