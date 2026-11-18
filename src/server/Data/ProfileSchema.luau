@@ -12,7 +12,8 @@
 --   progression, abilities, relics, mastery, awakening
 --               reserved for the progression systems (written through PlayerDataService.update).
 --               abilities: unlocked, loadout (V1); rolls, testRolls = { [abilityId] = Roll } and
---               pendingReroll = Pending? (V2 substats). Roll = { v, stats = { { stat, q } } }:
+--               pendingReroll / testPendingReroll = Pending? (V2 substats; the test one only for
+--               DevMode test skills, like testRolls). Roll = { v, stats = { { stat, q } } }:
 --               the stat name and the rolled quality q (10000 = 100%), never the final value.
 --               passives = { p1..p20 = abilityId } (Passive Loadout; absent = none chosen).
 --   quests      { states = { [questId] = ... } }   quest progress; owned by QuestService
@@ -189,8 +190,47 @@ local function cleanRoll(roll: any, where: string, repairs: { string }): any?
 	return stats and { v = roll.v, stats = stats }
 end
 
--- abilities.rolls / testRolls / pendingReroll: anything unusable is dropped and
--- reported. Never "Corrupt": the rest of the profile is still fine.
+-- Pending = { abilityId, txn, v, stats, at }: identity (txn, made by the server),
+-- skill, candidate drawn (v + stats) and time. Exactly valid or not usable: no
+-- clamping, no dropped entry, since the candidate must be the one that was paid
+-- for. Returns a clean copy, or nil and the reason. Only the two fields below hold
+-- one; a `test` flag is not part of the format (test choices live in their own field).
+local PENDING_FIELDS = { "pendingReroll", "testPendingReroll" }
+ProfileSchema.PENDING_FIELDS = PENDING_FIELDS
+
+function ProfileSchema.validatePending(pending: any): (any?, string?)
+	if type(pending) ~= "table" then
+		return nil, "NotATable"
+	elseif not isId(pending.abilityId) or not isId(pending.txn) then
+		return nil, "Identity"
+	elseif not isWhole(pending.at, 0) or not isWhole(pending.v, 1) then
+		return nil, "Header"
+	elseif pending.test ~= nil then
+		return nil, "TestFlag"
+	elseif type(pending.stats) ~= "table" or #pending.stats < 1 or #pending.stats > #STAT_NAMES then
+		return nil, "Stats"
+	end
+	local stats, seen, count = {}, {}, 0
+	for _ in pending.stats do
+		count += 1
+	end
+	if count ~= #pending.stats then
+		return nil, "Stats"
+	end
+	for index, entry in pending.stats do
+		local stat = type(entry) == "table" and entry.stat
+		local q = type(entry) == "table" and entry.q
+		if not table.find(STAT_NAMES, stat) or seen[stat] or not isWhole(q, ProfileSchema.ROLL_QUALITY_MIN) or q > ProfileSchema.ROLL_QUALITY_MAX then
+			return nil, "Stats"
+		end
+		seen[stat] = true
+		stats[index] = { stat = stat, q = q }
+	end
+	return { abilityId = pending.abilityId, txn = pending.txn, v = pending.v, stats = stats, at = pending.at }
+end
+
+-- abilities.rolls / testRolls: anything unusable is dropped and reported. Never
+-- "Corrupt": the rest of the profile is still fine.
 local function normalizeRolls(abilities: any, repairs: { string })
 	for _, field in { "rolls", "testRolls" } do
 		local rolls = abilities[field]
@@ -207,15 +247,13 @@ local function normalizeRolls(abilities: any, repairs: { string })
 			end
 		end
 	end
-	local pending = abilities.pendingReroll
-	if pending ~= nil then
-		local clean = type(pending) == "table" and isId(pending.abilityId) and isId(pending.txn) and (pending.test == nil or type(pending.test) == "boolean") and isFinite(pending.at) and cleanRoll(pending, "abilities.pendingReroll", repairs)
-		if clean then
-			clean.abilityId, clean.txn, clean.test, clean.at = pending.abilityId, pending.txn, pending.test, pending.at
-			abilities.pendingReroll = clean
-		else
-			table.insert(repairs, "abilities.pendingReroll dropped")
-			abilities.pendingReroll = nil
+	-- A pending reroll choice is never dropped nor changed here: it already cost
+	-- coins and a crystal. One that is not exactly valid stays saved as it is and
+	-- is only reported; the runtime reads it through validatePending.
+	for _, field in PENDING_FIELDS do
+		local pending = abilities[field]
+		if pending ~= nil and not ProfileSchema.validatePending(pending) then
+			table.insert(repairs, `abilities.{field} unusable (kept as saved)`)
 		end
 	end
 end
