@@ -236,6 +236,24 @@ return function(T)
 	end)
 
 	---------------------------------------------------------------- skills
+	T.test("skills: starter and test skills are not grantable; the panel's count and Grant all agree", function()
+		-- The real catalog today: one starter skill (Fireball) and test content (EnergyBlast).
+		local g = game(1, 1, function(env)
+			local catalog = env.shared("Config.Abilities")
+			catalog.TestFlame, catalog.TestGuard, catalog.TestElite = nil, nil, nil
+			table.clear(env.shared("Config.Quests"))
+		end)
+		local owner = g.p[1]
+		local _, panel = admin(g, owner, "GrantAllSkills", owner)
+		T.eq({ panel.ok, panel.reason }, { false, "NoOfficialSkills" })
+		T.eq(#panel.data.options.skill, 0, "the panel lists no grantable skill either")
+		T.eq(admin(g, owner, "GrantSkill", owner, "Fireball"), { false, "InvalidValue" }, "a starter skill is everyone's")
+		T.eq(admin(g, owner, "RemoveSkill", owner, "Fireball", true), { false, "InvalidValue" })
+		T.eq(admin(g, owner, "GrantSkill", owner, "EnergyBlast"), { false, "InvalidValue" })
+		T.eq(g.Progression.getUnlockedAbilities(owner), {})
+		T.eq(#g.env.takeErrors(), 0)
+	end)
+
 	T.test("skills: grant ignores requirements but keeps the collection's guarantees; removal takes bonus and slot with it", function()
 		local g = game(1, 1)
 		local owner = g.p[1]

@@ -92,7 +92,8 @@ local function readValue(spec: any, value: any): (boolean, any)
 	elseif spec.kind == "number" then
 		return isWhole(value) and value >= spec.min and value <= spec.max, value
 	elseif spec.kind == "skill" then
-		return isId(value) and Abilities[value] ~= nil and not Abilities[value].provisional, value
+		-- Grantable skills only, as in options.skill: not test content, not a starter skill.
+		return isId(value) and Abilities[value] ~= nil and not Abilities[value].provisional and not Abilities[value].starter, value
 	elseif spec.kind == "item" then
 		return isId(value) and Items[value] ~= nil, value
 	elseif spec.kind == "quest" then

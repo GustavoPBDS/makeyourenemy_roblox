@@ -49,7 +49,8 @@ return {
 				local before = count(context.target)
 				local ids = {}
 				for abilityId, definition in Abilities do
-					if not definition.provisional then
+					-- Same list as the panel's options: starter skills are everyone's, test content is never collected.
+					if not definition.provisional and not definition.starter then
 						table.insert(ids, abilityId)
 					end
 				end
