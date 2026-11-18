@@ -10,6 +10,7 @@ local PlayerDataService = require(script.Parent.PlayerDataService)
 local PlayerStatsService = require(script.Parent.PlayerStatsService)
 local ProgressionService = require(script.Parent.ProgressionService)
 local QuestService = require(script.Parent.QuestService)
+local ResourceService = require(script.Parent.ResourceService)
 local SkillService = require(script.Parent.SkillService)
 local WorldInteractionService = require(script.Parent.WorldInteractionService)
 
@@ -25,6 +26,7 @@ SkillService.start()
 ArenaService.start()
 QuestService.start()
 WorldInteractionService.start()
+ResourceService.start()
 
 Remotes.GetInventory.OnServerInvoke = function(player: Player)
 	local ready = PlayerDataService.waitUntilReady(player) -- yields until data is loaded

@@ -36,7 +36,7 @@ O custo dessa escolha é não ter histórico em produção: os itens da seção 
 | Situação | Servidor público | Studio |
 |---|---|---|
 | Sem dados (chave inexistente) | Perfil novo | Perfil novo |
-| V1 | Migrado para V2 na mesma escrita | idem |
+| V1 ou V2 | Migrado para V3 (V1 → V2 → V3) na mesma escrita | idem |
 | Valor de folha inválido (saldo negativo, contador quebrado) | Corrigido e registrado (`DATA_REPAIRED`) | idem |
 | DataStore falhando por `LoadTimeout` | Jogador removido: "We couldn't load your data..." | Sessão sem salvamento (`DATA_SESSION_ONLY`) |
 | Lock de outra sessão ativa | Removido: "Your data is still being saved by another server..." | Sessão sem salvamento |
@@ -71,11 +71,13 @@ Parâmetros em `GameConfig.Data`:
 
 As relações entre eles são verificadas em `tests/specs/Config.spec.luau`.
 
-## 5. Documento V2 e API
+## 5. Documento V3 e API
 
-Formato no cabeçalho de `ProfileSchema.luau`. Seções: `currencies`, `items`, `dropMisses`, `progression`, `abilities`, `relics`, `mastery`, `awakening`, `quests`, `receipts`, `meta` (mais `session`, só no DataStore). `relics`, `mastery` e `awakening` estão reservadas vazias. `quests` foi acrescentada depois da V2 sem mudar a versão: um documento salvo sem ela ganha a seção vazia na carga, e nada mais é alterado. Campos desconhecidos são preservados. Store e chave não mudaram (`PlayerData_v1`, `u_<UserId>`); a versão é o campo `version` do documento.
+V3 (2026-11-18, Game Design V2 Fase 1, contrato `docs/design-v2/PHASE1_CONTRACT.md` seção 2): seção `resources` (recursos empilháveis, separados dos itens únicos) e, dentro de `abilities`, `rolls` / `testRolls` / `pendingReroll` dos substats, salvos como tipo + qualidade (nunca o valor final) e lidos de forma defensiva (entrada inválida descartada ou limitada e registrada, nunca `Corrupt`). A migração V2 → V3 só acrescenta `resources` vazio; nenhuma rolagem é criada nela. Subir a versão faz um servidor antigo recusar o documento V3 (`NewerVersion`) em vez de escrevê-lo.
 
-Nenhum módulo recebe a tabela interna do perfil. Leitura: `getCoins`, `hasItem`, `getItemIds`, `getDropMisses`, `hasReceipt`, `getSection` e `getSnapshot` (cópias). Alteração: `addCoins`, `spendCoins`, `unlockItem`, `setDropMisses`, `update(player, seção, função)` para as seções reservadas (desfeito se a função falhar ou deixar algo que o DataStore não aceita), `applyReceipt(player, id, concessão)`. Salvamento: `requestSave`, `flush`.
+Formato no cabeçalho de `ProfileSchema.luau`. Seções: `currencies`, `items`, `resources`, `dropMisses`, `progression`, `abilities`, `relics`, `mastery`, `awakening`, `quests`, `receipts`, `meta` (mais `session`, só no DataStore). `relics`, `mastery` e `awakening` estão reservadas vazias. `quests` foi acrescentada depois da V2 sem mudar a versão: um documento salvo sem ela ganha a seção vazia na carga, e nada mais é alterado. Campos desconhecidos são preservados. Store e chave não mudaram (`PlayerData_v1`, `u_<UserId>`); a versão é o campo `version` do documento.
+
+Nenhum módulo recebe a tabela interna do perfil. Leitura: `getCoins`, `hasItem`, `getItemIds`, `getDropMisses`, `hasReceipt`, `getSection` e `getSnapshot` (cópias). Recursos: `getResource`, `getResources`, `addResource`, `spendResource`, `onResourceChanged` (regras em `ResourceService`). Transação atômica: `transact(player, custo, seção, função)` paga moedas e recursos e altera uma seção reservada juntos ou nada; recusada na sessão sem salvamento (`NotPersistent`); quem precisa confirmar chama `flush` antes de anunciar sucesso. Alteração: `addCoins`, `spendCoins`, `unlockItem`, `setDropMisses`, `update(player, seção, função)` para as seções reservadas (desfeito se a função falhar ou deixar algo que o DataStore não aceita), `applyReceipt(player, id, concessão)`. Salvamento: `requestSave`, `flush`.
 
 Para os sistemas futuros:
 - Atributos derivados (HP, dano, etc.) são calculados no servidor a partir do que está salvo; não são gravados.
@@ -104,6 +106,6 @@ Já feito pelo usuário: item obtido por drop, jogo fechado com Alt+F4 em seguid
 - **Sem uso em produção.** A lógica passou por 43 testes próprios e 46 mutações no harness, mas o harness é um modelo do DataStore, não o DataStore.
 - **Servidor que cai sem liberar o lock**: os jogadores que estavam nele não conseguem entrar por até `LockExpiry` (15 min) e perdem o que mudou desde o último save confirmado (até `AutosaveInterval`, menos para eventos prioritários). Reduzir `LockExpiry` diminui a espera e aumenta o risco de assumir o lock de um servidor apenas lento.
 - **DataStore fora do ar por mais de `FinalSaveWindow`** depois que o jogador sai: o progresso não salvo daquela sessão se perde (registrado).
-- **Atualização do jogo**: servidores com o código antigo (V1) não leem documentos V2 e deixam o jogador em sessão sem salvamento. Publicar com "Migrate To Latest Update" / encerrando os servidores antigos.
+- **Atualização do jogo**: servidores com código antigo não leem documentos de versão mais nova (V2 → V3 desde 2026-11-18) e removem o jogador (sessão sem salvamento no Studio). Publicar com "Migrate To Latest Update" / encerrando os servidores antigos.
 - **Relógios**: a expiração compara `os.time()` de servidores diferentes; um desvio de segundos é irrelevante frente a 15 min.
 - **Recibos** crescem sem poda; decidir um limite quando a monetização for implementada.

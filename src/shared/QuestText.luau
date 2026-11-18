@@ -3,6 +3,7 @@
 -- tests. What the server hid (secret steps and objectives) arrives without text
 -- and is shown as "???".
 local Abilities = require(script.Parent.Config.Abilities)
+local Resources = require(script.Parent.Config.Resources)
 
 local HIDDEN = "???"
 local STATUS = {
@@ -37,10 +38,21 @@ local function skillName(abilityId: string): string
 end
 
 -- "Energy Blast, 100 coins, 50 XP", or nil when there is nothing.
-local function rewardText(abilities: { string }?, coins: number?, xp: number?): string?
+local function rewardText(abilities: { string }?, coins: number?, xp: number?, resources: { [string]: number }?): string?
 	local parts = {}
 	for _, abilityId in abilities or {} do
 		table.insert(parts, skillName(abilityId))
+	end
+	local resourceIds = {}
+	for resourceId, amount in (type(resources) == "table" and resources) or {} do
+		if type(amount) == "number" and amount > 0 then
+			table.insert(resourceIds, resourceId)
+		end
+	end
+	table.sort(resourceIds)
+	for _, resourceId in resourceIds do
+		local definition = Resources.Definitions[resourceId]
+		table.insert(parts, `{resources[resourceId]}x {if definition then definition.name else resourceId}`)
 	end
 	if type(coins) == "number" and coins > 0 then
 		table.insert(parts, `{coins} coins`)
@@ -78,7 +90,7 @@ function QuestText.describe(view: any): string
 		end
 	end
 	local received = if view.rewardTaken and view.status ~= "Claimed" then "  (already received)" else ""
-	table.insert(lines, "Reward: " .. (rewardText(view.rewards.abilities, view.rewards.coins, view.rewards.xp) or "none") .. received)
+	table.insert(lines, "Reward: " .. (rewardText(view.rewards.abilities, view.rewards.coins, view.rewards.xp, view.rewards.resources) or "none") .. received)
 	return table.concat(lines, "\n")
 end
 
@@ -101,7 +113,7 @@ end
 
 -- "Received: ..." for what a claim actually gave.
 function QuestText.granted(granted: any): string?
-	local text = rewardText(granted.abilities, granted.coins, granted.xp)
+	local text = rewardText(granted.abilities, granted.coins, granted.xp, granted.resources)
 	return if text then "Received: " .. text else nil
 end
 

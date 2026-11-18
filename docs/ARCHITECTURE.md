@@ -194,6 +194,9 @@ Fila e reserva não fazem yield: cada checar-e-mudar é atômico. Os únicos yie
 | Outro tipo de encontro (tutorial solo, semanal) | `encounter.kind` e `getTargets` por encontro já existem; falta arena própria e regra de participantes |
 | Modificadores de boss | aplicar sobre o `config` devolvido por `BossBuilder` antes de `Boss.new` |
 | Gasto de moedas | `PlayerDataService.spendCoins(player, valor)`: devolve `false` sem alterar nada se não houver saldo |
+| Recurso empilhável novo (cristal, consumível, material) | entrada em `Config/Resources.Definitions` (id estável, nome livre); conceder por `ResourceService.grant(player, id, qtd, fonte)` com fonte de `Config/Resources.Sources`; o cliente lê o atributo `Resource_<id>`; Owner Panel ganha Give/Take sozinho |
+| Custo com vários recursos ou custo + mudança de estado (reroll, compras de gameplay) | `PlayerDataService.transact(player, { coins, resources }, seção, função)`: tudo ou nada, recusado sem salvamento; `flush` antes de anunciar sucesso |
+| Recompensa de missão com recurso | `rewards.resources = { [id] = qtd }` em `Config/Quests` (validado pelo `QuestCatalog`) |
 
 ## 10. Padrões
 
