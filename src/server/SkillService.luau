@@ -5,20 +5,31 @@
 -- through PlayerDataService. What is stored is never trusted as is: getLoadout
 -- returns only skills that exist, that the player still has, without repeats,
 -- in slots open at the player's level. This module keeps no loadout in memory.
+--
+-- It also owns the "Substats" source of PlayerStatsService, because it is the
+-- one that knows what is equipped: each rolled skill (ProgressionService) gives
+-- 100% of its substats while it is in the usable loadout and
+-- Config/Substats.UnequippedShare otherwise, never both. Rebuilt (replaced, never
+-- added to) on load, equip, level change, and every change of the collection.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = ReplicatedStorage.Shared.Config
 local Abilities = require(Config.Abilities)
 local GameConfig = require(Config.GameConfig)
+local Substats = require(Config.Substats)
 local ArenaService = require(script.Parent.ArenaService)
 local GameEvents = require(script.Parent.GameEvents)
 local PlayerDataService = require(script.Parent.PlayerDataService)
+local PlayerStatsService = require(script.Parent.PlayerStatsService)
 local ProgressionService = require(script.Parent.ProgressionService)
+local SubstatMath = require(script.Parent.Progression.SubstatMath)
 
 local Rules = GameConfig.Skills
 local SLOT_COUNT = #Rules.SlotLevels
 local LOADOUT_ATTRIBUTE = "Loadout" -- "id;id;;" one field per slot (read by the client UI)
+local SUBSTATS_SOURCE = "Substats"
+local EQUIPPED_SHARE = 1
 
 local SkillService = {}
 local lastChange: { [Player]: number } = {}
@@ -82,6 +93,31 @@ local function publish(player: Player)
 	end
 end
 
+-- Rebuilds the Substats source from the rolls and the usable loadout.
+local function refreshSubstats(player: Player)
+	if not player:IsDescendantOf(Players) then
+		return
+	end
+	local equipped = {}
+	for _, abilityId in SkillService.getLoadout(player) do
+		equipped[abilityId] = true
+	end
+	local modifiers = {}
+	for _, skill in ProgressionService.getRolledSkills(player) do
+		local share = if equipped[skill.id] then EQUIPPED_SHARE else Substats.UnequippedShare
+		for _, modifier in SubstatMath.rollModifiers(skill.roll, skill.rarity, share, Substats) do
+			table.insert(modifiers, modifier)
+		end
+	end
+	PlayerStatsService.setSource(player, SUBSTATS_SOURCE, modifiers)
+end
+
+-- Loadout attribute and Substats source: everything that follows the loadout.
+local function refresh(player: Player)
+	publish(player)
+	refreshSubstats(player)
+end
+
 ---------------------------------------------------------------- changes
 -- Puts a skill in a slot (replacing what was there), or empties the slot when
 -- `abilityId` is nil. A skill already in another slot is moved, so it is never
@@ -126,14 +162,14 @@ function SkillService.equip(player: Player, slot: any, abilityId: any): (boolean
 	if not ok then
 		return false, "NotReady"
 	end
-	publish(player)
+	refresh(player)
 	return true, nil
 end
 
 ---------------------------------------------------------------- lifecycle
 local function onPlayerAdded(player: Player)
 	if PlayerDataService.waitUntilReady(player) then
-		publish(player)
+		refresh(player)
 	end
 end
 
@@ -147,7 +183,9 @@ function SkillService.start()
 	end)
 	-- A new level may open a slot that already holds a saved skill (and a level
 	-- lowered by the administration closes one: its skill stays saved, unusable).
-	ProgressionService.onLevelChanged(publish)
+	-- An opened or closed slot also moves its skill between 100% and the unequipped share.
+	ProgressionService.onLevelChanged(refresh)
+	ProgressionService.onCollectionChanged(refreshSubstats)
 	-- A skill taken out of the collection leaves the loadout for good, so getting
 	-- it again later does not put it back in a slot by itself.
 	GameEvents.on("SkillRemoved", function(player, removed)
@@ -160,7 +198,7 @@ function SkillService.start()
 				end
 			end
 		end, true)
-		publish(player)
+		refresh(player)
 	end)
 end
 

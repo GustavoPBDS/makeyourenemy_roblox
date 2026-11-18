@@ -69,9 +69,9 @@ return function(T)
 	end
 
 	---------------------------------------------------------------- unlocking
-	T.test("one entry point for every way of obtaining a skill: once, with bonus, saved", function()
+	T.test("one entry point for every way of obtaining a skill: once, with one substat roll, saved", function()
 		local g = game(1, function(env)
-			addSkill(env, "TestGuard", { bonuses = { { stat = "MaxHealth", kind = "percent", value = 0.02 } } })
+			addSkill(env, "TestGuard", { rarity = "Common" })
 		end)
 		local player, store = g.p[1], g.env.dataStore()
 		g.env.advance(g.env.GameConfig.Data.MinSaveInterval + 1)
@@ -83,14 +83,18 @@ return function(T)
 		table.sort(sources)
 		T.eq(sources, { "BossDrop", "DailyReward", "Event", "GuardianDrop", "SkillQuest", "WeeklyContract" })
 
+		local unequipped = 100 * (1 + 0.05 * 0.95 * 0.2) -- env.random.force = 0: MaxHealth at 95%, 20% while unequipped
+		g.env.random.force = 0
 		T.eq({ g.Progression.unlockAbility(player, "TestGuard", "BossDrop") }, { true })
-		T.near(g.Stats.get(player).MaxHealth, 102, 1e-9, "permanent bonus applied")
+		g.env.random.force = nil
+		T.near(g.Stats.get(player).MaxHealth, unequipped, 1e-9, "substats applied")
 		for _, sourceId in sources do -- whoever grants it again changes nothing
 			T.eq({ g.Progression.unlockAbility(player, "TestGuard", sourceId) }, { false, "AlreadyUnlocked" })
 		end
-		T.near(g.Stats.get(player).MaxHealth, 102, 1e-9, "no second bonus")
+		T.near(g.Stats.get(player).MaxHealth, unequipped, 1e-9, "no second roll")
 		g.env.advance(g.env.GameConfig.Data.PrioritySaveDelay + 2)
 		T.eq(store.data.u_1.abilities.unlocked, { TestGuard = true }, "saved with priority")
+		T.eq(store.data.u_1.abilities.rolls, { TestGuard = { v = 1, stats = { { stat = "MaxHealth", q = 9500 } } } }, "with its roll")
 
 		T.eq({ g.Progression.unlockAbility(player, "TestFlame", "Lottery") }, { false, "UnknownSource" })
 		T.eq({ g.Progression.unlockAbility(player, "TestFlame", nil) }, { false, "UnknownSource" })
@@ -110,7 +114,11 @@ return function(T)
 		for _, entry in g.Progression.getCollection(player) do
 			owned[entry.id] = entry.owned
 		end
-		T.eq(owned, { EnergyBlast = true, Fireball = true, TestElite = false, TestFlame = true, TestWave = false })
+		T.eq(owned, {
+			EnergyBlast = true, Fireball = true, TestElite = false, TestFlame = true, TestWave = false,
+			-- DevMode test skills of each rarity (substats): listed, owned only once the owner panel grants them
+			TestCommon = false, TestUncommon = false, TestRare = false, TestEpic = false, TestLegendary = false, TestMythic = false,
+		})
 		T.eq(player:GetAttribute("Skills"), "EnergyBlast;Fireball;TestFlame", "what the client may equip")
 
 		T.eq({ g.Progression.unlockAbility(player, "TestElite", "SkillQuest") }, { false, "RequirementNotMet" })

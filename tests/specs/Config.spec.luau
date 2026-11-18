@@ -96,15 +96,19 @@ return function(T)
 				T.ok(c.Elements[def.element], `{id}.element`)
 				T.ok(c.Rarities[def.rarity], `{id}.rarity`)
 				T.ok(type(def.description) == "string" and def.description ~= "", `{id}.description`)
-				if def.starter then -- everyone has it: nothing to obtain, and no bonus for a free skill
-					T.no(def.bonuses, `{id}: a starter skill gives no permanent bonus`)
+				if def.starter then -- everyone has it: nothing to obtain
 					T.no(def.requirements, `{id}: a starter skill has no requirements`)
 				else
 					T.ok(type(def.obtain) == "table" and #def.obtain > 0, `{id}.obtain: say how the skill can be obtained`)
 				end
 			else
 				T.no(def.starter, `{id}: test content is not a starter skill`)
+				if def.substatTest then -- DevMode test skill of one rarity (Game Design V2 D5)
+					T.ok(c.Rarities[def.rarity], `{id}: a substat test skill has a rarity`)
+				end
 			end
+			T.no(def.bonuses, `{id}: the bonuses field was retired (Game Design V2 D6): substats are rolled per player`)
+			T.ok(def.substatTest == nil or def.provisional, `{id}: substatTest is test content only`)
 			T.ok(def.element == nil or c.Elements[def.element], `{id}.element is not an official element`)
 			T.ok(def.rarity == nil or c.Rarities[def.rarity], `{id}.rarity is not an official rarity`)
 			for _, sourceId in def.obtain or {} do
@@ -169,10 +173,9 @@ return function(T)
 		T.eq(c.env.gatePrompt().KeyboardKeyCode, controls.InteractKey)
 	end)
 
-	T.test("player stats, level curve, boss XP and ability bonuses are well formed", function()
+	T.test("player stats, level curve and boss XP are well formed", function()
 		local c = load()
 		local stats, progression = c.env.shared("Config.PlayerStats"), c.env.shared("Config.Progression")
-		local Formulas = c.env.server("Progression.StatFormulas")
 		T.eq(#stats.Order, 7, "seven stats")
 		for _, stat in stats.Order do
 			local base, limits = stats.Base[stat], stats.Limits[stat]
@@ -195,13 +198,6 @@ return function(T)
 
 		positive(c.Reward.Xp.Base, "RewardConfig.Xp.Base")
 		positive(c.Reward.Xp.CategoryMult.Standard, "RewardConfig.Xp.CategoryMult.Standard")
-
-		for id, def in c.Abilities do
-			for index, bonus in def.bonuses or {} do
-				T.no(Formulas.checkModifier(bonus), `{id}.bonuses[{index}]`)
-				T.ok(bonus.kind ~= "multiplier", `{id}.bonuses[{index}]: collection bonuses are flat or percent`)
-			end
-		end
 	end)
 
 	T.test("persistence timings keep the session lock safe", function()
