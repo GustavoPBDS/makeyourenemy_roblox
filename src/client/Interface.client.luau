@@ -245,6 +245,17 @@ else
 	hud.showToast("Couldn't load your items.")
 end
 
+-- PROVISIONAL (stage D owns the reroll interface): a reroll paid before a
+-- disconnect is still waiting for the player's choice; only say so.
+task.spawn(function()
+	local ok, result = pcall(function()
+		return Remotes.Reroll:InvokeServer("Get")
+	end)
+	if ok and type(result) == "table" and type(result.pending) == "table" then
+		hud.showToast("A substat reroll is waiting for your choice.")
+	end
+end)
+
 -- Quest progress pushed by the server. Kept last: a remote missing from the
 -- place must not stop anything above.
 task.spawn(loadQuests)

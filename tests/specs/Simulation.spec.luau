@@ -25,14 +25,14 @@ return function(T)
 	end
 
 	T.test("params hold only hypotheses: no copy of a runtime substat value, share or slot table", function()
-		for _, key in { "Base", "BaseCommon", "Rarity", "Quality", "QualityMin", "QualityMax", "QualityOne", "UnequippedShare", "PassiveShare", "MilestoneStep", "MilestoneReturns", "PassiveSlotLevels", "SlotLevels" } do
+		for _, key in { "Base", "BaseCommon", "Rarity", "Quality", "QualityMin", "QualityMax", "QualityOne", "UnequippedShare", "PassiveShare", "MilestoneStep", "MilestoneReturns", "PassiveSlotLevels", "SlotLevels", "Reroll", "RerollCoins", "RerollCrystals" } do
 			T.eq(Params[key], nil, `tools/sim/params.luau must not define {key}: read the runtime`)
 		end
 		local env = T.env()
 		local config = env.shared("Config.Substats")
 		for _, rarity in Params.Rarities do
 			T.ok(config.Rarities[rarity] ~= nil, `simulated rarity {rarity} exists in Config/Substats`)
-			T.ok(Params.RerollCoins[rarity] ~= nil, `reroll cost for {rarity}`)
+			T.ok(config.Reroll.Coins[rarity] ~= nil, `runtime reroll cost for {rarity}`)
 		end
 	end)
 
@@ -144,6 +144,33 @@ return function(T)
 		check("with the six DevMode test skills, one of them passive")
 		change(Skills.equip(player, 1, nil))
 		check("after unequipping: the skill gives 0")
+
+		-- the simulator charges what RerollService charges (one attempt on a passive Mythic)
+		local Data = env.server("PlayerDataService")
+		local Reroll = env.server("RerollService")
+		Data.addCoins(player, 5000)
+		Data.addResource(player, rt.Config.Reroll.Resource, 2)
+		local before = { Data.getCoins(player), Data.getResource(player, rt.Config.Reroll.Resource) }
+		local result, done = nil, false
+		env.scheduler.task.spawn(function()
+			result = Reroll.start(player, "SynMythic2")
+			done = true
+		end)
+		for _ = 1, 400 do
+			if done then
+				break
+			end
+			env.advance(0.25)
+		end
+		T.eq({ done, result and result.ok }, { true, true }, "the real reroll started")
+		local mythic
+		for _, skill in Progression.getRolledSkills(player) do
+			if skill.id == "SynMythic2" then
+				mythic = { rarity = skill.rarity, roll = skill.roll }
+			end
+		end
+		local coins, crystals = Model.reroll(rt, Model.rng(1), { mythic }, { "passive" }, { passive = true }, 1, Model.weights(rt, {}, "power"), Model.rerollCosts(rt))
+		T.eq({ before[1] - Data.getCoins(player), before[2] - Data.getResource(player, rt.Config.Reroll.Resource) }, { coins, crystals }, "same coins and crystals per attempt")
 	end)
 
 	T.test("an owned skill with no role gives 0; a passive one gives SubstatMath at PassiveShare", function()

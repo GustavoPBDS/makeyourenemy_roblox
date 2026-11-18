@@ -176,6 +176,7 @@ TESTE MANUAL). MCP só no universo de teste 10776742534, depois da integração,
 | 2026-11-18 | Seção 8: Passive Loadout, marcos decrescentes (P3) e regras P1–P4 congelados; parte P-A (persistência estrutural, CLI) entregue | dono (P1–P4) |
 | 2026-11-18 | P-B integrada na `main` (conferida com a seção 8). Seção 9 (etapa C, reroll) revisada pelo CLI | CLI |
 | 2026-11-18 | C1 aprovado: `abilities.testPendingReroll`; pendências nunca descartadas automaticamente; um reroll por vez no ambiente; V3 mantida. `ProfileSchema.validatePending` e testes de persistência entregues (CLI) | dono (C1) |
+| 2026-11-18 | Etapa C integrada; revisão de segurança (9.7: sem falha crítica; S1/C2 aguarda o dono); rascunho da seção 10 (etapa D) | CLI; C2 e seção 10 pendentes do dono |
 
 ## 8. Passive Loadout e marcos decrescentes (congelado em 2026-11-18)
 Decisões: `docs/GAME_DESIGN_V2.md` §21 (P1–P4). Valores PROVISÓRIOS; regras REGRA. Etapas: **P-A** (CLI,
@@ -387,3 +388,99 @@ Etapa do Desktop sobre a `main` com A, B, P-A e P-B integradas.
   desligado ou reconexão; remote hostil e rate limit; `ClearPendingReroll`
   exige confirmação.
 - `Simulation.spec` verde sem edição.
+
+### 9.7 Revisão de segurança do CLI na integração (2026-11-18)
+Sem falha crítica. Registro completo: `docs/studio-validation/2026-11-18-reroll-integration-mcp.md`.
+- **S1 (médio, disponibilidade; decisão do dono, C2):** uma pendência inutilizável só sai pelo Owner Panel; `Get` devolve
+  `PendingUnusable` sem o `txn`, então o jogador fica sem reroll até o dono agir. Hoje só nasce de dado corrompido; no
+  futuro, também de mudança de config (stat renomeado ou removido, faixa de qualidade estreitada). **Proposta, não
+  aplicada:** permitir `Decline` de uma pendência inutilizável cuja identidade (`abilityId`, `txn`) seja legível, sem
+  devolução, e `Get` devolver `{ txn, unusable = true }`.
+- **Decline com a skill não elegível (pergunta do dono):** manter. É a única saída sem o painel, não dá ganho (sem
+  devolução, rolagem intacta), exige o `txn` atual e é idempotente.
+- **S2 (baixo):** um `Start` repetido de propósito depois que a pendência foi resolvida cobra outra tentativa: o servidor
+  não distingue um pedido atrasado de um pedido novo (o Roblox não repete `InvokeServer` sozinho). Mitigação na etapa D:
+  botão desabilitado enquanto um pedido está em andamento e confirmação explícita do gasto.
+- **S3 (baixo):** com DevMode ligado e as duas pendências salvas, `Get` mostra só a oficial; a de teste aparece depois de
+  resolvida a oficial. Nada se perde.
+- Atomicidade, `flush` antes do sucesso, `NotConfirmed`, concorrência (`transact`/`update` não cedem; o mutador confere de
+  novo), `txn` antigo (`NoPending`), combate (nenhuma espera entre a checagem `InCombat` e a gravação; o `flush` vem
+  depois) e isolamento teste/oficial: conformes.
+
+## 10. Etapa D: interface provisória de skills, substats e reroll (rascunho do CLI, 2026-11-18; aguarda o dono)
+Base: seções 8 e 9, `GAME_DESIGN_V2.md` §4–§6 e §21. Etapa do Desktop. Interface **provisória e clara**, sem redesign
+definitivo da HUD, sem arte nova, sem asset id inventado. Nenhum número de balanceamento no cliente.
+
+### 10.1 Dados para o cliente (servidor, só leitura)
+Hoje o cliente só recebe ids (`Skills`, `Loadout`, `Passives`), atributos finais (`Stat_*`) e `Resource_ReforgeCrystal`;
+os substats por skill não chegam. A etapa D acrescenta uma leitura no servidor, montada a partir dos módulos reais:
+- `SkillService.describe(player)` (ou equivalente do Desktop), exposto pelo remote `GetSkillDetails` (RemoteFunction, sem
+  argumentos, rate limit próprio em `GameConfig`). Ele devolve:
+  - `skills`: para cada skill possuída:
+    - `id` e `rarity`;
+    - `role`: `active`, `passive`, `passiveClosed` ou `none`;
+    - `slot`, se tiver;
+    - `eligible`: se pode ser passiva ou receber reroll;
+    - `stats`: lista de `{ stat, q, full, applied }`, em que `full` é o valor a 100% e `applied` o valor efetivo
+      (100%, `PassiveShare` ou 0), calculados por `SubstatMath`;
+    - `share`: 1, 0,2 ou 0.
+  - `milestones`, por raridade: `owned`, `reached`, `next` (quantas faltam para o próximo marco) e os modificadores atuais
+    (de `SubstatMath.milestoneModifiers`).
+  - `slots`: ativos e passivos abertos e o nível que abre o próximo (`SlotLevels` / `PassiveSlotLevels`).
+  - `reroll`:
+    - custo por raridade (`Config/Substats.Reroll`);
+    - cristais do jogador;
+    - `saved` (= `isPersistent`; sem ele o reroll é recusado);
+    - a pendência visível no formato de `RerollService.get`.
+- Nunca dados de outro jogador. O cliente nunca envia valor, parcela, custo nem rolagem. Formatação (% e casas decimais)
+  no cliente; números, só os do servidor.
+- O remote é declarado em `default.project.json`, ligado só em `Main.server` e classificado em `Remotes.spec`. O `rojo
+  serve` e o plugin precisam ser reconectados.
+
+### 10.2 Janela Skills (provisória)
+- Lista das skills com raridade e papel (ativa Z/X/C/V, passiva N, slot fechado, sem papel).
+- Detalhe da skill escolhida: cada substat com a qualidade (q em %), o valor a 100% e o **valor aplicado**, com o rótulo
+  100%, 20% ou 0%. Skill sem papel mostra que não dá bônus agora.
+- Gerenciamento:
+  - equipar em Z/X/C/V e colocar ou tirar das passivas, pelos remotes existentes (`EquipSkill`, `SetPassive`);
+  - slots fechados mostram o nível que os abre;
+  - a movimentação ativa ↔ passiva segue P1.
+  Substitui o botão provisório da P-B.
+- Marcos de coleção por raridade: possuídas, marcos alcançados, próximo marco, bônus atual.
+- Cristais e custo do reroll da raridade da skill escolhida (moedas + cristal). O botão "Reroll" fica desabilitado para
+  skill não elegível, sem saldo, em sessão sem salvamento ou com pedido em andamento (S2). Ele pede confirmação explícita
+  do gasto.
+- **Comparação:** atuais × candidato lado a lado, com valores aplicados conforme o papel atual da skill. Botões "Aceitar
+  novos" e "Manter atuais" (Decline). Reabrir a janela ou reconectar pede `Get` e reabre exatamente o candidato salvo.
+  Substitui o aviso provisório de `Interface.client`.
+- **Respostas:**
+  - `NotConfirmed` em `Start`: "Pago; candidato salvo, confirmação do salvamento pendente", mostrando a comparação (não é
+    falha sem custo);
+  - `confirmed = false` em `Accept`/`Decline`: aplicado, salvamento a confirmar;
+  - mensagens curtas para `Pending` (abre a comparação), `PendingUnusable` (contatar o suporte; ver C2), `InCombat`,
+    `InsufficientCoins`, `InsufficientResource`, `NotEligible`, `NotOwned`, `NotPersistent`, `SystemOff`, `NoPending`
+    (atualiza a janela) e `TooFast` (uma nova tentativa automática após o intervalo, só para leitura).
+- **Correção de layout:** a lista de skills (`ScrollingFrame`) termina por cima dos botões de slot. Visto no MCP: último
+  item em y 356–386 e botões em y 358–398. A lista não pode invadir a área dos slots em nenhuma resolução testada.
+- Depois de cada mudança aceita, a janela é atualizada a partir do servidor, sem calcular nada localmente.
+
+### 10.3 Propriedade de arquivos
+| Arquivo | Dono |
+|---|---|
+| `client/Ui/SkillsWindow`, `client/Interface.client`, outros `client/Ui/*` necessários | Desktop |
+| `SkillService` / `ProgressionService` (leitura `describe`), `GameConfig` (rate limit), `default.project.json`, `Main.server`, `Remotes.spec`, spec novo da leitura | Desktop |
+| `tools/sim/*`, `Simulation.spec`, `ProfileSchema`, `PlayerData.spec` | CLI (sem mudança prevista) |
+
+### 10.4 Testes exigidos da D
+- Harness:
+  - a leitura devolve, para os papéis ativa, passiva aberta, passiva fechada e sem papel, `applied` igual ao que
+    `PlayerStatsService` aplica (soma conferida);
+  - os marcos batem com `SubstatMath`;
+  - a pendência é a de `RerollService.get`;
+  - não vaza a pendência de teste com DevMode desligado;
+  - remote hostil e rate limit.
+- TESTE MANUAL (MCP, universo de teste, sem salvar o place):
+  - fluxo completo na janela: ver valores 100/20/0, equipar e colocar passiva, reroll com confirmação, comparação,
+    aceitar, manter, reconectar com pendência;
+  - mensagens de recusa;
+  - layout sem sobreposição.

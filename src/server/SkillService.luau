@@ -219,6 +219,11 @@ local function refresh(player: Player)
 	refreshSubstats(player, roles)
 end
 
+-- Rebuilds everything above right away (RerollService, after a roll changed).
+function SkillService.refresh(player: Player)
+	refresh(player)
+end
+
 ---------------------------------------------------------------- changes
 -- Puts a skill in a slot (replacing what was there), or empties the slot when
 -- `abilityId` is nil. A skill already in another slot is moved, so it is never

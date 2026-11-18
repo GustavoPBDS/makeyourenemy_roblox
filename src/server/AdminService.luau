@@ -40,6 +40,7 @@ local ProgressionService = require(script.Parent.ProgressionService)
 local QuestService = require(script.Parent.QuestService)
 local QuestCatalog = require(script.Parent.Quests.QuestCatalog)
 local SkillService = require(script.Parent.SkillService)
+local RerollService = require(script.Parent.RerollService)
 
 local MODULE = "AdminService"
 local ACTION_MODULES = { "ProgressionActions", "SkillActions", "InventoryActions", "ResourceActions", "QuestActions", "PlayerActions", "ArenaActions" }
@@ -167,6 +168,7 @@ local function describePlayer(player: Player)
 		passiveSlots[slot] = passives[slot] or ""
 	end
 	info.passives = passiveSlots
+	info.pendingReroll = RerollService.describe(player) -- every saved pending: field, abilityId, txn, usable, visible
 	info.coins = PlayerDataService.getCoins(player) or 0
 	info.items = InventoryService.getItemIds(player)
 	info.resources = PlayerDataService.getResources(player)
