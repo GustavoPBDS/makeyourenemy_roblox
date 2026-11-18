@@ -178,22 +178,22 @@ editá-los. F vem por último.
 - **Saída:** tabelas e conclusões; recomendações marcadas como PROPOSTA. Nenhum valor é alterado automaticamente: qualquer
   ajuste volta ao dono.
 
-**Infraestrutura (2026-11-18, preliminar):** `.tools\lune\lune.exe run tools/sim/substats [semente] [--quick] [--out arquivo.md]`.
-Fórmulas finais reais (`StatFormulas`, `Config/PlayerStats`, carregados pelo harness); valores em `tools/sim/params.luau`
-(cópia PROVISÓRIA de D1–D3 e distribuições HIPOTÉTICAS) e sorteio/soma em `tools/sim/model.luau` (modelo PRELIMINAR).
-Depois da integração da etapa B: trocar a cópia por `Config/Substats` e o modelo pelos módulos reais (ou conferi-lo contra
-eles) e apagar a cópia. Relatório gerado: `docs/design-v2/SIMULATION_PRELIMINARY_2026-11-18.md` (semente 20261118, 200
-jogadores por cenário).
+**Infraestrutura (2026-11-18, sobre A + B integradas):** `.tools\lune\lune.exe run tools/sim/substats [semente] [--quick] [--out arquivo.md]`
+(`--quick` = 40 jogadores, ~1,5 min; completo = 200 jogadores, ~11 min). Sem cópia de valores nem de fórmulas: sorteio por
+`Progression/SubstatRoller`, valores por `Config/Substats`, modificadores por `Progression/SubstatMath`, atributos finais por
+`Progression/StatFormulas` + `Config/PlayerStats`, slots por nível por `GameConfig.Skills.SlotLevels`. `tools/sim/params.luau`
+guarda só o que o runtime não tem (distribuições, iniciais, cenários e Passive Loadout = HIPÓTESE; Mastery = PROJEÇÃO;
+custo de reroll D3 = PROVISÓRIO até a etapa C). `tests/specs/Simulation.spec.luau` (no `check`) confere que o modelo dá os
+atributos do jogo rodando e que `params` não copia valores do runtime.
+Relatório definitivo: `docs/design-v2/SIMULATION_RUNTIME_2026-11-18.md` (semente 20261118). O preliminar
+(`SIMULATION_PRELIMINARY_2026-11-18.md`, modelo próprio) fica só como histórico; os números coincidem.
 
-Leitura preliminar (sujeita às hipóteses; nada foi alterado):
-- Substats desequipados (20%) e marcos de coleção somam ~90–99% do bônus a partir de ~100 skills; os 4 equipados caem
-  para ~7% (100 skills) e ~1–2% (300+). Build e reroll quase não mudam o resultado: build de dano otimizada +12% de dano
-  esperado sobre a ingênua com 100 skills, +6% com 1.000; 100 rerolls por skill equipada (400 cristais) +1,6%.
-- Crescimento de poder (H1, 4 slots): dano esperado ×1,45 com 100 skills, ×2,7 com 300, ×12,7 com 1.000; EHP ×2, ×4,8,
-  ×21. A escala do boss hoje lê só Damage e crítico (peso da sobrevivência 0).
-- Speed é o primeiro limite: metade dos jogadores atinge 32 com ~300 (H1 + Mastery 100) a ~500 skills (H1), ~200 na
-  uniforme. DR não chega a 75% até 1.000 (H1: 44%). Regen chega a 5%/s só em distribuições generosas com 500–1.000.
-- Regen absoluta: 0,01 HP/s na base → ~0,8 HP/s com 100 skills e ~5,5 HP/s com 300 (H1).
-- Crítico isolado continua fraco (um substat Common de CC ou CD: 105,1 contra 107,1 de Damage), como o V2 §3 previa; com
-  Mastery 100, Terra responde por 84% do CC de quem tem 100 skills.
-- O tamanho do catálogo limita tudo: posse é única, então as linhas acima do total de skills que existirem não ocorrem.
+Leitura (sob as hipóteses; nada foi alterado; detalhes no relatório):
+- Sistema atual: desequipadas (20%) + marcos são ~90–99% do bônus a partir de ~100 skills; build otimizada +7–11% de dano
+  esperado sobre a aleatória; 100 rerolls nas 4 ativas +1,7% (pequena/média) e +0,3% (1.000 skills).
+- Cenários A–E (menos parcela e/ou marcos): reduzem o poder (dano esperado com 1.000 skills: 1.584 atual → 596 em E), mas
+  build e reroll quase não mudam (otimizada +6–13%; 100 rerolls ≤ +2,1%): os marcos passam a dominar.
+- Passive Loadout: dobra a especialização (build no objetivo +14–32% sobre a aleatória com 100–1.000 skills, contra +6–16%)
+  e corta o poder (~25% com 300 skills, ~45–52% com 1.000); marcos viram 55–88% do bônus a partir de 300. Reroll só pesa se valer também para as passivas
+  (até +9% com 100 tentativas em 34 skills, 2.400–3.400 cristais).
+- Speed satura primeiro (300–500 skills na H1); DR e Regen não saturam na H1 até 1.000.

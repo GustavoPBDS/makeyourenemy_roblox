@@ -1,15 +1,20 @@
--- PRELIMINARY model of the Phase 1 substat rules, for the stage E simulation only.
--- It turns rolls into modifier lists; the final stats are computed by the REAL
--- server/Progression/StatFormulas (loaded by substats.luau). The game's own
--- roller and aggregator belong to stage B (Desktop). After stage B is
--- integrated, substats.luau must use them, or check this model against them,
--- and this file stops being a source of truth. Rules followed (contract section
--- 2 and 4, docs/design-v2/PHASE1_CONTRACT.md):
---   value of a substat = base[stat] * mult[rarity] * q / 10000 * (1 equipped | 0.2 unequipped)
---   milestones: weight = sum(floor(owned[r] / 10) * mult[r]); every stat gets base * weight
+-- Glue of the stage E simulation. It owns NO substat value and NO formula: rolls
+-- are drawn by the runtime's server/Progression/SubstatRoller, modifiers come
+-- from server/Progression/SubstatMath with Config/Substats, final stats from
+-- server/Progression/StatFormulas with Config/PlayerStats. They arrive in `rt`
+-- (loaded by substats.luau through the test harness), so this file needs no
+-- require and tests/specs/Simulation.spec.luau can load it the same way and
+-- compare its output with the running game.
+--
+--   rt = { Roller, Math, Formulas, Config (= Config/Substats), PlayerStats }
+--
+-- What IS defined here (and labelled in the report): how a simulated player
+-- assigns skills (random, overall power, a goal), how it decides to keep a
+-- reroll, and the HYPOTHETICAL systems (Passive Loadout, share/milestone
+-- variants) expressed only as the share passed to SubstatMath.
 local Model = {}
 
--- Reproducible PRNG (xorshift32); the simulation never uses the engine's Random.
+-- Reproducible PRNG (xorshift32) with the Random interface the roller uses.
 function Model.rng(seed: number)
 	local state = bit32.bxor(seed, 0x9E3779B9)
 	if state == 0 then
@@ -22,10 +27,19 @@ function Model.rng(seed: number)
 		state = bit32.bxor(state, bit32.lshift(state, 5))
 		return state / 4294967296
 	end
-	function self.int(min: number, max: number): number
+	function self:NextInteger(min: number, max: number): number
 		return min + math.floor(self.next() * (max - min + 1))
 	end
 	return self
+end
+
+function Model.hash(...: number): number
+	local h = 2166136261
+	for _, value in { ... } do
+		h = bit32.bxor(h, value % 4294967296)
+		h = (h * 16777619) % 4294967296
+	end
+	return h
 end
 
 local function pickWeighted(rng: any, weights: { number }): number
@@ -43,156 +57,237 @@ local function pickWeighted(rng: any, weights: { number }): number
 	return #weights
 end
 
--- One roll: { { stat, q } } (count by the rarity table, distinct stats, uniform whole q).
-function Model.roll(rng: any, P: any, statOrder: { string }, rarity: string): { any }
-	local counts = P.Rarity[rarity].counts
-	local weights = {}
-	for index, entry in counts do
-		weights[index] = entry[2]
-	end
-	local count = counts[pickWeighted(rng, weights)][1]
-	local pool = table.clone(statOrder)
-	local stats = {}
-	for _ = 1, count do
-		local index = rng.int(1, #pool)
-		table.insert(stats, { stat = pool[index], q = rng.int(P.QualityMin, P.QualityMax) })
-		table.remove(pool, index)
-	end
-	return stats
-end
-
--- A collection of `size` acquired skills: { { rarity, stats } }.
-function Model.collection(rng: any, P: any, statOrder: { string }, size: number, weights: { number }): { any }
+-- `size` acquired skills: { { rarity, roll } }, each roll by the real roller.
+function Model.collection(rt: any, rng: any, size: number, weights: { number }, rarities: { string }): { any }
 	local skills = table.create(size)
 	for index = 1, size do
-		local rarity = P.Rarities[pickWeighted(rng, weights)]
-		skills[index] = { rarity = rarity, stats = Model.roll(rng, P, statOrder, rarity) }
+		local rarity = rarities[pickWeighted(rng, weights)]
+		skills[index] = { rarity = rarity, roll = rt.Roller.roll(rng, rarity, rt.Config) }
 	end
 	return skills
 end
 
--- Modifier of one substat at a share (1 equipped, UnequippedShare otherwise).
-local function substat(P: any, rarity: string, entry: any, share: number): any
-	local base = P.BaseCommon[entry.stat]
-	return { stat = entry.stat, kind = base.kind, value = base.value * P.Rarity[rarity].mult * entry.q / P.QualityOne * share }
+function Model.cloneSkills(skills: { any }): { any }
+	local copy = table.create(#skills)
+	for index, skill in skills do
+		copy[index] = { rarity = skill.rarity, roll = skill.roll, mods = skill.mods }
+	end
+	return copy
 end
 
--- Sources as StatFormulas.compute expects them: { [sourceName] = { Modifier } }.
--- `equipped` = set of indexes into `skills`. The unequipped substats of the
--- equipped skills are replaced, never added (approved rule).
-function Model.sources(P: any, statOrder: { string }, skills: { any }, equipped: { [number]: boolean }, masteryLevel: number): { [string]: { any } }
-	local on, off = {}, {}
-	local owned = {}
-	for rarity, count in P.Starters do
-		owned[rarity] = count
+-- SubstatMath.rollModifiers of a skill at a share, remembered per roll (the
+-- simulation asks for the same few shares many times).
+local function modsAt(rt: any, skill: any, share: number): { any }
+	local byShare = skill.mods
+	if not byShare then
+		byShare = {}
+		skill.mods = byShare
 	end
-	for index, skill in skills do
-		owned[skill.rarity] = (owned[skill.rarity] or 0) + 1
-		local list, share = if equipped[index] then on else off, if equipped[index] then 1 else P.UnequippedShare
-		for _, entry in skill.stats do
-			table.insert(list, substat(P, skill.rarity, entry, share))
+	local modifiers = byShare[share]
+	if not modifiers then
+		modifiers = rt.Math.rollModifiers(skill.roll, skill.rarity, share, rt.Config)
+		byShare[share] = modifiers
+	end
+	return modifiers
+end
+Model.modsAt = modsAt
+
+-- Adds modifiers into one entry per (stat, kind): StatFormulas sums them the
+-- same way, so the result is unchanged and compute() gets 7 entries, not 3000.
+local function add(sums: { [string]: any }, items: { any })
+	for _, item in items do
+		local key = item.stat .. "|" .. item.kind
+		local entry = sums[key]
+		if entry then
+			entry.value += item.value
+		else
+			sums[key] = { stat = item.stat, kind = item.kind, value = item.value }
 		end
 	end
-	local weight = 0
-	for rarity, count in owned do
-		weight += math.floor(count / P.MilestoneStep) * P.Rarity[rarity].mult
+end
+
+local function list(sums: { [string]: any }): { any }
+	local result = {}
+	for _, entry in sums do
+		table.insert(result, entry)
 	end
-	local milestones = {}
-	if weight > 0 then
-		for _, stat in statOrder do
-			local base = P.BaseCommon[stat]
-			table.insert(milestones, { stat = stat, kind = base.kind, value = base.value * weight })
+	return result
+end
+
+-- Sources for StatFormulas.compute. `assignment[i]` is "active", "passive" or nil.
+-- opts.system "current": active 100%, every other owned skill opts.share.
+-- opts.system "passive" (HYPOTHESIS): active 100%, "passive" opts.share, others 0.
+-- opts.milestoneScale (HYPOTHESIS, 1 = runtime) scales the milestone modifiers.
+-- opts.starters: owned starter skills per rarity (count for milestones only).
+-- opts.mastery = { level, table } (PROJECTION).
+function Model.sources(rt: any, skills: { any }, assignment: { [number]: string }, opts: any): { [string]: { any } }
+	local active, inactive = {}, {}
+	local counts = {}
+	for rarity, count in opts.starters or {} do
+		counts[rarity] = count
+	end
+	for index, skill in skills do
+		counts[skill.rarity] = (counts[skill.rarity] or 0) + 1
+		local role = assignment[index]
+		if role == "active" then
+			add(active, modsAt(rt, skill, 1))
+		elseif opts.system == "current" or role == "passive" then
+			add(inactive, modsAt(rt, skill, opts.share))
+		end
+	end
+	local milestones = rt.Math.milestoneModifiers(counts, rt.Config, rt.PlayerStats.Order)
+	local scale = opts.milestoneScale or 1
+	if scale ~= 1 then
+		for _, modifier in milestones do
+			modifier.value *= scale
 		end
 	end
 	local mastery = {}
-	local steps = math.floor(masteryLevel / 5)
+	local steps = opts.mastery and math.floor(opts.mastery.level / 5) or 0
 	if steps > 0 then
-		for _, bonus in P.Mastery do
+		for _, bonus in opts.mastery.table do
 			table.insert(mastery, { stat = bonus.stat, kind = bonus.kind, value = bonus.value * steps })
 		end
 	end
-	return { SubstatsEquipped = on, SubstatsUnequipped = off, CollectionMilestones = milestones, Mastery = mastery }
+	return { Active = list(active), Inactive = list(inactive), Milestones = milestones, Mastery = mastery }
 end
 
--- Build heuristics (linear proxies, labelled as such in the report):
---   damage: Damage + CritChance * 1 (base CritDamage) + CritDamage * 0.05 (base CritChance), relative units
---   survival: MaxHealth% + DamageReduction (first-order change of ln(EHP))
-local function score(P: any, rarity: string, stats: { any }, goal: string): number
-	local total = 0
-	for _, entry in stats do
-		local value = P.BaseCommon[entry.stat].value * P.Rarity[rarity].mult * entry.q / P.QualityOne
-		if goal == "damage" then
-			if entry.stat == "Damage" then
-				total += value
-			elseif entry.stat == "CritChance" then
-				total += value * 1
-			elseif entry.stat == "CritDamage" then
-				total += value * 0.05
-			end
-		elseif goal == "survival" then
-			if entry.stat == "MaxHealth" or entry.stat == "DamageReduction" then
-				total += value
-			end
+-- Weight of one unit of each stat's modifier for a goal: the first-order change
+-- of the goal's logarithm at `stats` (0 for a stat already at its limit).
+--   damage: (1 + Damage)(1 + CritChance * CritDamage)   crit: (1 + CC * CD)
+--   survival: effective HP = MaxHealth / (1 - DR)       speed: Speed
+--   power: every stat in units of its Common base value (overall power)
+function Model.weights(rt: any, stats: any, goal: string): { [string]: number }
+	local limits = rt.PlayerStats.Limits
+	local function open(stat: string): number
+		local limit = limits[stat]
+		return if limit and stats[stat] >= limit.max then 0 else 1
+	end
+	local w = {}
+	if goal == "power" then
+		for stat, base in rt.Config.Base do
+			w[stat] = 1 / base.value
 		end
+	elseif goal == "damage" or goal == "crit" then
+		local crit = 1 + stats.CritChance * stats.CritDamage
+		if goal == "damage" then
+			w.Damage = 1 / (1 + stats.Damage)
+		end
+		w.CritChance = open("CritChance") * stats.CritDamage / crit
+		w.CritDamage = stats.CritChance / crit
+	elseif goal == "survival" then
+		w.MaxHealth = rt.PlayerStats.Base.MaxHealth / stats.MaxHealth -- percent kind: share of the base
+		w.DamageReduction = open("DamageReduction") / (1 - stats.DamageReduction)
+	elseif goal == "speed" then
+		w.Speed = open("Speed")
+	end
+	return w
+end
+
+local POWER_TIE = 1e-6 -- ties (e.g. a capped goal) broken by overall power
+
+function Model.score(rt: any, skill: any, weights: { [string]: number }): number
+	local total = 0
+	for _, modifier in modsAt(rt, skill, 1) do
+		total += (weights[modifier.stat] or 0) * modifier.value + POWER_TIE * modifier.value / rt.Config.Base[modifier.stat].value
 	end
 	return total
 end
-Model.score = score
 
--- Indexes of the `slots` skills to equip: "naive" (random) or best by a goal.
-function Model.pick(rng: any, P: any, skills: { any }, slots: number, strategy: string): { [number]: boolean }
-	local order = {}
-	for index in skills do
-		order[index] = index
-	end
-	if strategy == "naive" then
-		for index = #order, 2, -1 do
-			local other = rng.int(1, index)
-			order[index], order[other] = order[other], order[index]
+local function assign(order: { number }, actives: number, passives: number): { [number]: string }
+	local assignment = {}
+	for position, index in order do
+		if position <= actives then
+			assignment[index] = "active"
+		elseif position <= actives + passives then
+			assignment[index] = "passive"
+		else
+			break
 		end
-	else
-		local cache = {}
-		for index, skill in skills do
-			cache[index] = score(P, skill.rarity, skill.stats, strategy)
-		end
-		table.sort(order, function(a, b)
-			return cache[a] > cache[b]
-		end)
 	end
-	local chosen = {}
-	for index = 1, math.min(slots, #order) do
-		chosen[order[index]] = true
-	end
-	return chosen
+	return assignment
 end
 
--- Rerolls each equipped skill `attempts` times, keeping the better package by
--- the goal score (the player sees old vs new and keeps one: approved rule).
--- Returns the coins and crystals spent.
-function Model.reroll(rng: any, P: any, statOrder: { string }, skills: { any }, equipped: { [number]: boolean }, attempts: number, goal: string): (number, number)
+local function ranked(rt: any, skills: { any }, weights: { [string]: number }): { number }
+	local order, cache = table.create(#skills), table.create(#skills)
+	for index, skill in skills do
+		order[index] = index
+		cache[index] = Model.score(rt, skill, weights)
+	end
+	table.sort(order, function(a, b)
+		return cache[a] > cache[b]
+	end)
+	return order
+end
+
+-- Which skills are active / passive. method: "random", "power" or a goal of
+-- Model.weights. A goal is chosen in two passes: weights at the stats without
+-- any choice, then again at the stats of the first choice (heuristic, not an
+-- exact optimizer). Returns the assignment and the weights used.
+function Model.select(rt: any, rng: any, skills: { any }, actives: number, passives: number, method: string, opts: any): ({ [number]: string }, { [string]: number }?)
+	if method == "random" then
+		local order = table.create(#skills)
+		for index in skills do
+			order[index] = index
+		end
+		for index = #order, 2, -1 do
+			local other = rng:NextInteger(1, index)
+			order[index], order[other] = order[other], order[index]
+		end
+		return assign(order, actives, passives), nil
+	end
+	if method == "power" then
+		local weights = Model.weights(rt, {}, "power")
+		return assign(ranked(rt, skills, weights), actives, passives), weights
+	end
+	local stats = rt.Formulas.compute(Model.sources(rt, skills, {}, opts))
+	local weights = Model.weights(rt, stats, method)
+	local assignment = assign(ranked(rt, skills, weights), actives, passives)
+	stats = rt.Formulas.compute(Model.sources(rt, skills, assignment, opts))
+	weights = Model.weights(rt, stats, method)
+	return assign(ranked(rt, skills, weights), actives, passives), weights
+end
+
+-- Rerolls `attempts` times each skill whose role is in `roles`, keeping the
+-- better package by `weights` (the player sees old vs new and keeps one: the
+-- approved rule). Mutates `skills` (pass a clone). Returns coins and crystals.
+function Model.reroll(rt: any, rng: any, skills: { any }, assignment: { [number]: string }, roles: { [string]: boolean }, attempts: number, weights: { [string]: number }, costs: any): (number, number)
 	local coins, crystals = 0, 0
-	for index in equipped do
-		local skill = skills[index]
-		for _ = 1, attempts do
-			local candidate = Model.roll(rng, P, statOrder, skill.rarity)
-			coins += P.RerollCoins[skill.rarity]
-			crystals += P.RerollCrystals
-			if score(P, skill.rarity, candidate, goal) > score(P, skill.rarity, skill.stats, goal) then
-				skill.stats = candidate
+	for index, role in assignment do
+		if roles[role] then
+			local skill = skills[index]
+			local current = Model.score(rt, skill, weights)
+			for _ = 1, attempts do
+				local candidate = { rarity = skill.rarity, roll = rt.Roller.roll(rng, skill.rarity, rt.Config) }
+				coins += costs.coins[skill.rarity]
+				crystals += costs.crystals
+				local score = Model.score(rt, candidate, weights)
+				if score > current then
+					skill.roll, skill.mods, current = candidate.roll, candidate.mods, score
+				end
 			end
 		end
 	end
 	return coins, crystals
 end
 
--- Sum of the modifier values of one source for one stat (its raw contribution,
--- in the unit of that stat's kind). Not a formula: the modifiers are additive.
+-- Raw sum of one source's modifiers for one stat (modifiers are additive per kind).
 function Model.contribution(source: { any }, stat: string): number
 	local total = 0
 	for _, modifier in source do
 		if modifier.stat == stat then
 			total += modifier.value
 		end
+	end
+	return total
+end
+
+-- Size of a source in units of the Common base value of each stat (to compare
+-- sources across stats; a reporting convention, not a game formula).
+function Model.units(rt: any, source: { any }): number
+	local total = 0
+	for _, modifier in source do
+		total += modifier.value / rt.Config.Base[modifier.stat].value
 	end
 	return total
 end

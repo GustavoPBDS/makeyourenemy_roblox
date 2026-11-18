@@ -1,43 +1,17 @@
 -- Parameters of the stage E simulation (Game Design V2, Phase 1). NOT game data.
 --
--- PROVISIONAL: a copy of the values the owner approved on 2026-11-18 (D1-D3,
--- docs/GAME_DESIGN_V2.md section 20), only because Config/Substats does not exist
--- yet (it belongs to stage B, Desktop). Once stage B is integrated, substats.luau
--- reads Config/Substats and reports any difference with this copy; this table
--- is then deleted, so the game keeps a single source of values.
---
--- HYPOTHESIS: every rarity distribution and the starter set below are invented
--- for the simulation. The skill catalog does not exist yet.
+-- Substat values, odds, quality, unequipped share and milestone step are NOT
+-- here: the simulation reads them from the runtime (Config/Substats, through
+-- the test harness). This file only holds what the runtime does not have:
+--   HYPOTHESIS   invented for the simulation (rarity mix, starters, scenarios,
+--                Passive Loadout); none of it is a decision.
+--   PROJECTION   designed in GAME_DESIGN_V2 but not implemented (Mastery).
+--   PROVISIONAL  approved but not in the runtime yet (reroll cost, D3: stage C).
 local Params = {}
 
 Params.Rarities = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic" }
 
--- PROVISIONAL (D2): base Common, in the modifier format of Config/PlayerStats.
-Params.BaseCommon = {
-	MaxHealth = { kind = "percent", value = 0.05 },
-	HealthRegen = { kind = "flat", value = 0.0002 }, -- +0.02 percentage points of MaxHealth per second
-	Damage = { kind = "flat", value = 0.02 },
-	DamageReduction = { kind = "flat", value = 0.002 }, -- D1
-	Speed = { kind = "flat", value = 0.25 },
-	CritChance = { kind = "flat", value = 0.001 },
-	CritDamage = { kind = "flat", value = 0.02 },
-}
-
--- PROVISIONAL (D2): multiplier and substat count { count = probability }.
-Params.Rarity = {
-	Common = { mult = 1, counts = { { 1, 1 } } },
-	Uncommon = { mult = 1.25, counts = { { 1, 0.6 }, { 2, 0.4 } } },
-	Rare = { mult = 1.5, counts = { { 2, 0.7 }, { 3, 0.3 } } },
-	Epic = { mult = 2, counts = { { 3, 0.75 }, { 4, 0.25 } } },
-	Legendary = { mult = 2.5, counts = { { 4, 0.8 }, { 5, 0.2 } } },
-	Mythic = { mult = 3, counts = { { 5, 1 } } },
-}
-
-Params.QualityMin, Params.QualityMax, Params.QualityOne = 9500, 10500, 10000 -- PROVISIONAL (D2), contract units
-Params.UnequippedShare = 0.2 -- D2
-Params.MilestoneStep = 10 -- approved rule
-
--- PROVISIONAL (D3): reroll cost per attempt.
+-- PROVISIONAL (D3, stage C not implemented): reroll cost per attempt.
 Params.RerollCoins = { Common = 100, Uncommon = 200, Rare = 350, Epic = 600, Legendary = 1000, Mythic = 1500 }
 Params.RerollCrystals = 1
 
@@ -51,10 +25,11 @@ Params.Distributions = {
 }
 
 -- HYPOTHESIS: the six free starter skills (only Fireball exists, Common). They
--- count for the milestones (approved rule) and have no substats.
+-- count for the milestones (approved rule) and have no substats. The runtime
+-- check (tests/specs/Simulation.spec.luau) passes the real starter count instead.
 Params.Starters = { Common = 6 }
 
--- V2 section 7 (baseline accepted in concept; Mastery is NOT implemented): bonus per 5 levels.
+-- PROJECTION (V2 section 7; Mastery is NOT implemented): bonus per 5 levels.
 Params.Mastery = {
 	Water = { stat = "MaxHealth", kind = "percent", value = 0.05 },
 	Fire = { stat = "Damage", kind = "flat", value = 0.02 },
@@ -65,7 +40,34 @@ Params.Mastery = {
 }
 Params.MasteryLevels = { 0, 25, 50, 75, 100 } -- the same level in all six elements
 
+-- HYPOTHESIS: share/milestone variants of the current system. `share` = what an
+-- owned skill outside the loadout gives; `milestones` scales the milestone bonus.
+-- "Atual" uses the runtime's own Config/Substats.UnequippedShare.
+Params.Scenarios = {
+	{ id = "Atual", share = nil, milestones = 1 },
+	{ id = "A", share = 0.15, milestones = 1 },
+	{ id = "B", share = 0.10, milestones = 1 },
+	{ id = "C", share = 0.05, milestones = 1 },
+	{ id = "D", share = 0.20, milestones = 0.5 },
+	{ id = "E", share = 0.10, milestones = 0.5 },
+}
+
+-- HYPOTHESIS (Passive Loadout, not implemented): 4 actives at 100%, up to N
+-- selected passives at PassiveShare, every other skill 0%; milestones unchanged;
+-- a skill is never active and passive at once.
+Params.PassiveLimits = { 10, 15, 20, 30 }
+Params.PassiveShare = 0.2
+-- HYPOTHESIS: passive slots unlocked by level (active slots by level come from
+-- the runtime, GameConfig.Controls.SlotLevels). Level is treated as independent
+-- of collection size.
+Params.PassiveByLevel = { { level = 1, slots = 5 }, { level = 10, slots = 10 }, { level = 30, slots = 15 }, { level = 60, slots = 20 } }
+
+-- Selection methods: random; automatic by overall power; player-optimized for a goal.
+Params.Goals = { "damage", "crit", "survival", "speed" }
+
 Params.Collections = { 10, 25, 50, 100, 200, 300, 500, 1000 }
+Params.SizeClasses = { { label = "pequena", size = 25 }, { label = "média", size = 100 }, { label = "grande", size = 1000 } }
+Params.RerollSteps = { 0, 1, 5, 10, 25, 100 }
 Params.Slots = { 2, 3, 4 }
 Params.Players = 200 -- simulated players per scenario
 Params.BaseDamage = 100 -- reference hit for the expected damage
