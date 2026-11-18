@@ -177,3 +177,23 @@ editá-los. F vem por último.
   elemento, somados como outra fonte, para ver a saturação combinada.
 - **Saída:** tabelas e conclusões; recomendações marcadas como PROPOSTA. Nenhum valor é alterado automaticamente: qualquer
   ajuste volta ao dono.
+
+**Infraestrutura (2026-11-18, preliminar):** `.tools\lune\lune.exe run tools/sim/substats [semente] [--quick] [--out arquivo.md]`.
+Fórmulas finais reais (`StatFormulas`, `Config/PlayerStats`, carregados pelo harness); valores em `tools/sim/params.luau`
+(cópia PROVISÓRIA de D1–D3 e distribuições HIPOTÉTICAS) e sorteio/soma em `tools/sim/model.luau` (modelo PRELIMINAR).
+Depois da integração da etapa B: trocar a cópia por `Config/Substats` e o modelo pelos módulos reais (ou conferi-lo contra
+eles) e apagar a cópia. Relatório gerado: `docs/design-v2/SIMULATION_PRELIMINARY_2026-11-18.md` (semente 20261118, 200
+jogadores por cenário).
+
+Leitura preliminar (sujeita às hipóteses; nada foi alterado):
+- Substats desequipados (20%) e marcos de coleção somam ~90–99% do bônus a partir de ~100 skills; os 4 equipados caem
+  para ~7% (100 skills) e ~1–2% (300+). Build e reroll quase não mudam o resultado: build de dano otimizada +12% de dano
+  esperado sobre a ingênua com 100 skills, +6% com 1.000; 100 rerolls por skill equipada (400 cristais) +1,6%.
+- Crescimento de poder (H1, 4 slots): dano esperado ×1,45 com 100 skills, ×2,7 com 300, ×12,7 com 1.000; EHP ×2, ×4,8,
+  ×21. A escala do boss hoje lê só Damage e crítico (peso da sobrevivência 0).
+- Speed é o primeiro limite: metade dos jogadores atinge 32 com ~300 (H1 + Mastery 100) a ~500 skills (H1), ~200 na
+  uniforme. DR não chega a 75% até 1.000 (H1: 44%). Regen chega a 5%/s só em distribuições generosas com 500–1.000.
+- Regen absoluta: 0,01 HP/s na base → ~0,8 HP/s com 100 skills e ~5,5 HP/s com 300 (H1).
+- Crítico isolado continua fraco (um substat Common de CC ou CD: 105,1 contra 107,1 de Damage), como o V2 §3 previa; com
+  Mastery 100, Terra responde por 84% do CC de quem tem 100 skills.
+- O tamanho do catálogo limita tudo: posse é única, então as linhas acima do total de skills que existirem não ocorrem.

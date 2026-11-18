@@ -58,6 +58,14 @@ return {
 		},
 	},
 
+	-- Switch of the V2 substat and collection milestone system (values in Config/Substats).
+	-- On only while BOTH are true. Off: no roll is drawn, no bonus is given, and rolls
+	-- already saved stay untouched; turned on later, skills already owned get their roll then.
+	Substats = {
+		Enabled = true,
+		DevModeOnly = true, -- Game Design V2 §20 D8: only in development for now
+	},
+
 	-- How clients draw skills (client/Vfx; asset ids in Config/VfxAssets). Visual
 	-- only: nothing here changes a hit. Guide: docs/ART_PIPELINE.md.
 	Vfx = {

@@ -9,6 +9,7 @@ local Config = ReplicatedStorage.Shared.Config
 local Abilities = require(Config.Abilities)
 local GameConfig = require(Config.GameConfig)
 local Quests = require(Config.Quests)
+local Resources = require(Config.Resources)
 local Log = require(ReplicatedStorage.Shared.Log)
 local ObjectiveTypes = require(script.Parent.ObjectiveTypes)
 local Requirements = require(script.Parent.Requirements)
@@ -93,8 +94,20 @@ local function validate(questId: any, quest: any): string?
 			return "reward coins and xp must be whole numbers >= 1"
 		end
 		for key in rewards do
-			if key ~= "abilities" and key ~= "coins" and key ~= "xp" then
+			if key ~= "abilities" and key ~= "coins" and key ~= "xp" and key ~= "resources" then
 				return `unknown reward {tostring(key)}`
+			end
+		end
+		if rewards.resources ~= nil then
+			if type(rewards.resources) ~= "table" or next(rewards.resources) == nil then
+				return "reward resources must be a table of resource id -> amount"
+			end
+			for resourceId, amount in rewards.resources do
+				if type(resourceId) ~= "string" or not Resources.Definitions[resourceId] then
+					return `unknown reward resource {tostring(resourceId)}`
+				elseif not isReward(amount) then
+					return `reward resource {resourceId} must be a whole number >= 1`
+				end
 			end
 		end
 		if rewards.abilities ~= nil then

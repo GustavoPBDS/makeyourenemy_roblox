@@ -2,26 +2,36 @@
 -- a stored value is checked. Pure functions (no services, no yields), so every
 -- one of them is safe to call inside an UpdateAsync callback.
 --
--- Document, version 2:
+-- Document, version 3 (contract: docs/design-v2/PHASE1_CONTRACT.md section 2):
 --   version     number
 --   session     { id, at }?  session lock; owned by Data/SessionStore, absent in memory
 --   currencies  { coins = number }
---   items       { [itemId] = true }            unlocked (non-starter) items
+--   items       { [itemId] = true }            unlocked (non-starter) power items, unique
+--   resources   { [resourceId] = number >= 1 } stackable resources (Reforge Crystal...); since v3
 --   dropMisses  { [itemId] = number }          pity counters
 --   progression, abilities, relics, mastery, awakening
---               {}  reserved for the progression systems; no rules defined yet
+--               reserved for the progression systems (written through PlayerDataService.update).
+--               abilities: unlocked, loadout (V1); rolls, testRolls = { [abilityId] = Roll } and
+--               pendingReroll = Pending? (V2 substats). Roll = { v, stats = { { stat, q } } }:
+--               the stat name and the rolled quality q (10000 = 100%), never the final value.
 --   quests      { states = { [questId] = ... } }   quest progress; owned by QuestService
 --   receipts    { [receiptId] = unix time }    purchases already granted
 --   meta        { createdAt?, updatedAt, migratedFrom?, migratedAt?, saveToken? }
 -- Fields this version does not know are kept as they are.
 local ProfileSchema = {}
 
-ProfileSchema.VERSION = 2
+ProfileSchema.VERSION = 3
+-- Rolled quality of a substat, in ten-thousandths (Game Design V2, D2: 95% to 105%).
+ProfileSchema.ROLL_QUALITY_MIN = 9500
+ProfileSchema.ROLL_QUALITY_MAX = 10500
+ProfileSchema.ROLL_QUALITY_ONE = 10000
 ProfileSchema.MAX_AMOUNT = 2 ^ 53 -- largest whole number a Luau number holds exactly
 -- Sections that future systems fill through PlayerDataService.update.
 ProfileSchema.RESERVED_SECTIONS = { "progression", "abilities", "relics", "mastery", "awakening", "quests" }
 
 local MAX_DEPTH = 16
+local MAX_ID_LENGTH = 100 -- resource and ability ids
+local STAT_NAMES = require(game:GetService("ReplicatedStorage").Shared.Config.PlayerStats).Order
 
 local function isFinite(value: any): boolean
 	return type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge
@@ -52,6 +62,7 @@ function ProfileSchema.newDocument(now: number)
 		version = ProfileSchema.VERSION,
 		currencies = { coins = 0 },
 		items = {},
+		resources = {},
 		dropMisses = {},
 		progression = {},
 		abilities = {},
@@ -123,7 +134,87 @@ local MIGRATIONS: { [number]: (doc: any, now: number) -> string? } = {
 		doc.version = 2
 		return nil
 	end,
+	-- v2 -> v3: stackable resources. Nothing else changes; substat rolls are never
+	-- made here (they are rolled by the game server, once, when the system is on).
+	[2] = function(doc, _now)
+		if doc.resources == nil then
+			doc.resources = {}
+		end
+		doc.version = 3
+		return nil
+	end,
 }
+
+local function isId(value: any): boolean
+	return type(value) == "string" and value ~= "" and #value <= MAX_ID_LENGTH
+end
+
+local function isWhole(value: any, min: number): boolean
+	return isFinite(value) and value % 1 == 0 and value >= min
+end
+
+-- A list of { stat, q } kept only if every entry can be used: known stat, no
+-- repeat, quality clamped to the range. nil when nothing usable is left.
+local function cleanStats(stats: any, where: string, repairs: { string }): { any }?
+	if type(stats) ~= "table" then
+		return nil
+	end
+	local clean, seen = {}, {}
+	for index, entry in stats do
+		local stat = type(entry) == "table" and entry.stat
+		local q = type(entry) == "table" and entry.q
+		if type(index) ~= "number" or not table.find(STAT_NAMES, stat) or seen[stat] or not isFinite(q) then
+			table.insert(repairs, `{where}.stats[{tostring(index)}] dropped`)
+		else
+			seen[stat] = true
+			local fixed = math.clamp(math.floor(q + 0.5), ProfileSchema.ROLL_QUALITY_MIN, ProfileSchema.ROLL_QUALITY_MAX)
+			if fixed ~= q then
+				table.insert(repairs, `{where}.{stat} quality {tostring(q)} -> {fixed}`)
+			end
+			table.insert(clean, { stat = stat, q = fixed })
+		end
+	end
+	return if #clean > 0 then clean else nil
+end
+
+local function cleanRoll(roll: any, where: string, repairs: { string }): any?
+	if type(roll) ~= "table" or not isWhole(roll.v, 1) then
+		return nil
+	end
+	local stats = cleanStats(roll.stats, where, repairs)
+	return stats and { v = roll.v, stats = stats }
+end
+
+-- abilities.rolls / testRolls / pendingReroll: anything unusable is dropped and
+-- reported. Never "Corrupt": the rest of the profile is still fine.
+local function normalizeRolls(abilities: any, repairs: { string })
+	for _, field in { "rolls", "testRolls" } do
+		local rolls = abilities[field]
+		if rolls ~= nil and type(rolls) ~= "table" then
+			table.insert(repairs, `abilities.{field} dropped`)
+			abilities[field] = nil
+		elseif rolls then
+			for abilityId, roll in rolls do
+				local clean = isId(abilityId) and cleanRoll(roll, `abilities.{field}.{tostring(abilityId)}`, repairs)
+				if not clean then
+					table.insert(repairs, `abilities.{field}[{tostring(abilityId)}] dropped`)
+				end
+				rolls[abilityId] = clean or nil
+			end
+		end
+	end
+	local pending = abilities.pendingReroll
+	if pending ~= nil then
+		local clean = type(pending) == "table" and isId(pending.abilityId) and isId(pending.txn) and (pending.test == nil or type(pending.test) == "boolean") and isFinite(pending.at) and cleanRoll(pending, "abilities.pendingReroll", repairs)
+		if clean then
+			clean.abilityId, clean.txn, clean.test, clean.at = pending.abilityId, pending.txn, pending.test, pending.at
+			abilities.pendingReroll = clean
+		else
+			table.insert(repairs, "abilities.pendingReroll dropped")
+			abilities.pendingReroll = nil
+		end
+	end
+end
 
 -- Brings a current-version document to a state the game can use. Structural
 -- damage returns "Corrupt"; a bad leaf value is repaired and reported in `repairs`.
@@ -156,6 +247,19 @@ local function normalize(doc: any, now: number, repairs: { string }): string?
 	end
 	doc.items = items
 
+	if doc.resources == nil then
+		doc.resources = {}
+	elseif type(doc.resources) ~= "table" then
+		return "Corrupt"
+	end
+	for key, value in doc.resources do
+		local amount = ProfileSchema.toAmount(value)
+		if not isId(key) or amount == nil or amount ~= value then
+			table.insert(repairs, `resources[{tostring(key)}] {tostring(value)} -> {tostring(if isId(key) and amount and amount > 0 then amount else nil)}`)
+		end
+		doc.resources[key] = if isId(key) and amount and amount > 0 then amount else nil
+	end
+
 	if doc.dropMisses == nil then
 		doc.dropMisses = {}
 	elseif type(doc.dropMisses) ~= "table" then
@@ -183,6 +287,7 @@ local function normalize(doc: any, now: number, repairs: { string }): string?
 	if doc.meta.updatedAt == nil then
 		doc.meta.updatedAt = now
 	end
+	normalizeRolls(doc.abilities, repairs)
 
 	local session = doc.session
 	if session ~= nil and (type(session) ~= "table" or type(session.id) ~= "string" or not isFinite(session.at)) then
@@ -223,6 +328,9 @@ function ProfileSchema.read(raw: any, now: number): (any, string?, any)
 	local reason = normalize(raw, now, info.repairs)
 	if reason then
 		return nil, reason, nil
+	end
+	if info.migratedFrom then
+		raw.meta.migratedFrom, raw.meta.migratedAt = info.migratedFrom, now
 	end
 	return raw, nil, info
 end

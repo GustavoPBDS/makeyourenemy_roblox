@@ -427,6 +427,18 @@ function PlayerDataService.getDropMisses(player: Player, itemId: string): number
 	return (profile and profile.data.dropMisses[itemId]) or 0
 end
 
+-- Amount of one stackable resource (0 if none or not ready).
+function PlayerDataService.getResource(player: Player, resourceId: string): number
+	local profile = getProfile(player)
+	return (profile and isId(resourceId) and profile.data.resources[resourceId]) or 0
+end
+
+-- A copy of every stackable resource the player holds.
+function PlayerDataService.getResources(player: Player): { [string]: number }
+	local profile = getProfile(player)
+	return if profile then table.clone(profile.data.resources) else {}
+end
+
 function PlayerDataService.hasReceipt(player: Player, receiptId: string): boolean
 	local profile = getProfile(player)
 	return profile ~= nil and profile.data.receipts[receiptId] ~= nil
@@ -497,6 +509,113 @@ function PlayerDataService.removeItem(player: Player, itemId: string): boolean
 	profile.data.items[itemId] = nil
 	changed(profile, true)
 	return true
+end
+
+local resourceListeners: { (player: Player, resourceId: string, total: number) -> () } = {}
+
+local function setResource(profile: Profile, resourceId: string, total: number)
+	profile.data.resources[resourceId] = if total > 0 then total else nil
+	for _, listener in resourceListeners do
+		task.spawn(listener, profile.player, resourceId, total)
+	end
+end
+
+-- Called with (player, resourceId, newTotal) after every resource change.
+function PlayerDataService.onResourceChanged(callback: (player: Player, resourceId: string, total: number) -> ())
+	table.insert(resourceListeners, callback)
+end
+
+-- Adds a stackable resource. Returns the new total, or nil. Asks for a priority save.
+function PlayerDataService.addResource(player: Player, resourceId: string, amount: number): number?
+	local profile = getProfile(player)
+	local whole = ProfileSchema.toAmount(amount)
+	if not profile or not isId(resourceId) or not whole or whole < 1 then
+		return nil
+	end
+	local total = math.min(ProfileSchema.MAX_AMOUNT, (profile.data.resources[resourceId] or 0) + whole)
+	setResource(profile, resourceId, total)
+	changed(profile, true)
+	return total
+end
+
+-- Takes `amount` of a resource if the player has it; never below zero. Asks for a priority save.
+function PlayerDataService.spendResource(player: Player, resourceId: string, amount: number): boolean
+	local profile = getProfile(player)
+	local whole = ProfileSchema.toAmount(amount)
+	if not profile or not isId(resourceId) or not whole or whole < 1 or (profile.data.resources[resourceId] or 0) < whole then
+		return false
+	end
+	setResource(profile, resourceId, profile.data.resources[resourceId] - whole)
+	changed(profile, true)
+	return true
+end
+
+-- One atomic change: pays `cost` = { coins?, resources = { [id] = amount }? } and
+-- applies `mutate` to a reserved section, all together or nothing at all. Does
+-- not yield. Refused in a session that is never saved: a persistent resource is
+-- never spent where the result cannot be kept. Returns (true) or (false, reason):
+-- "NotReady", "NotPersistent", "InvalidCost", "InsufficientCoins",
+-- "InsufficientResource", "UnknownSection", "MutatorFailed", "NotStorable".
+-- Success is a change in memory: call flush() before telling the player it is done.
+function PlayerDataService.transact(player: Player, cost: any, section: string?, mutate: ((data: any) -> ())?, important: boolean?): (boolean, string?)
+	local profile = getProfile(player)
+	if not profile then
+		return false, "NotReady"
+	elseif not profile.persistent then
+		return false, "NotPersistent"
+	elseif (section == nil) ~= (mutate == nil) then
+		return false, "InvalidCost"
+	elseif section ~= nil and not table.find(ProfileSchema.RESERVED_SECTIONS, section) then
+		return false, "UnknownSection"
+	elseif type(cost) ~= "table" then
+		return false, "InvalidCost"
+	end
+	local coins = if cost.coins == nil then 0 else ProfileSchema.toAmount(cost.coins)
+	if coins == nil or coins ~= cost.coins and cost.coins ~= nil then
+		return false, "InvalidCost"
+	end
+	local resources = cost.resources or {}
+	if type(resources) ~= "table" then
+		return false, "InvalidCost"
+	end
+	for resourceId, amount in resources do
+		local whole = ProfileSchema.toAmount(amount)
+		if not isId(resourceId) or whole == nil or whole < 1 or whole ~= amount then
+			return false, "InvalidCost"
+		end
+	end
+	for key in cost do
+		if key ~= "coins" and key ~= "resources" then
+			return false, "InvalidCost"
+		end
+	end
+	if profile.data.currencies.coins < coins then
+		return false, "InsufficientCoins"
+	end
+	for resourceId, amount in resources do
+		if (profile.data.resources[resourceId] or 0) < amount then
+			return false, "InsufficientResource"
+		end
+	end
+	if section and mutate then
+		local backup = ProfileSchema.deepCopy(profile.data[section])
+		local ok, problem = pcall(mutate, profile.data[section])
+		local storable, where = true, nil
+		if ok then
+			storable, where = ProfileSchema.checkStorable(profile.data[section], section)
+		end
+		if not ok or not storable then
+			profile.data[section] = backup
+			Log.warn("DATA_UPDATE_REJECTED", MODULE, { operation = "transact", section = section, userId = profile.userId, reason = tostring(if ok then where else problem) })
+			return false, if ok then "NotStorable" else "MutatorFailed"
+		end
+	end
+	profile.data.currencies.coins -= coins
+	for resourceId, amount in resources do
+		setResource(profile, resourceId, profile.data.resources[resourceId] - amount)
+	end
+	changed(profile, important ~= false)
+	return true, nil
 end
 
 -- Pity counter of one item; nil or 0 clears it.

@@ -20,7 +20,7 @@ return function(T)
 		local env = T.env()
 		env.shared("Config.PlayerStats").Base.CritChance = 0
 		addSkill(env, "TestFlame", { element = "Fire" })
-		addSkill(env, "TestGuard", { bonuses = { { stat = "MaxHealth", kind = "percent", value = 0.1 } } })
+		addSkill(env, "TestGuard", { rarity = "Common" }) -- the only one with a rarity: it gets substats
 		addSkill(env, "TestElite", { requirements = { level = 10 } })
 		local quests = env.shared("Config.Quests")
 		table.clear(quests)
@@ -152,7 +152,7 @@ return function(T)
 		for _, action in picture.data.actions do
 			categories[action.category] = true
 		end
-		T.eq(categories, { Progression = true, Skills = true, Inventory = true, Quests = true, Player = true, Arena = true })
+		T.eq(categories, { Progression = true, Skills = true, Inventory = true, Resources = true, Quests = true, Player = true, Arena = true })
 
 		for _, bad in { "DoAnything", "loadstring", "", 5, {}, true, string.rep("A", 5000) } do
 			T.eq(admin(g, owner, bad, other, 5, true), { false, "UnknownAction" })
@@ -254,16 +254,21 @@ return function(T)
 		T.eq(#g.env.takeErrors(), 0)
 	end)
 
-	T.test("skills: grant ignores requirements but keeps the collection's guarantees; removal takes bonus and slot with it", function()
+	T.test("skills: grant ignores requirements but keeps the collection's guarantees; removal takes substats and slot with it", function()
 		local g = game(1, 1)
 		local owner = g.p[1]
 		T.eq(admin(g, owner, "GrantSkill", owner, "TestElite"), { true }, "the level requirement is not asked")
 		T.eq(admin(g, owner, "GrantSkill", owner, "TestElite"), { false, "AlreadyUnlocked" })
 		T.eq({ g.Progression.grantAbilityAsAdmin(owner, "EnergyBlast") }, { false, "Provisional" }, "the administrative entry itself never collects test content")
 		T.eq({ g.Progression.grantAbilityAsAdmin(owner, "Nope") }, { false, "UnknownSkill" })
+		-- env.random.force = 0: the Common roll is MaxHealth at 95% (+4.75% equipped, a fifth of it unequipped).
+		local unequipped, equipped = 100 * (1 + 0.05 * 0.95 * 0.2), 100 * (1 + 0.05 * 0.95)
+		g.env.random.force = 0
 		T.eq(admin(g, owner, "GrantSkill", owner, "TestGuard"), { true })
-		T.near(g.Stats.get(owner).MaxHealth, 110, 1e-9)
+		g.env.random.force = nil
+		T.near(g.Stats.get(owner).MaxHealth, unequipped, 1e-9)
 		g.env.equip(owner, 1, "TestGuard")
+		T.near(g.Stats.get(owner).MaxHealth, equipped, 1e-9)
 		g.env.equip(owner, 2, "TestElite")
 
 		-- A claimed quest that gave the skill is left alone by the removal.
@@ -275,24 +280,51 @@ return function(T)
 		T.eq(outcome, { true })
 		T.eq({ result.saved, result.data.target.skills, result.data.target.loadout }, { "Pending", { "TestElite" }, { "", "TestElite", "", "" } })
 		T.eq({ g.Progression.hasAbility(owner, "TestGuard"), owner:GetAttribute("Loadout"), owner:GetAttribute("Skills") }, { false, ";TestElite;;", "EnergyBlast;Fireball;TestElite" })
-		T.near(g.Stats.get(owner).MaxHealth, 100, 1e-9, "the permanent bonus is gone")
+		T.near(g.Stats.get(owner).MaxHealth, 100, 1e-9, "its substats are gone")
 		T.near(g.env.humanoid(owner).MaxHealth, 100, 1e-9)
 		T.eq(g.Data.getSection(owner, "abilities").loadout, { s2 = "TestElite" }, "taken out of the saved loadout")
 		T.eq(questView(g, owner, "Gift").status, "Claimed", "quests are not reset by removing a skill")
 		T.eq(admin(g, owner, "RemoveSkill", owner, "TestGuard", true), { false, "NotOwned" })
 
+		g.env.random.force = 0.99999 -- a new draw would now be different
 		T.eq(admin(g, owner, "GrantSkill", owner, "TestGuard"), { true })
-		T.near(g.Stats.get(owner).MaxHealth, 110, 1e-9, "one bonus again, not two")
+		g.env.random.force = nil
+		T.near(g.Stats.get(owner).MaxHealth, unequipped, 1e-9, "the same roll again, once, not a new one")
 		T.eq(owner:GetAttribute("Loadout"), ";TestElite;;", "it does not go back to a slot by itself")
 
 		T.eq(admin(g, owner, "GrantAllSkills", owner), { true })
 		T.eq(g.Progression.getUnlockedAbilities(owner), { "TestElite", "TestFlame", "TestGuard" }, "every official skill, and no test content")
-		T.near(g.Stats.get(owner).MaxHealth, 110, 1e-9)
+		T.near(g.Stats.get(owner).MaxHealth, unequipped, 1e-9)
 		T.eq(admin(g, owner, "GrantAllSkills", owner), { false, "AlreadyUnlocked" })
 
 		g.env.advance(soon(g))
-		T.eq(g.env.dataStore().data.u_1.abilities, { unlocked = { TestElite = true, TestFlame = true, TestGuard = true }, loadout = { s2 = "TestElite" } })
+		T.eq(g.env.dataStore().data.u_1.abilities, {
+			unlocked = { TestElite = true, TestFlame = true, TestGuard = true },
+			loadout = { s2 = "TestElite" },
+			rolls = { TestGuard = { v = 1, stats = { { stat = "MaxHealth", q = 9500 } } } },
+		})
 		T.eq(#g.env.takeErrors(), 0)
+	end)
+
+	T.test("skills: in DevMode the panel gives the substat test skills of the six rarities; a public build has no such action", function()
+		local g = game(1, 1)
+		local owner = g.p[1]
+		local outcome, result = admin(g, owner, "GrantTestSkills", owner)
+		T.eq({ outcome, result.saved }, { { true }, "Pending" })
+		local granted = {}
+		for _, skill in g.Progression.getRolledSkills(owner) do
+			table.insert(granted, skill.id)
+		end
+		T.eq(granted, { "TestCommon", "TestEpic", "TestLegendary", "TestMythic", "TestRare", "TestUncommon" })
+		T.eq(g.Progression.getUnlockedAbilities(owner), {}, "never in the saved collection")
+		T.eq(admin(g, owner, "GrantTestSkills", owner), { false, "AlreadyUnlocked" })
+		T.eq(admin(g, owner, "GrantSkill", owner, "TestMythic"), { false, "InvalidValue" }, "not one of the grantable official skills")
+		T.eq(#g.env.takeErrors(), 0)
+
+		local public = game(1, 1, function(env)
+			env.GameConfig.DevMode = false
+		end)
+		T.eq(admin(public, public.p[1], "GrantTestSkills", public.p[1]), { false, "UnknownAction" })
 	end)
 
 	---------------------------------------------------------------- inventory
@@ -390,11 +422,12 @@ return function(T)
 		local outcome, confirmed = admin(g, owner, "SaveNow", other)
 		T.eq({ outcome, confirmed.saved, store.data.u_2.currencies.coins }, { { true }, "Confirmed", 251 })
 
-		local userId = other.UserId
+		local userId, withSkill = other.UserId, g.Stats.get(other)
 		env.removePlayer(other)
 		local back = env.addPlayer(userId)
+		env.advance(0.1)
 		T.eq({ g.Progression.getLevel(back), g.Data.getCoins(back), g.Progression.hasAbility(back, "TestGuard") }, { 12, 251, true })
-		T.near(g.Stats.get(back).MaxHealth, 110, 1e-9)
+		T.eq(g.Stats.get(back), withSkill, "the same substats, from the saved roll")
 
 		-- A player who left cannot be edited.
 		env.removePlayer(back)

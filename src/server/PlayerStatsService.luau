@@ -2,8 +2,9 @@
 -- applied to the character. Formulas: Progression/StatFormulas; values and
 -- composition rules: Config/PlayerStats.
 --
--- A source is one origin of modifiers ("Collection" today; relics, mastery,
--- awakening and temporary buffs later). setSource REPLACES what that origin
+-- A source is one origin of modifiers ("Substats" from SkillService and
+-- "CollectionMilestones" from ProgressionService today; mastery, blessing,
+-- consumables and temporary buffs later). setSource REPLACES what that origin
 -- contributes, so applying the same source again can never stack.
 -- Stats are recomputed only when a source changes, never per frame. Nothing
 -- here is saved: stats are always derived from what the player owns.

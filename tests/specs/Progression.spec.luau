@@ -1,7 +1,7 @@
 -- Player Progression V1: the seven stats and how modifiers compose, combat
--- formulas, level / XP, XP from bosses, the ability collection and its
--- permanent bonuses, persistence, and the player power fed to boss scaling.
--- Abilities with bonuses used here are test data: no real ability has one yet.
+-- formulas, level / XP, XP from bosses, the ability collection (its substats and
+-- milestones in detail: Substats.spec), persistence, and the player power fed to
+-- boss scaling. Abilities named Test* are test data built from Energy Blast.
 return function(T)
 	local V3 = T.Vector3.new
 	local EPSILON = 1e-9
@@ -44,13 +44,17 @@ return function(T)
 		return total
 	end
 
-	-- A test ability with permanent bonuses, added to this env's config.
-	local function addAbility(env, id: string, bonuses: { any })
+	-- A collectible test ability of `rarity` (it gets substats), added to this env's config.
+	local function addAbility(env, id: string, rarity: string)
 		local abilities = env.shared("Config.Abilities")
 		abilities[id] = table.clone(abilities.EnergyBlast)
 		abilities[id].provisional = nil -- behaves like a real, collectible skill
-		abilities[id].bonuses = bonuses
+		abilities[id].rarity = rarity
 	end
+
+	-- env.random.force = 0 makes a Common roll MaxHealth at 95%: +4.75% equipped,
+	-- +0.95% unequipped (Config/Substats; rules in Substats.spec).
+	local LOW_COMMON_UNEQUIPPED = 100 * (1 + 0.05 * 0.95 * 0.2)
 
 	local function defeatBoss(g, summoner, dealers: { any })
 		assert(g.env.summon(summoner).ok)
@@ -512,29 +516,28 @@ return function(T)
 		T.eq(total, math.floor(rules.Base * 3 * 1.5))
 	end)
 
-	---------------------------------------------------------------- collection bonuses
-	T.test("unlocking an ability adds its permanent bonus once, whoever asks again", function()
+	---------------------------------------------------------------- collection: substats
+	T.test("unlocking an ability draws its substats once, whoever asks again", function()
 		local g = game(2, function(env)
-			addAbility(env, "TestGuard", { { stat = "MaxHealth", kind = "percent", value = 0.02 }, { stat = "DamageReduction", kind = "flat", value = 0.03 } })
-			addAbility(env, "TestFocus", { { stat = "CritChance", kind = "flat", value = 0.01 }, { stat = "Damage", kind = "flat", value = 0.05 } })
+			addAbility(env, "TestGuard", "Common")
+			addAbility(env, "TestFocus", "Common")
 		end)
 		local player, other = g.p[1], g.p[2]
 		T.eq(g.Progression.hasAbility(player, "TestGuard"), false)
+		g.env.random.force = 0
 		T.eq(g.Progression.unlockAbility(player, "TestGuard", "SkillQuest"), true)
 		T.eq(g.Progression.hasAbility(player, "TestGuard"), true)
-		T.near(g.Stats.get(player).MaxHealth, 102, EPSILON)
-		T.near(g.Stats.get(player).DamageReduction, 0.03, EPSILON)
-		T.eq(g.env.humanoid(player).MaxHealth, 102, "applied to the character")
+		T.near(g.Stats.get(player).MaxHealth, LOW_COMMON_UNEQUIPPED, EPSILON)
+		T.near(g.env.humanoid(player).MaxHealth, LOW_COMMON_UNEQUIPPED, EPSILON, "applied to the character")
 
 		for _ = 1, 5 do
 			T.eq(g.Progression.unlockAbility(player, "TestGuard", "SkillQuest"), false, "already unlocked")
 		end
-		T.near(g.Stats.get(player).MaxHealth, 102, EPSILON, "no second bonus")
+		T.near(g.Stats.get(player).MaxHealth, LOW_COMMON_UNEQUIPPED, EPSILON, "no second roll, no second bonus")
 
 		T.eq(g.Progression.unlockAbility(player, "TestFocus", "SkillQuest"), true)
-		T.near(g.Stats.get(player).CritChance, 0.06, EPSILON)
-		T.near(g.Stats.get(player).Damage, 0.05, EPSILON)
-		T.near(g.Stats.get(player).MaxHealth, 102, EPSILON)
+		g.env.random.force = nil
+		T.near(g.Stats.get(player).MaxHealth, 100 * (1 + 2 * 0.05 * 0.95 * 0.2), EPSILON, "two skills, one roll each")
 		T.eq(g.Progression.getUnlockedAbilities(player), { "TestFocus", "TestGuard" })
 		T.eq(g.Stats.get(other), g.Stats.get(nil), "another player's collection is untouched")
 
@@ -545,21 +548,18 @@ return function(T)
 		T.eq(g.Progression.getUnlockedAbilities(player), { "TestFocus", "TestGuard" }, "and is never written to a collection")
 	end)
 
-	T.test("no real skill exists yet: nobody has a collection bonus, and test content never gives one", function()
+	T.test("with only the starter skill nobody has a bonus, and Energy Blast never gives one", function()
 		local g = game(1)
 		T.eq(g.Stats.get(g.p[1]), g.Stats.get(nil))
-
-		local withBonus = game(1, function(env)
-			env.shared("Config.Abilities").EnergyBlast.bonuses = { { stat = "Speed", kind = "percent", value = 0.03 } }
-		end)
-		T.eq(withBonus.Progression.hasAbility(withBonus.p[1], "EnergyBlast"), true)
-		T.eq(withBonus.Stats.get(withBonus.p[1]), withBonus.Stats.get(nil), "only skills in the saved collection count")
+		T.eq(g.Progression.hasAbility(g.p[1], "EnergyBlast"), true)
+		T.eq(g.Progression.getRolledSkills(g.p[1]), {}, "no roll for the starter skill or Energy Blast")
+		T.eq(g.Progression.getOwnedByRarity(g.p[1]), { Common = 1 }, "the starter Fireball counts for milestones")
 	end)
 
 	---------------------------------------------------------------- persistence
-	T.test("level, XP and unlocked ids are saved; stats are derived again, never stored", function()
+	T.test("level, XP, unlocked ids and rolls are saved; stats are derived again, never stored", function()
 		local g = game(1, function(env)
-			addAbility(env, "TestGuard", { { stat = "MaxHealth", kind = "percent", value = 0.10 } })
+			addAbility(env, "TestGuard", "Common")
 		end)
 		local player, store, settings = g.p[1], g.env.dataStore(), g.env.GameConfig.Data
 		g.env.advance(settings.MinSaveInterval + 1)
@@ -570,10 +570,12 @@ return function(T)
 		g.env.advance(settings.PrioritySaveDelay + 2)
 		T.eq(store.data.u_1.progression, { level = 12, xp = 5 }, "a level gain is saved right away, not at the next autosave")
 		g.env.advance(settings.MinSaveInterval + 1)
+		g.env.random.force = 0
 		g.Progression.unlockAbility(player, "TestGuard", "SkillQuest")
+		g.env.random.force = nil
 		g.env.advance(settings.PrioritySaveDelay + 2)
 		local stored = store.data.u_1
-		T.eq(stored.abilities, { unlocked = { TestGuard = true } })
+		T.eq(stored.abilities, { unlocked = { TestGuard = true }, rolls = { TestGuard = { v = 1, stats = { { stat = "MaxHealth", q = 9500 } } } } })
 		for _, section in { "progression", "abilities", "meta", "currencies" } do
 			for key in stored[section] do
 				T.no(string.find(string.lower(tostring(key)), "health") or string.find(string.lower(tostring(key)), "stat"), `derived value saved in {section}.{tostring(key)}`)
@@ -584,8 +586,9 @@ return function(T)
 		local again = g.env.addPlayer(1)
 		T.eq({ g.Progression.getLevel(again), g.Progression.getXp(again) }, { 12, 5 })
 		T.eq(again:GetAttribute("Level"), 12)
-		T.near(g.Stats.get(again).MaxHealth, 110, EPSILON, "the bonus comes back from the saved ids")
-		T.near(g.env.humanoid(again).MaxHealth, 110, EPSILON)
+		g.env.advance(0.1)
+		T.near(g.Stats.get(again).MaxHealth, LOW_COMMON_UNEQUIPPED, EPSILON, "the bonus comes back from the saved roll")
+		T.near(g.env.humanoid(again).MaxHealth, LOW_COMMON_UNEQUIPPED, EPSILON)
 		T.eq(g.Progression.unlockAbility(again, "TestGuard", "SkillQuest"), false, "still unlocked, still one bonus")
 	end)
 
@@ -641,7 +644,7 @@ return function(T)
 
 	T.test("a player whose profile is not loaded gets no XP and no unlocks", function()
 		local g = game(0, function(env)
-			addAbility(env, "TestGuard", { { stat = "MaxHealth", kind = "percent", value = 0.10 } })
+			addAbility(env, "TestGuard", "Common")
 		end)
 		g.env.dataStore().latency = 30
 		local player = g.env.addPlayer(1)

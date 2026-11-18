@@ -17,7 +17,6 @@ As 7 malhas da Terra (usadas também pela Lava) vivem só no place, em `Replicat
 | Branch | Tarefa | Arquivos / áreas principais | Depende de | Mudanças feitas no Studio |
 |---|---|---|---|---|
 | gameplay | Validação de gameplay pelo MCP (testar2) e correções: liberação de lock após 403, "Grant all" sem skill inicial | `server/PlayerDataService`, `server/Data/SessionStore`, `server/AdminService`, `server/Admin/SkillActions`, `tests/`, `docs/studio-validation/` | — | nenhuma (place não salvo) |
-| content | V2 Fase 1, etapa A: perfil V3, recursos empilháveis, `transact`, recompensa de missão com recursos, Owner Panel de recursos | arquivos da etapa A em `docs/design-v2/PHASE1_CONTRACT.md` seção 1 | contrato congelado | nenhuma |
-| gameplay | V2 Fase 1, etapa B: substats, sorteio, marcos, chave do sistema, skills de teste D5, aposentar `bonuses` (prompt em `docs/design-v2/PROMPT_DESKTOP_STAGE_B.md`) | arquivos da etapa B no contrato, seção 1 | contrato congelado; independe de A | nenhuma |
+| integration → main | V2 Fase 1, etapas A + B **integradas** (2026-11-18). Próximas: C (reroll) e D (interface) com o Desktop; E (simulação) na `content` em `tools/sim`, só leitura dos módulos reais | contrato, seção 1 (fim do congelamento A/B) | — | nenhuma |
 | content | Validação MCP de missões e persistência solo (concluída, só registro) | `docs/studio-validation/2026-11-18-quests-persistence-mcp.md` | — | nenhuma (place não salvo) |
 | content | Central HUB Art Pass V1 (entregue, aguardando avaliação visual; nada aplicado ao mapa) | `assets/Hub/*`, `tools/InstallHubArt.lua` | — | nenhuma |
