@@ -153,7 +153,9 @@ return function(T)
 		local before = { Data.getCoins(player), Data.getResource(player, rt.Config.Reroll.Resource) }
 		local result, done = nil, false
 		env.scheduler.task.spawn(function()
-			result = Reroll.start(player, "SynMythic2")
+			-- the revision the player last saw (S2, contract 9.8)
+			local rev = env.server("Data.ProfileSchema").rerollRevision(Data.getSection(player, "abilities"))
+			result = Reroll.start(player, "SynMythic2", rev)
 			done = true
 		end)
 		for _ = 1, 400 do
