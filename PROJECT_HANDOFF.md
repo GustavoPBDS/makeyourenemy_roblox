@@ -170,7 +170,7 @@ Servidores VIP usam o recurso nativo do Roblox (nenhuma lógica própria).
 ## 10. Próximas prioridades recomendadas
 
 **Desde 2026-11-18 (Game Design V2):** gameplay funcional primeiro; mapa, modelos, HUD, animações e arte ficam para depois.
-1. Fase 1 do V2 (substats, RNG, reroll, recursos empilháveis, marcos de coleção): decisões D1–D10 aprovadas em 2026-11-18 (`docs/GAME_DESIGN_V2.md` §20); contrato A↔B congelado em `docs/design-v2/PHASE1_CONTRACT.md`; etapa A (CLI) em andamento; etapa B (Desktop: substats, marcos, chave, skills de teste) concluída na `gameplay`, aguardando integração.
+1. **Fase 1 do V2 concluída em 2026-11-18** (perfil V3, recursos empilháveis, substats, Passive Loadout, marcos decrescentes, reroll com C1/C2/S2, janela Skills provisória): `docs/design-v2/PHASE1_COMPLETION.md`. Contrato: `docs/design-v2/PHASE1_CONTRACT.md`. Próxima: Fase 2 (Mastery elemental e curva de XP, `docs/design-v2/PLAN.md` seção 2), não iniciada; depende de decisões abertas do dono (`GAME_DESIGN_V2.md` §19).
 2. Continuam pendentes da validação de 2026-11-18: multiplayer, migração real, lock entre servidores, dados corrompidos, mobile (`docs/DEV_STATUS.md`).
 
 Lista anterior (histórico; os itens de arte e de skills seguem a ordem do V2 §18):

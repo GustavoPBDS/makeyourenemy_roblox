@@ -1,7 +1,8 @@
 # Game Design V2: divergências, dependências, divisão e plano da Fase 1
 
 Data: 2026-11-18. Base: `main@16bc0f9`. Fonte normativa: `docs/GAME_DESIGN_V2.md` (citado como "V2 §n").
-**Nada deste documento está implementado.** Ele é um plano; cada fase precisa de autorização do dono.
+Ele é um plano; cada fase precisa de autorização do dono. **Fase 1 concluída em 2026-11-18**
+(`PHASE1_COMPLETION.md`); o resto continua não implementado.
 
 Marcas usadas aqui:
 - **REGRA**: decisão do dono no V2.
