@@ -27,6 +27,7 @@ return function(T)
 			p = players,
 			Stats = env.server("PlayerStatsService"),
 			Progression = env.server("ProgressionService"),
+			Skills = env.server("SkillService"),
 			Combat = env.server("CombatService"),
 			Data = env.server("PlayerDataService"),
 			LevelMath = env.server("Progression.LevelMath"),
@@ -52,9 +53,9 @@ return function(T)
 		abilities[id].rarity = rarity
 	end
 
-	-- env.random.force = 0 makes a Common roll MaxHealth at 95%: +4.75% equipped,
-	-- +0.95% unequipped (Config/Substats; rules in Substats.spec).
-	local LOW_COMMON_UNEQUIPPED = 100 * (1 + 0.05 * 0.95 * 0.2)
+	-- env.random.force = 0 makes a Common roll MaxHealth at 95%: +4.75% active,
+	-- +0.95% passive, 0 otherwise (Config/Substats; rules in Substats.spec).
+	local LOW_COMMON_PASSIVE = 100 * (1 + 0.05 * 0.95 * 0.2)
 
 	local function defeatBoss(g, summoner, dealers: { any })
 		assert(g.env.summon(summoner).ok)
@@ -527,16 +528,19 @@ return function(T)
 		g.env.random.force = 0
 		T.eq(g.Progression.unlockAbility(player, "TestGuard", "SkillQuest"), true)
 		T.eq(g.Progression.hasAbility(player, "TestGuard"), true)
-		T.near(g.Stats.get(player).MaxHealth, LOW_COMMON_UNEQUIPPED, EPSILON)
-		T.near(g.env.humanoid(player).MaxHealth, LOW_COMMON_UNEQUIPPED, EPSILON, "applied to the character")
+		T.eq(g.Stats.get(player), g.Stats.get(nil), "owned without a role: 0%")
+		T.eq(g.Skills.setPassive(player, 1, "TestGuard"), true)
+		T.near(g.Stats.get(player).MaxHealth, LOW_COMMON_PASSIVE, EPSILON)
+		T.near(g.env.humanoid(player).MaxHealth, LOW_COMMON_PASSIVE, EPSILON, "applied to the character")
 
 		for _ = 1, 5 do
 			T.eq(g.Progression.unlockAbility(player, "TestGuard", "SkillQuest"), false, "already unlocked")
 		end
-		T.near(g.Stats.get(player).MaxHealth, LOW_COMMON_UNEQUIPPED, EPSILON, "no second roll, no second bonus")
+		T.near(g.Stats.get(player).MaxHealth, LOW_COMMON_PASSIVE, EPSILON, "no second roll, no second bonus")
 
 		T.eq(g.Progression.unlockAbility(player, "TestFocus", "SkillQuest"), true)
 		g.env.random.force = nil
+		T.eq(g.Skills.setPassive(player, 2, "TestFocus"), true)
 		T.near(g.Stats.get(player).MaxHealth, 100 * (1 + 2 * 0.05 * 0.95 * 0.2), EPSILON, "two skills, one roll each")
 		T.eq(g.Progression.getUnlockedAbilities(player), { "TestFocus", "TestGuard" })
 		T.eq(g.Stats.get(other), g.Stats.get(nil), "another player's collection is untouched")
@@ -573,9 +577,10 @@ return function(T)
 		g.env.random.force = 0
 		g.Progression.unlockAbility(player, "TestGuard", "SkillQuest")
 		g.env.random.force = nil
+		g.Skills.setPassive(player, 1, "TestGuard")
 		g.env.advance(settings.PrioritySaveDelay + 2)
 		local stored = store.data.u_1
-		T.eq(stored.abilities, { unlocked = { TestGuard = true }, rolls = { TestGuard = { v = 1, stats = { { stat = "MaxHealth", q = 9500 } } } } })
+		T.eq(stored.abilities, { unlocked = { TestGuard = true }, rolls = { TestGuard = { v = 1, stats = { { stat = "MaxHealth", q = 9500 } } } }, passives = { p1 = "TestGuard" } })
 		for _, section in { "progression", "abilities", "meta", "currencies" } do
 			for key in stored[section] do
 				T.no(string.find(string.lower(tostring(key)), "health") or string.find(string.lower(tostring(key)), "stat"), `derived value saved in {section}.{tostring(key)}`)
@@ -587,8 +592,8 @@ return function(T)
 		T.eq({ g.Progression.getLevel(again), g.Progression.getXp(again) }, { 12, 5 })
 		T.eq(again:GetAttribute("Level"), 12)
 		g.env.advance(0.1)
-		T.near(g.Stats.get(again).MaxHealth, LOW_COMMON_UNEQUIPPED, EPSILON, "the bonus comes back from the saved roll")
-		T.near(g.env.humanoid(again).MaxHealth, LOW_COMMON_UNEQUIPPED, EPSILON)
+		T.near(g.Stats.get(again).MaxHealth, LOW_COMMON_PASSIVE, EPSILON, "the bonus comes back from the saved roll and passive")
+		T.near(g.env.humanoid(again).MaxHealth, LOW_COMMON_PASSIVE, EPSILON)
 		T.eq(g.Progression.unlockAbility(again, "TestGuard", "SkillQuest"), false, "still unlocked, still one bonus")
 	end)
 

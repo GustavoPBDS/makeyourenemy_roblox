@@ -11,6 +11,7 @@
         "BasicAttack": { "$className": "RemoteEvent" },
         "UseAbility": { "$className": "RemoteEvent" },
         "EquipSkill": { "$className": "RemoteFunction" },
+        "SetPassive": { "$className": "RemoteFunction" },
         "GetQuests": { "$className": "RemoteFunction" },
         "QuestAction": { "$className": "RemoteFunction" },
         "QuestUpdate": { "$className": "RemoteEvent" },

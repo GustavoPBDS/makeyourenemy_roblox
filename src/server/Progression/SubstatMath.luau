@@ -16,8 +16,8 @@ local function quality(value: any, config: any): number?
 	return math.clamp(math.round(value), config.Quality.Min, config.Quality.Max)
 end
 
--- Modifiers given by one roll of a skill of `rarity`; `share` is 1 when the skill
--- is equipped and config.UnequippedShare when it is only owned.
+-- Modifiers given by one roll of a skill of `rarity`; `share` is 1 for an active
+-- skill and config.PassiveShare for a passive one (others give nothing).
 function SubstatMath.rollModifiers(roll: any, rarity: string, share: number, config: any): { Modifier }
 	local rule = config.Rarities[rarity]
 	local modifiers = {}
@@ -36,11 +36,28 @@ function SubstatMath.rollModifiers(roll: any, rarity: string, share: number, con
 	return modifiers
 end
 
--- sum of floor(counts[r] / MilestoneStep) * multiplier[r] over the rarities.
+-- Sum of the return factors of milestones 1..reached (config.MilestoneReturns).
+function SubstatMath.milestoneFactor(reached: number, config: any): number
+	local total, done = 0, 0
+	for _, band in config.MilestoneReturns do
+		if done >= reached then
+			break
+		end
+		local upTo = math.min(band.upTo or reached, reached)
+		if upTo > done then
+			total += (upTo - done) * band.factor
+			done = upTo
+		end
+	end
+	return total
+end
+
+-- Sum over the rarities of milestoneFactor(floor(counts[r] / MilestoneStep)) * multiplier[r].
 function SubstatMath.milestoneWeight(counts: { [string]: number }, config: any): number
 	local weight = 0
 	for rarity, rule in config.Rarities do
-		weight += math.floor((counts[rarity] or 0) / config.MilestoneStep) * rule.multiplier
+		local reached = math.floor((counts[rarity] or 0) / config.MilestoneStep)
+		weight += SubstatMath.milestoneFactor(reached, config) * rule.multiplier
 	end
 	return weight
 end

@@ -261,12 +261,12 @@ return function(T)
 		T.eq(admin(g, owner, "GrantSkill", owner, "TestElite"), { false, "AlreadyUnlocked" })
 		T.eq({ g.Progression.grantAbilityAsAdmin(owner, "EnergyBlast") }, { false, "Provisional" }, "the administrative entry itself never collects test content")
 		T.eq({ g.Progression.grantAbilityAsAdmin(owner, "Nope") }, { false, "UnknownSkill" })
-		-- env.random.force = 0: the Common roll is MaxHealth at 95% (+4.75% equipped, a fifth of it unequipped).
-		local unequipped, equipped = 100 * (1 + 0.05 * 0.95 * 0.2), 100 * (1 + 0.05 * 0.95)
+		-- env.random.force = 0: the Common roll is MaxHealth at 95% (+4.75% active, a fifth of it passive, 0 otherwise).
+		local passive, equipped = 100 * (1 + 0.05 * 0.95 * 0.2), 100 * (1 + 0.05 * 0.95)
 		g.env.random.force = 0
 		T.eq(admin(g, owner, "GrantSkill", owner, "TestGuard"), { true })
 		g.env.random.force = nil
-		T.near(g.Stats.get(owner).MaxHealth, unequipped, 1e-9)
+		T.near(g.Stats.get(owner).MaxHealth, 100, 1e-9, "owned without a role")
 		g.env.equip(owner, 1, "TestGuard")
 		T.near(g.Stats.get(owner).MaxHealth, equipped, 1e-9)
 		g.env.equip(owner, 2, "TestElite")
@@ -289,18 +289,20 @@ return function(T)
 		g.env.random.force = 0.99999 -- a new draw would now be different
 		T.eq(admin(g, owner, "GrantSkill", owner, "TestGuard"), { true })
 		g.env.random.force = nil
-		T.near(g.Stats.get(owner).MaxHealth, unequipped, 1e-9, "the same roll again, once, not a new one")
 		T.eq(owner:GetAttribute("Loadout"), ";TestElite;;", "it does not go back to a slot by itself")
+		T.eq({ g.Skills.setPassive(owner, 1, "TestGuard") }, { true })
+		T.near(g.Stats.get(owner).MaxHealth, passive, 1e-9, "the same roll again, once, not a new one")
 
 		T.eq(admin(g, owner, "GrantAllSkills", owner), { true })
 		T.eq(g.Progression.getUnlockedAbilities(owner), { "TestElite", "TestFlame", "TestGuard" }, "every official skill, and no test content")
-		T.near(g.Stats.get(owner).MaxHealth, unequipped, 1e-9)
+		T.near(g.Stats.get(owner).MaxHealth, passive, 1e-9)
 		T.eq(admin(g, owner, "GrantAllSkills", owner), { false, "AlreadyUnlocked" })
 
 		g.env.advance(soon(g))
 		T.eq(g.env.dataStore().data.u_1.abilities, {
 			unlocked = { TestElite = true, TestFlame = true, TestGuard = true },
 			loadout = { s2 = "TestElite" },
+			passives = { p1 = "TestGuard" },
 			rolls = { TestGuard = { v = 1, stats = { { stat = "MaxHealth", q = 9500 } } } },
 		})
 		T.eq(#g.env.takeErrors(), 0)
@@ -325,6 +327,34 @@ return function(T)
 			env.GameConfig.DevMode = false
 		end)
 		T.eq(admin(public, public.p[1], "GrantTestSkills", public.p[1]), { false, "UnknownAction" })
+	end)
+
+	T.test("skills: ClearPassives empties the Passive Loadout after confirmation, keeps every skill and waits for the fight to end", function()
+		local g = game(2, 1)
+		local owner, other = g.p[1], g.p[2]
+		T.eq(admin(g, owner, "GrantSkill", other, "TestGuard"), { true })
+		T.eq(admin(g, owner, "GrantTestSkills", other), { true })
+		T.eq({ g.Skills.setPassive(other, 1, "TestGuard") }, { true })
+		T.eq({ g.Skills.setPassive(other, 3, "TestEpic") }, { true })
+		local _, picture = admin(g, owner, "Refresh", other)
+		T.eq(#picture.data.target.passives, g.Skills.PASSIVE_SLOT_COUNT)
+		T.eq({ picture.data.target.passives[1], picture.data.target.passives[2], picture.data.target.passives[3] }, { "TestGuard", "", "TestEpic" })
+
+		T.eq(admin(g, owner, "ClearPassives", other), { false, "NeedsConfirmation" })
+		assert(g.env.summon(other).ok)
+		T.eq(admin(g, owner, "ClearPassives", other, nil, true), { false, "InCombat" })
+		T.eq(g.Skills.getPassives(other), { [1] = "TestGuard", [3] = "TestEpic" }, "untouched during the fight")
+		T.eq(admin(g, owner, "EndEncounter", nil, nil, true), { true })
+		g.env.advance(g.env.GameConfig.Arena.CleanupDelay + 1)
+
+		local outcome, result = admin(g, owner, "ClearPassives", other, nil, true)
+		T.eq({ outcome, result.saved }, { { true }, "Pending" })
+		T.eq(g.Skills.getPassives(other), {})
+		T.eq({ g.Progression.getUnlockedAbilities(other), g.Progression.hasAbility(other, "TestEpic") }, { { "TestGuard" }, true }, "every skill stays owned")
+		T.near(g.Stats.get(other).MaxHealth, 100, 1e-9, "owned without a role gives 0")
+		g.env.advance(soon(g))
+		T.eq(g.env.dataStore().data.u_2.abilities.passives, nil)
+		T.eq(#g.env.takeErrors(), 0)
 	end)
 
 	---------------------------------------------------------------- inventory

@@ -20,7 +20,7 @@
 -- loads) and saved with priority. It is never drawn again: not on equip, not on
 -- rejoin, not when the owner panel removes and grants the skill again (the roll
 -- is kept). SkillService turns the rolls into the "Substats" source (100% for
--- equipped skills, Config/Substats.UnequippedShare for the others).
+-- active skills, Config/Substats.PassiveShare for the Passive Loadout, 0 otherwise).
 -- Milestones: the "CollectionMilestones" source, rebuilt from what the player
 -- owns (unlocked + starter skills + granted test skills in DevMode), never summed.
 local Players = game:GetService("Players")

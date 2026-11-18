@@ -200,6 +200,18 @@ return function(T)
 		positive(c.Reward.Xp.CategoryMult.Standard, "RewardConfig.Xp.CategoryMult.Standard")
 	end)
 
+	T.test("passive slots: one level per saved slot, ascending, reachable, the first open at level 1", function()
+		local c = load()
+		local levels = c.Game.Skills.PassiveSlotLevels
+		local maxLevel = c.env.shared("Config.Progression").MaxLevel
+		T.eq(#levels, c.env.server("Data.ProfileSchema").PASSIVE_SLOTS_MAX, "the saved format holds exactly these slots")
+		T.eq(levels[1], 1)
+		for slot, level in levels do
+			T.ok(type(level) == "number" and level % 1 == 0 and level <= maxLevel, `slot {slot}: a reachable whole level`)
+			T.ok(slot == 1 or level >= levels[slot - 1], "slots open in ascending level order")
+		end
+	end)
+
 	T.test("persistence timings keep the session lock safe", function()
 		local data = load().Game.Data
 		for _, field in { "AutosaveInterval", "LockExpiry", "LoadTimeout", "LockRetryDelay", "RetryDelay", "MaxRetryDelay", "PrioritySaveDelay", "MinSaveInterval", "FlushTimeout", "FinalSaveWindow", "ShutdownSaveTimeout", "BudgetMaxWait" } do
