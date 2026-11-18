@@ -169,3 +169,118 @@ TESTE MANUAL). MCP só no universo de teste 10776742534, depois da integração,
 | 2026-11-18 | Versão inicial | dono (D1–D10) |
 | 2026-11-18 | A: definições em `Config/Resources.Definitions`; `Granted.resources` ausente quando a missão não dá recurso; A altera em `Admin.spec` só a lista de categorias do painel (acrescenta `Resources`) | A (sem efeito sobre B) |
 | 2026-11-18 | Integração A + B (`integration` → `main`): faixa de qualidade única conferida por teste (`ProfileSchema.ROLL_QUALITY_*` = `Config/Substats.Quality`); rolagens de teste só em `testRolls`, posse de `Test<Raridade>` = rolagem em `testRolls` com DevMode, concedida pelo Owner Panel (`GrantTestSkills`) | dono |
+| 2026-11-18 | Seção 8: Passive Loadout, marcos decrescentes (P3) e regras P1–P4 congelados; parte P-A (persistência estrutural, CLI) entregue | dono (P1–P4) |
+
+## 8. Passive Loadout e marcos decrescentes (congelado em 2026-11-18)
+Decisões: `docs/GAME_DESIGN_V2.md` §21 (P1–P4). Valores PROVISÓRIOS; regras REGRA. Etapas: **P-A** (CLI,
+persistência estrutural, entregue), **P-B** (Desktop: runtime do Passive Loadout, marcos decrescentes, remote), depois **C**
+(reroll, Desktop) e **D** (interface). O CLI realinha `tools/sim` depois de P-B integrada.
+
+### 8.1 Dados (P-A, entregue)
+- `abilities.passives = { p1..p20 = abilityId }`, mapa slot → id como `abilities.loadout` (`s1..s4`). Só ids; nunca valor
+  nem parcela. Ausente = nada escolhido.
+- `ProfileSchema.PASSIVE_SLOTS_MAX = 20` é o limite do formato.
+- **Sem mudança de versão (continua V3).** A compatibilidade está provada em `PlayerData.spec`:
+  - o runtime sem Passive Loadout lê, joga (concede, equipa, desequipa) e salva sem perder nem reescrever o campo;
+  - nenhum código atual troca a seção `abilities` inteira;
+  - campos desconhecidos são preservados (`docs/PERSISTENCE.md`);
+  - um servidor V2 recusa o documento V3 (`NewerVersion`) em vez de gravá-lo.
+- **Leitura estrutural** (`ProfileSchema.normalize`; repara e registra, nunca `Corrupt`):
+  - campo que não é tabela: descartado;
+  - chave fora de `p1..p20` (inclusive `p0`, `p07`, `p21`, número) ou valor que não é id (string de 1 a 100 caracteres):
+    descartada;
+  - id também presente em `loadout`: a ativa vence e a passiva sai;
+  - id repetido: fica o slot de menor número.
+- Posse, elegibilidade, DevMode e slots abertos **não** são verificados na leitura: são regras do runtime (8.3), aplicadas
+  no uso. Uma entrada que falha nelas fica salva e não dá nada.
+
+### 8.2 Configuração (P-B)
+- `GameConfig.Skills.PassiveSlotLevels`: 20 entradas no formato de `SlotLevels`, o nível que abre cada slot (5 × 1,
+  5 × 10, 5 × 30, 5 × 60). O tamanho deve ser igual a `ProfileSchema.PASSIVE_SLOTS_MAX`, com teste em `Config.spec`.
+- `Config/Substats.PassiveShare = 0.2` substitui e remove `UnequippedShare`.
+- `Config/Substats.MilestoneReturns = { { upTo = 5, factor = 1 }, { upTo = 10, factor = 0.5 }, { factor = 0.25 } }`.
+  `SubstatMath.milestoneWeight` = Σ por raridade de (Σ dos fatores dos marcos 1..n) × multiplicador. Sem teto; um marco
+  novo nunca reduz os anteriores.
+
+### 8.3 Regras do runtime (P-B, `SkillService` dono dos dois loadouts)
+- **Elegibilidade de passiva** (vale também para o reroll em C):
+  - skill possuída em `unlocked`, oficial, com raridade de `Config/Substats` e com rolagem, com o sistema ligado;
+  - **nunca** inicial nem Energy Blast/provisória (P4);
+  - `Test<Raridade>` só com DevMode e rolagem em `testRolls`.
+- **Slots por nível:** o slot k está aberto se `nível ≥ PassiveSlotLevels[k]`. Pedido para slot fechado: `SlotLocked`.
+- **Redução de nível** (painel): as passivas em slots que fecharam continuam salvas, dão 0 e voltam ao reabrir. Nada é
+  movido nem apagado, como já acontece com as ativas.
+- **Duplicatas:** a API não as cria. Na leitura vale 8.1.
+- **Movimentação (P1)**, numa única `PlayerDataService.update("abilities")`, tudo ou nada:
+  - `setPassive(slot, id)`: se `id` está em outro slot passivo, sai de lá; se está num slot ativo, sai do slot ativo; vai
+    para `slot`. Quem ocupava `slot` fica sem slot e continua possuído.
+  - `equip(slot, id)` é simétrico: se `id` é passiva, sai das passivas.
+  - `setPassive(slot, nil)` esvazia o slot.
+  - Nenhuma skill sai de `unlocked`.
+- **Recálculo imediato:** depois de uma mudança aceita, a fonte `Substats` (ativa ×1, passiva em slot aberto ×
+  `PassiveShare`, resto 0) é refeita antes de responder, e o estado é publicado ao cliente. Também é refeita ao carregar,
+  ao mudar de nível, ao mudar a coleção, ao mudar DevMode e ao aceitar reroll. Os marcos contam a posse, não o papel.
+- **Persistência e reconexão:**
+  - mudança aceita = save importante (como o loadout);
+  - ao reconectar, as passivas voltam como foram salvas, sem novo sorteio;
+  - skill removida pelo painel sai também de `passives`;
+  - em sessão sem salvamento (D7), as mudanças valem só na memória.
+- **Isolamento do DevMode:** sem DevMode, `Test<Raridade>` em `passives` fica salva e dá 0, e `setPassive` com elas é
+  recusado. Em produção nunca dão benefício.
+- **Perfis existentes:** sem `passives`, nada é preenchido automaticamente (seleção automática é futura). As desequipadas
+  passam a 0% até o jogador escolher. Não há migração.
+- **Encontro ativo (P2):** `setPassive` e `equip` são recusados com `InCombat` (mesma regra atual: `ArenaService.getBossFor`).
+  Em C, iniciar reroll e aceitar ou recusar o candidato também são recusados; a `pendingReroll` continua salva (D9).
+- **Remote `SetPassive`** (RemoteFunction):
+  - Argumentos `(slot, abilityId | nil)` → `{ ok, reason }`. Validação: `slot` inteiro em 1..`PASSIVE_SLOTS_MAX`;
+    `abilityId` nil ou string de até 100 caracteres que exista no catálogo; qualquer outro tipo recusado.
+  - Rate limit: o mesmo `lastChange` / `Rules.EquipCooldown` do `equip`, compartilhado entre os dois.
+  - Recusas esperadas viram log `debug`. Nunca devolve dados de outro jogador. O cliente nunca envia valor nem parcela.
+  - Declarado em `default.project.json`, ligado só em `Main.server`, classificado em `Remotes.spec` (argumentos hostis). O
+    `rojo serve` precisa ser reiniciado.
+- **Motivos de recusa:** `TooFast`, `NotReady`, `SystemOff`, `InvalidSlot`, `SlotLocked`, `InCombat`, `NotOwned`,
+  `NotEligible`.
+- **Owner Panel:**
+  - `info.passives` no retrato;
+  - ação `ClearPassives` (destrutiva, com confirmação), em `Admin/SkillActions`, chamando
+    `SkillService.clearPassivesAsAdmin` (ADMINISTRATION ONLY).
+- **Reroll (C):**
+  - Elegibilidade de 8.3, seja qual for o papel da skill.
+  - Custo: 1 Reforge Crystal + moedas D3 por tentativa, consumidos aceitando ou recusando, numa `transact` com
+    `abilities`. `flush` antes de anunciar sucesso.
+  - Uma pendência por jogador (D9). Recusado em encontro ativo e em sessão sem salvamento.
+  - Aceitar recalcula a fonte na hora.
+
+### 8.4 Interfaces (P-B)
+- `SkillService.getPassives(player): { [number]: string }` — o que está salvo, por número de slot.
+- `SkillService.getAvailablePassiveSlots(player): number`.
+- `SkillService.setPassive(player, slot, abilityId?): (boolean, string?)`.
+- `SkillService.clearPassivesAsAdmin(player): boolean`.
+- `tests/specs/Simulation.spec.luau` já usa `setPassive` / `getPassives` / `PassiveShare` / `MilestoneReturns` quando eles
+  existirem. Se a P-B seguir este contrato, o spec passa sem edição; se falhar, o Desktop relata e não o edita.
+
+### 8.5 Propriedade de arquivos
+| Arquivo | Dono |
+|---|---|
+| `src/server/Data/ProfileSchema.luau`, `tests/specs/PlayerData.spec.luau`, `docs/PERSISTENCE.md`, `tools/sim/*`, `tests/specs/Simulation.spec.luau` | CLI |
+| `src/shared/Config/Substats.luau`, `src/shared/Config/GameConfig.luau` (`PassiveSlotLevels`), `src/server/Progression/SubstatMath.luau` | Desktop |
+| `src/server/SkillService.luau`, `src/server/ProgressionService.luau`, `src/server/PlayerStatsService.luau` | Desktop |
+| `src/server/AdminService.luau` (só `info.passives`), `src/server/Admin/SkillActions.luau` | Desktop |
+| `default.project.json` (`SetPassive`), `src/server/Main.server.luau` (ligação), `tests/specs/Remotes.spec.luau` (classificação) | Desktop |
+| `Substats.spec`, `Skills.spec`, `Config.spec`, `Admin.spec` (partes de skills), `client/*` (etapa D) | Desktop |
+| `tests/harness/*` | ninguém sem acordo |
+| `docs/ARCHITECTURE.md`, `docs/DEV_STATUS.md`, `docs/WORK_IN_PROGRESS.md` | cada sessão a sua parte |
+
+### 8.6 Testes exigidos da P-B
+- Elegibilidade: não possuída, inicial, Energy Blast, `Test*` com e sem DevMode.
+- Slots abrindo com o nível (5/10/15/20); redução de nível pelo painel.
+- Movimentação nos dois sentidos, atômica, sem perder skill.
+- Parcelas 100% / 20% / 0% sem dupla contagem.
+- Recálculo imediato depois de cada mudança.
+- `InCombat` para `setPassive` e `equip`.
+- Persistência e reconexão.
+- Sessão sem salvamento.
+- Remote com argumentos hostis e rate limit compartilhado com `equip`.
+- `ClearPassives` exige confirmação.
+- Marcos decrescentes: 5, 6, 10, 11 e 30 marcos por raridade; nunca diminuem ao ganhar uma skill.
+- `Simulation.spec` verde sem edição.
