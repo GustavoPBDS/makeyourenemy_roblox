@@ -178,6 +178,7 @@ TESTE MANUAL). MCP só no universo de teste 10776742534, depois da integração,
 | 2026-11-18 | C1 aprovado: `abilities.testPendingReroll`; pendências nunca descartadas automaticamente; um reroll por vez no ambiente; V3 mantida. `ProfileSchema.validatePending` e testes de persistência entregues (CLI) | dono (C1) |
 | 2026-11-18 | Etapa C integrada; revisão de segurança (9.7: sem falha crítica); rascunho da seção 10 (etapa D) | CLI |
 | 2026-11-18 | Seção 10 aprovada. C2 (recusar pendência inutilizável com identidade legível) e S2 (revisão `abilities.rerollRev` contra `Start` antigo) aprovados: seção 9.8. Persistência (`ProfileSchema.pendingIdentity`, `rerollRevision`) entregue pelo CLI; `RerollService` e interface com o Desktop (etapa D). S3 mantido | dono (C2, S2, S3) |
+| 2026-11-18 | Etapa D integrada; revisão final de segurança sem falha crítica; validação final pelo MCP; **Fase 1 concluída** (`PHASE1_COMPLETION.md`) | CLI |
 
 ## 8. Passive Loadout e marcos decrescentes (congelado em 2026-11-18)
 Decisões: `docs/GAME_DESIGN_V2.md` §21 (P1–P4). Valores PROVISÓRIOS; regras REGRA. Etapas: **P-A** (CLI,

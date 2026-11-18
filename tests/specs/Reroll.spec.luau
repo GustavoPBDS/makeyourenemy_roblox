@@ -93,19 +93,36 @@ return function(T)
 		return result
 	end
 
-	local function start(g, player, id: any)
-		return run(g, g.Reroll.start, player, id)
+	-- Every answer carries `rev` (S2); the helpers keep it in g.rev and return
+	-- the rest, so the cases below compare what they are about.
+	local function strip(g, result)
+		if type(result) == "table" then
+			g.rev = result.rev
+			result = table.clone(result)
+			result.rev = nil
+		end
+		return result
+	end
+	local function revision(g, player): number
+		return g.Schema.rerollRevision(g.Data.getSection(player, "abilities"))
+	end
+	-- Start with the current revision unless `rev` is given.
+	local function start(g, player, id: any, rev: any?)
+		return strip(g, run(g, g.Reroll.start, player, id, if rev == nil then revision(g, player) else rev))
 	end
 	local function accept(g, player, txn: any)
-		return run(g, g.Reroll.accept, player, txn)
+		return strip(g, run(g, g.Reroll.accept, player, txn))
 	end
 	local function decline(g, player, txn: any)
-		return run(g, g.Reroll.decline, player, txn)
+		return strip(g, run(g, g.Reroll.decline, player, txn))
+	end
+	local function get(g, player)
+		return strip(g, g.Reroll.get(player))
 	end
 	-- Through the real remote, after the rate limit.
-	local function remote(g, player, action: any, arg: any)
+	local function remote(g, player, action: any, arg: any, rev: any?)
 		g.env.advance(g.env.GameConfig.Skills.RerollCooldown + 0.01)
-		return run(g, g.env.invoke, "Reroll", player, action, arg)
+		return strip(g, run(g, g.env.invoke, "Reroll", player, action, arg, rev))
 	end
 
 	local function wallet(g, player)
@@ -236,14 +253,14 @@ return function(T)
 		local results = {}
 		for index = 1, 6 do
 			g.env.scheduler.task.spawn(function()
-				results[index] = g.Reroll.start(player, if index % 2 == 0 then "SynRare" else "SynCommon")
+				results[index] = g.Reroll.start(player, if index % 2 == 0 then "SynRare" else "SynCommon", 0)
 			end)
 		end
 		g.env.advance(30)
 		local ok, pending = 0, 0
 		for index = 1, 6 do
 			ok += if results[index].ok then 1 else 0
-			pending += if results[index].reason == "Pending" then 1 else 0
+			pending += if results[index].reason == "StaleRequest" then 1 else 0 -- the first one raised the revision
 		end
 		T.eq({ ok, pending }, { 1, 5 })
 		T.eq(wallet(g, player), { 4900, 4 }, "one Common attempt paid")
@@ -272,7 +289,7 @@ return function(T)
 		T.eq({ saved.abilities.pendingReroll.txn, saved.currencies.coins, saved.resources[CRYSTAL] }, { result.pending.txn, 650, 1 })
 		player = g.env.addPlayer(1)
 		g.env.advance(2)
-		T.eq(g.Reroll.get(player), { ok = true, pending = result.pending }, "exactly the saved candidate")
+		T.eq(get(g, player), { ok = true, pending = result.pending }, "exactly the saved candidate")
 		T.eq(wallet(g, player), { 650, 1 }, "no refund")
 		T.eq(start(g, player, "SynRare").pending, result.pending, "no new draw")
 		T.eq(accept(g, player, result.pending.txn), { ok = true, confirmed = true })
@@ -288,7 +305,7 @@ return function(T)
 		T.ok(result.pending and result.pending.txn, "the client still learns what was paid for")
 		T.eq(wallet(g, player), { 900, 1 }, "cost and pending stay together in memory")
 		T.eq(#g.env.logs("REROLL_NOT_CONFIRMED"), 1)
-		T.eq(g.Reroll.get(player).pending, result.pending)
+		T.eq(get(g, player).pending, result.pending)
 		g.env.dataStore().failing = false
 		local saved = saveNow(g)
 		T.eq({ saved.currencies.coins, saved.resources[CRYSTAL], saved.abilities.pendingReroll.txn }, { 900, 1, result.pending.txn }, "saved together later")
@@ -329,7 +346,7 @@ return function(T)
 		T.eq(start(g, player, "SynRare"), { ok = false, reason = "InCombat" })
 		T.eq(accept(g, player, result.pending.txn), { ok = false, reason = "InCombat" })
 		T.eq(decline(g, player, result.pending.txn), { ok = false, reason = "InCombat" })
-		T.eq(g.Reroll.get(player).pending, result.pending, "kept")
+		T.eq(get(g, player).pending, result.pending, "kept")
 		T.eq(wallet(g, player), { 4900, 4 })
 	end)
 
@@ -383,7 +400,7 @@ return function(T)
 		local player = g.p[1]
 		local result = start(g, player, "SynRare")
 		T.eq({ g.Progression.removeAbility(player, "SynRare") }, { true })
-		T.eq(g.Reroll.get(player).pending, result.pending, "SkillRemoved never drops the pending")
+		T.eq(get(g, player).pending, result.pending, "SkillRemoved never drops the pending")
 		T.eq(accept(g, player, result.pending.txn), { ok = false, reason = "NotEligible" })
 		T.eq(saveNow(g).abilities.pendingReroll.txn, result.pending.txn)
 		T.eq(decline(g, player, result.pending.txn), { ok = true, confirmed = true })
@@ -434,7 +451,7 @@ return function(T)
 		end)
 		local player = g.p[1]
 		g.env.advance(2)
-		T.eq(g.Reroll.get(player), { ok = true, pending = nil }, "invisible")
+		T.eq(get(g, player), { ok = true, pending = nil }, "invisible")
 		T.eq(accept(g, player, "test-1"), { ok = false, reason = "NoPending" })
 		T.eq(decline(g, player, "test-1"), { ok = false, reason = "NoPending" })
 		local official = start(g, player, "SynCommon")
@@ -455,40 +472,219 @@ return function(T)
 		}, 1000, 2)
 		local player = g.p[1]
 		g.env.advance(2)
-		T.eq(g.Reroll.get(player).pending.txn, "test-1")
+		T.eq(get(g, player).pending.txn, "test-1")
 		T.eq(start(g, player, "SynCommon").reason, "Pending", "the test pending blocks while visible")
 		T.eq(wallet(g, player), { 1000, 2 })
 		T.eq(decline(g, player, "test-1"), { ok = true, confirmed = true })
 		T.eq(start(g, player, "SynCommon").ok, true)
 	end)
 
-	T.test("an unusable pending blocks new rerolls, cannot be accepted or declined, and only the panel clears it", function()
+	T.test("C2: an unusable pending with a readable identity is shown, blocks new rerolls, cannot be accepted and can be declined without refund", function()
+		local roll = { v = 1, stats = { { stat = "Speed", q = 10000 } } }
 		local g = gameWithSaved({
 			unlocked = { SynCommon = true },
-			rolls = { SynCommon = { v = 1, stats = { { stat = "Speed", q = 10000 } } } },
+			rolls = { SynCommon = roll },
 			pendingReroll = pendingRecord("SynCommon", "bad-1", 20000),
 		}, 1000, 2)
 		local player = g.p[1]
 		g.env.advance(2)
 		T.eq(g.Data.getSection(player, "abilities").pendingReroll.stats[1].q, 20000, "kept as saved")
-		T.eq(g.Reroll.get(player), { ok = false, reason = "PendingUnusable" })
-		T.eq(start(g, player, "SynCommon"), { ok = false, reason = "PendingUnusable" })
-		T.eq(accept(g, player, "bad-1"), { ok = false, reason = "PendingUnusable" })
-		T.eq(decline(g, player, "bad-1"), { ok = false, reason = "PendingUnusable" })
+		local shown = { abilityId = "SynCommon", txn = "bad-1", unusable = true }
+		T.eq(get(g, player), { ok = true, pending = shown }, "identity only, no current or candidate")
+		T.eq(start(g, player, "SynCommon"), { ok = false, reason = "PendingUnusable", pending = shown })
+		T.eq(accept(g, player, "bad-1"), { ok = false, reason = "PendingUnusable", pending = shown })
+		T.eq(decline(g, player, "other"), { ok = false, reason = "NoPending" })
+		assert(g.env.summon(player).ok)
+		T.eq(decline(g, player, "bad-1"), { ok = false, reason = "InCombat" })
+		g.env.advance(g.admin.ActionCooldown + 0.01)
+		T.eq(g.env.invoke("AdminRequest", player, "EndEncounter", nil, nil, true).ok, true)
+		g.env.advance(g.env.GameConfig.Arena.CleanupDelay + 1)
+		local before = revision(g, player)
+		T.eq(decline(g, player, "bad-1"), { ok = true, confirmed = true })
+		T.eq(g.rev, before + 1)
+		T.eq(wallet(g, player), { 1000, 2 }, "nothing given back")
+		local saved = saveNow(g)
+		T.eq({ saved.abilities.pendingReroll, saved.abilities.rolls.SynCommon, saved.abilities.rerollRev }, { nil, roll, before + 1 }, "rolls untouched")
+		T.eq(#g.env.logs("REROLL_DECLINED"), 1)
+		T.ok(string.find(g.env.logs("REROLL_DECLINED")[1], "unusable=true", 1, true) ~= nil)
+		T.eq(start(g, player, "SynCommon").ok, true, "free again")
+	end)
+
+	T.test("C2: without identity only the panel removes it, logging the raw content first; the revision rises", function()
+		local g = gameWithSaved({
+			unlocked = { SynCommon = true },
+			rolls = { SynCommon = { v = 1, stats = { { stat = "Speed", q = 10000 } } } },
+			pendingReroll = { abilityId = 5, txn = {}, junk = "x" },
+			rerollRev = 7,
+		}, 1000, 2)
+		local player = g.p[1]
+		g.env.advance(2)
+		T.eq(get(g, player), { ok = false, reason = "PendingUnusable" })
+		T.eq(start(g, player, "SynCommon", 7), { ok = false, reason = "PendingUnusable" })
+		for _, f in { accept, decline } do
+			T.eq(f(g, player, "anything"), { ok = false, reason = "PendingUnusable" })
+		end
 		T.eq(wallet(g, player), { 1000, 2 })
 		g.env.advance(g.admin.ActionCooldown + 0.01)
 		T.eq(g.env.invoke("AdminRequest", player, "ClearPendingReroll", 1).reason, "NeedsConfirmation")
 		g.env.advance(g.admin.ActionCooldown + 0.01)
 		local picture = g.env.invoke("AdminRequest", player, "Refresh", 1)
 		T.eq(picture.data.target.pendingReroll, { { field = "pendingReroll", abilityId = "", txn = "", usable = false, visible = true } })
+		T.eq(#g.env.logs("REROLL_PENDING_RECOVERED"), 0, "nothing removed yet")
 		g.env.advance(g.admin.ActionCooldown + 0.01)
 		local cleared = run(g, g.env.invoke, "AdminRequest", player, "ClearPendingReroll", 1, nil, true)
 		T.eq(cleared.ok, true)
-		T.eq(wallet(g, player), { 1000, 2 }, "nothing given back, nothing taken")
-		T.eq(start(g, player, "SynCommon").ok, true, "free again")
+		local recovered = g.env.logs("REROLL_PENDING_RECOVERED")
+		T.eq(#recovered, 1)
+		-- raw = JSONEncode of the content (up to 500 chars), or its type where it cannot be encoded (the harness has no JSONEncode)
+		T.ok(string.find(recovered[1], "raw=", 1, true) ~= nil and string.find(recovered[1], "field=pendingReroll", 1, true) ~= nil, recovered[1])
+		T.eq({ revision(g, player), wallet(g, player) }, { 8, { 1000, 2 } }, "revision up, nothing given back")
+		T.eq(start(g, player, "SynCommon", 8).ok, true)
+		T.eq(saveNow(g).abilities.rerollRev, 9)
+	end)
+
+	---------------------------------------------------------------- S2: revision
+	T.test("S2: the revision rises by one with Start, Accept, Decline and ClearPendingReroll, saved with the change", function()
+		local g = game(10000, 10)
+		local player = g.p[1]
+		T.eq({ revision(g, player), get(g, player).ok, g.rev }, { 0, true, 0 })
+		local first = start(g, player, "SynCommon", 0)
+		T.eq({ first.ok, g.rev }, { true, 1 })
+		T.eq(saveNow(g).abilities.rerollRev, 1, "saved in the same document as the debit")
+		T.eq(accept(g, player, first.pending.txn).ok, true)
+		T.eq({ g.rev, saveNow(g).abilities.rerollRev }, { 2, 2 })
+		local second = start(g, player, "SynRare", 2)
+		T.eq(decline(g, player, second.pending.txn).ok, true)
+		T.eq({ g.rev, saveNow(g).abilities.rerollRev }, { 4, 4 })
+		start(g, player, "SynRare", 4)
 		g.env.advance(g.admin.ActionCooldown + 0.01)
-		local view = g.env.invoke("AdminRequest", player, "Refresh", 1).data.target.pendingReroll
-		T.eq({ #view, view[1].abilityId, view[1].usable }, { 1, "SynCommon", true })
+		T.eq(run(g, g.env.invoke, "AdminRequest", player, "ClearPendingReroll", 1, nil, true).ok, true)
+		T.eq({ revision(g, player), saveNow(g).abilities.rerollRev }, { 6, 6 })
+		for _, f in { accept, decline } do
+			T.eq(f(g, player, "x").reason, "NoPending")
+		end
+		T.eq(revision(g, player), 6, "refusals never change it")
+	end)
+
+	T.test("S2: an old Start is StaleRequest without charge or draw: after Start, Accept, Decline and reconnecting", function()
+		local g = game(10000, 10)
+		local player = g.p[1]
+		local function noCharge(rev: number, label: string)
+			local walletBefore, logs = wallet(g, player), #g.env.logs("REROLL_STARTED")
+			local result = start(g, player, "SynRare", rev)
+			T.eq({ result.ok, result.reason }, { false, "StaleRequest" }, label)
+			T.eq(g.rev, revision(g, player), `{label}: the current revision comes back`)
+			T.eq({ wallet(g, player), #g.env.logs("REROLL_STARTED") }, { walletBefore, logs }, `{label}: no charge, no draw`)
+			return result
+		end
+		local first = start(g, player, "SynCommon", 0)
+		local stale = noCharge(0, "repeated after Start")
+		T.eq(stale.pending, first.pending, "the visible pending comes back with it")
+		accept(g, player, first.pending.txn)
+		noCharge(0, "late, after Accept")
+		noCharge(1, "late, after Accept (revision of the Start)")
+		local second = start(g, player, "SynCommon", 2)
+		decline(g, player, second.pending.txn)
+		noCharge(2, "late, after Decline")
+		T.eq(wallet(g, player), { 9800, 8 }, "exactly two attempts paid")
+
+		g.env.removePlayer(player)
+		g.env.advance(10)
+		player = g.env.addPlayer(1)
+		g.p[1] = player
+		g.env.advance(2)
+		T.eq(revision(g, player), 4, "the revision survives reconnecting")
+		noCharge(3, "from before reconnecting")
+		T.eq(start(g, player, "SynRare", 4).ok, true, "the current revision works")
+		for _, bad in { -1, 1.5, 0 / 0, math.huge, "4", {} } do
+			T.eq(start(g, player, "SynRare", bad).reason, "InvalidRequest", tostring(bad))
+		end
+		T.eq(run(g, g.Reroll.start, player, "SynRare", nil).reason, "InvalidRequest", "rev is required")
+	end)
+
+	---------------------------------------------------------------- skill details (10.1)
+	T.test("GetSkillDetails: roles, values at 100% and applied (summing to what PlayerStatsService applies), milestones, slots and reroll", function()
+		local g = game(1234, 3)
+		local player = g.p[1]
+		local Details = g.env.server("SkillDetailsService")
+		g.Progression.unlockAbility(player, "SynMythic", "SkillQuest")
+		addSkill(g.env, "SynSpare", "Epic")
+		g.Progression.unlockAbility(player, "SynSpare", "SkillQuest")
+		g.env.equip(player, 1, "SynRare")
+		T.eq({ g.Skills.setPassive(player, 1, "SynCommon") }, { true })
+		g.Progression.setProgress(player, 10, 0)
+		T.eq({ g.Skills.setPassive(player, 6, "SynMythic") }, { true })
+		g.Progression.setProgress(player, 1, 0)
+		local details = Details.describe(player)
+		local byId, applied = {}, {}
+		for _, skill in details.skills do
+			byId[skill.id] = skill
+			for _, entry in skill.stats do
+				table.insert(applied, { stat = entry.stat, kind = entry.kind, value = entry.applied })
+				T.near(entry.applied, entry.full * skill.share, EPSILON)
+				T.ok(entry.q >= 9500 and entry.q <= 10500)
+			end
+		end
+		T.eq({ byId.SynRare.role, byId.SynRare.slot, byId.SynRare.share }, { "active", 1, 1 })
+		T.eq({ byId.SynCommon.role, byId.SynCommon.slot, byId.SynCommon.share }, { "passive", 1, 0.2 })
+		T.eq({ byId.SynMythic.role, byId.SynMythic.slot, byId.SynMythic.share }, { "passiveClosed", 6, 0 })
+		T.eq({ byId.SynSpare.role, byId.SynSpare.slot, byId.SynSpare.share, byId.SynSpare.eligible }, { "none", nil, 0, true })
+		T.eq({ byId.Fireball.eligible, #byId.Fireball.stats, byId.Fireball.role }, { false, 0, "none" }, "starter: no substats")
+		T.eq(#byId.SynRare.stats, #rollOf(g, player, "SynRare").stats)
+		local milestoneMods = {}
+		for _, milestone in details.milestones do
+			for _, modifier in milestone.modifiers do
+				table.insert(milestoneMods, modifier)
+			end
+		end
+		T.eq(g.Formulas.compute({ Substats = applied, CollectionMilestones = milestoneMods }), g.Stats.get(player), "applied values are what the game applies")
+		local counts = g.Progression.getOwnedByRarity(player)
+		for _, milestone in details.milestones do
+			T.eq({ milestone.owned, milestone.reached, milestone.next }, { counts[milestone.rarity] or 0, math.floor((counts[milestone.rarity] or 0) / 10), 10 - (counts[milestone.rarity] or 0) % 10 }, milestone.rarity)
+			T.eq(milestone.modifiers, g.SubstatMath.milestoneModifiers({ [milestone.rarity] = milestone.owned }, g.config, g.env.shared("Config.PlayerStats").Order))
+		end
+		T.eq(details.milestones[1].rarity, "Common")
+		T.eq({ details.slots.level, details.slots.activeOpen, details.slots.passiveOpen, #details.slots.passiveLevels }, { 1, 2, 5, 20 })
+		T.eq({ details.reroll.crystals, details.reroll.coins, details.reroll.saved, details.reroll.rev, details.reroll.costs.Rare, details.reroll.crystalCost }, { 3, 1234, true, 0, 350, 1 })
+		local result = start(g, player, "SynRare", 0)
+		local after = Details.describe(player)
+		T.eq({ after.reroll.pending, after.reroll.rev, after.reroll.crystals }, { result.pending, 1, 2 }, "the pending of RerollService.get")
+		local compare = after.reroll.compare
+		T.eq({ compare.abilityId, compare.role, compare.share }, { "SynRare", "active", 1 })
+		local currentById = {}
+		for _, skill in after.skills do
+			currentById[skill.id] = skill
+		end
+		T.eq(compare.current, currentById.SynRare.stats, "current = the values applied now")
+		local expected = g.SubstatMath.rollModifiers({ stats = result.pending.candidate }, "Rare", 1, g.config)
+		for index, entry in compare.candidate do
+			T.near(entry.applied, expected[index].value, EPSILON, "candidate values computed on the server")
+			T.eq(entry.q, result.pending.candidate[index].q)
+		end
+
+		g.env.advance(g.env.GameConfig.Skills.DetailsCooldown + 0.01)
+		local viaRemote = g.env.invoke("GetSkillDetails", player, "ignored", {})
+		T.eq({ viaRemote.ok, viaRemote.reroll.rev }, { true, 1 })
+		T.eq(g.env.invoke("GetSkillDetails", player), { ok = false, reason = "TooFast" })
+		T.eq(#g.env.takeErrors(), 0)
+	end)
+
+	T.test("GetSkillDetails never leaks the test pending with DevMode off", function()
+		local g = gameWithSaved({
+			unlocked = { SynCommon = true },
+			rolls = { SynCommon = { v = 1, stats = { { stat = "Speed", q = 10000 } } } },
+			testRolls = { TestMythic = { v = 1, stats = { { stat = "Damage", q = 10000 } } } },
+			testPendingReroll = pendingRecord("TestMythic", "test-1"),
+		}, 100, 1, function(env)
+			env.GameConfig.DevMode = false
+			env.GameConfig.Substats.DevModeOnly = false
+		end)
+		g.env.advance(2)
+		local details = g.env.server("SkillDetailsService").describe(g.p[1])
+		T.eq({ details.reroll.pending, details.reroll.unusable }, { nil, nil })
+		for _, skill in details.skills do
+			T.ok(skill.id ~= "TestMythic", "test skill not listed")
+		end
 	end)
 
 	---------------------------------------------------------------- remote
@@ -517,11 +713,11 @@ return function(T)
 		T.eq(wallet(g, player), { 5000, 5 }, "garbage spent nothing")
 		T.eq(#g.env.takeErrors(), 0)
 
-		local started = remote(g, player, "Start", "SynCommon")
+		local started = remote(g, player, "Start", "SynCommon", revision(g, player))
 		T.eq(started.ok, true)
 		g.env.advance(g.env.GameConfig.Skills.RerollCooldown + 0.01)
 		T.eq(g.env.invoke("Reroll", player, "Get").pending, started.pending)
-		T.eq(g.env.invoke("Reroll", player, "Accept", started.pending.txn), { ok = false, reason = "TooFast" })
+		T.eq(strip(g, g.env.invoke("Reroll", player, "Accept", started.pending.txn)), { ok = false, reason = "TooFast" })
 		g.env.advance(g.env.GameConfig.Skills.EquipCooldown + 0.01)
 		T.eq(g.env.invoke("SetPassive", player, 1, "SynRare"), { ok = true }, "not shared with the loadouts")
 		for _ = 1, 20 do
