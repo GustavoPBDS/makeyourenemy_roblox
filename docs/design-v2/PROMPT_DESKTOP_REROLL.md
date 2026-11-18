@@ -1,7 +1,7 @@
 # Prompt para o Desktop: etapa C (reroll de substats)
 
-> Usar só depois que o dono decidir **C1** (`PHASE1_CONTRACT.md` 9.1). O texto abaixo assume a recomendação (campo
-> `abilities.testPendingReroll`); se o dono escolher a alternativa, trocar o item correspondente.
+> C1 aprovado pelo dono (`abilities.testPendingReroll`). Persistência estrutural já na `main` (CLI):
+> `ProfileSchema.PENDING_FIELDS` e `ProfileSchema.validatePending`.
 
 ---
 
@@ -19,11 +19,13 @@ Implementar:
    sucesso, `NotConfirmed` com estado consistente, idempotência por pendência única e `txn` gerado no servidor,
    elegibilidade conferida ao iniciar e ao aceitar, `InCombat` em todas as operações com a pendência preservada,
    `NotPersistent` sem gasto, recálculo imediato da fonte `Substats` ao aceitar sem mexer nos slots ativos/passivos.
-3. Pendência de teste em `abilities.testPendingReroll` (C1): produção nunca lê nem apaga; com DevMode desligado não dá
-   benefício nem bloqueia o reroll real. O CLI cuida da leitura estrutural em `ProfileSchema`; **não editar
+3. Pendências conforme 9.1: oficial em `pendingReroll`, de teste em `testPendingReroll`; ler sempre por
+   `ProfileSchema.validatePending`; com DevMode desligado a de teste fica salva, invisível e não bloqueia o oficial; um
+   reroll por vez entre as pendências visíveis; pendência inutilizável → `PendingUnusable`; **nenhuma pendência é
+   descartada automaticamente** (só aceitar, recusar ou `ClearPendingReroll`); sem sorteio nem cobrança duplicados. O CLI cuida da leitura estrutural em `ProfileSchema`; **não editar
    `ProfileSchema`, `PlayerData.spec` nem `docs/PERSISTENCE.md`** (seção 9.5): se o runtime precisar de algo deles,
    relatar.
-4. Descartar a pendência da skill removida pelo painel (`SkillRemoved`), sem devolução, com log.
+4. Skill removida pelo painel (`SkillRemoved`): a pendência continua salva; aceitar dá `NotEligible`, recusar é permitido.
 5. Remote `Reroll` (`action, arg`, 9.4): declarado em `default.project.json`, ligado só em `Main.server`, classificado em
    `Remotes.spec` com argumentos hostis, rate limit próprio. Reiniciar o `rojo serve` na validação.
 6. Owner Panel: `info.pendingReroll` e `ClearPendingReroll` (destrutiva, confirmação, sem devolução).

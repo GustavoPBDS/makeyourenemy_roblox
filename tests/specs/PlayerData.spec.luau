@@ -892,10 +892,69 @@ return function(T)
 
 		local Schema = s.env.server("Data.ProfileSchema")
 		local document = Schema.read({ version = 3, currencies = { coins = 0 }, items = {}, abilities = { rolls = 5, pendingReroll = { abilityId = "A" } } }, 1)
-		T.eq(document.abilities, {}, "rolls of the wrong type and an incomplete pending choice are dropped")
+		T.eq(document.abilities, { pendingReroll = { abilityId = "A" } }, "rolls of the wrong type are dropped; a pending choice never is")
 		local _, _, info = Schema.read({ version = 3, currencies = { coins = 0 }, items = {}, abilities = { rolls = 5 } }, 1)
 		T.ok(#info.repairs >= 1, "and reported")
 		T.eq({ Schema.ROLL_QUALITY_MIN, Schema.ROLL_QUALITY_ONE, Schema.ROLL_QUALITY_MAX }, { 9500, 10000, 10500 })
+	end)
+
+	T.test("pending rerolls: official and test choices in separate fields, never dropped nor changed on read", function()
+		local official = { abilityId = "A", txn = "t-official", v = 1, at = 100, stats = { { stat = "CritDamage", q = 9900 }, { stat = "Speed", q = 10500 } } }
+		local test = { abilityId = "TestRare", txn = "t-test", v = 1, at = 101, stats = { { stat = "HealthRegen", q = 9500 } } }
+		local broken = { abilityId = "B", txn = "t-broken", v = 1, at = 102, stats = { { stat = "Damage", q = 12000 }, { stat = "Nope", q = 10000 } }, extra = "future" }
+		local s = setup(function(store)
+			local document = v2(10)
+			document.version = 3
+			document.resources = {}
+			document.abilities = { unlocked = { A = true }, pendingReroll = table.clone(official), testPendingReroll = table.clone(test) }
+			store.data[KEY] = document
+		end)
+		local Schema = s.env.server("Data.ProfileSchema")
+		T.eq(Schema.PENDING_FIELDS, { "pendingReroll", "testPendingReroll" })
+
+		-- identity (txn), skill, candidate (v + stats) and time are all checked, exactly
+		T.eq(Schema.validatePending(official), official, "a valid choice comes back as it was saved")
+		local copy = Schema.validatePending(official)
+		copy.stats[1].q = 1
+		T.eq(official.stats[1].q, 9900, "the clean copy is not the saved table")
+		local cases = {
+			{ "x", "NotATable" },
+			{ { txn = "t", v = 1, at = 1, stats = { { stat = "Speed", q = 10000 } } }, "Identity" },
+			{ { abilityId = "A", v = 1, at = 1, stats = { { stat = "Speed", q = 10000 } } }, "Identity" },
+			{ { abilityId = "A", txn = string.rep("x", 101), v = 1, at = 1, stats = { { stat = "Speed", q = 10000 } } }, "Identity" },
+			{ { abilityId = "A", txn = "t", v = 0, at = 1, stats = { { stat = "Speed", q = 10000 } } }, "Header" },
+			{ { abilityId = "A", txn = "t", v = 1, at = 0 / 0, stats = { { stat = "Speed", q = 10000 } } }, "Header" },
+			{ { abilityId = "A", txn = "t", v = 1, at = 1, test = true, stats = { { stat = "Speed", q = 10000 } } }, "TestFlag" },
+			{ { abilityId = "A", txn = "t", v = 1, at = 1, stats = {} }, "Stats" },
+			{ { abilityId = "A", txn = "t", v = 1, at = 1, stats = { { stat = "Speed", q = 10000 }, { stat = "Speed", q = 10000 } } }, "Stats" },
+			{ { abilityId = "A", txn = "t", v = 1, at = 1, stats = { { stat = "Speed", q = 10000.5 } } }, "Stats" },
+			{ { abilityId = "A", txn = "t", v = 1, at = 1, stats = { { stat = "Speed", q = 10501 } } }, "Stats" },
+			{ { abilityId = "A", txn = "t", v = 1, at = 1, stats = { x = { stat = "Speed", q = 10000 } } }, "Stats" },
+			{ broken, "Stats" },
+		}
+		for index, case in cases do
+			T.eq({ Schema.validatePending(case[1]) }, { nil, case[2] }, `case {index}`)
+		end
+
+		-- both fields load side by side and survive a save, as they were
+		local player = s.env.addPlayer(1)
+		local abilities = s.Data.getSection(player, "abilities")
+		T.eq({ abilities.pendingReroll, abilities.testPendingReroll }, { official, test })
+		s.Data.update(player, "abilities", function(section)
+			section.loadout = { s1 = "A" }
+		end)
+		s.env.removePlayer(player)
+		T.eq({ s.store.data[KEY].abilities.pendingReroll, s.store.data[KEY].abilities.testPendingReroll }, { official, test }, "another change to the section keeps both")
+		T.eq(s.store.data[KEY].version, 3, "still V3")
+
+		-- an unusable choice already cost something: it is kept as saved and reported, never repaired
+		local document, _, info = Schema.read({ version = 3, currencies = { coins = 0 }, items = {}, abilities = { pendingReroll = table.clone(broken), testPendingReroll = 7 } }, 1)
+		T.eq({ document.abilities.pendingReroll, document.abilities.testPendingReroll }, { broken, 7 })
+		local reported = {}
+		for _, line in info.repairs do
+			reported[line] = true
+		end
+		T.ok(reported["abilities.pendingReroll unusable (kept as saved)"] and reported["abilities.testPendingReroll unusable (kept as saved)"], "both reported")
 	end)
 
 	T.test("transact: coins, resources and a section change happen together or not at all", function()
