@@ -59,7 +59,7 @@ return function(T)
 	end
 
 	---------------------------------------------------------------- format and round trip
-	T.test("a new player gets an empty V2 document, locked while playing and released on leave", function()
+	T.test("a new player gets an empty V3 document, locked while playing and released on leave", function()
 		local s = setup()
 		local player = s.env.addPlayer(1)
 		local inventory = s.env.invoke("GetInventory", player)
@@ -68,8 +68,8 @@ return function(T)
 		T.eq(inventory.itemIds, s.env.GameConfig.StarterItems)
 
 		local stored = s.store.data[KEY]
-		T.eq(stored.version, 2)
-		for _, section in { "currencies", "items", "dropMisses", "progression", "abilities", "relics", "mastery", "awakening", "receipts", "meta" } do
+		T.eq(stored.version, 3)
+		for _, section in { "currencies", "items", "resources", "dropMisses", "progression", "abilities", "relics", "mastery", "awakening", "receipts", "meta" } do
 			T.eq(type(stored[section]), "table", "section " .. section)
 		end
 		T.eq(type(stored.session.id), "string", "locked while the player is here")
@@ -93,7 +93,7 @@ return function(T)
 	end)
 
 	---------------------------------------------------------------- migration
-	T.test("V1 data is migrated to V2 keeping coins, items, pity and unknown fields", function()
+	T.test("V1 data is migrated to V3 keeping coins, items, pity and unknown fields", function()
 		local old = v1(1234, { "MagmaHeart", "ShadowFang" }, { dropMisses = { StormCrown = 7 }, somethingElse = { keep = "me" } })
 		local s = setup(function(store)
 			store.data[KEY] = old
@@ -105,7 +105,8 @@ return function(T)
 		T.eq(#s.env.logs("DATA_MIGRATED"), 1)
 
 		local stored = s.store.data[KEY]
-		T.eq(stored.version, 2, "migrated in the same write that took the lock")
+		T.eq(stored.version, 3, "migrated (V1 -> V2 -> V3) in the same write that took the lock")
+		T.eq(stored.resources, {}, "V3 adds the empty resources")
 		T.eq(stored.currencies.coins, 1234)
 		T.eq(stored.items, { MagmaHeart = true, ShadowFang = true })
 		T.eq(stored.somethingElse, { keep = "me" }, "unknown field preserved")
@@ -555,7 +556,7 @@ return function(T)
 		local stored = s.store.data[KEY]
 		T.eq(stored.currencies.coins, 120)
 		T.eq(stored.items, { MagmaHeart = true })
-		T.eq(stored.version, 2)
+		T.eq(stored.version, 3)
 		T.no(stored.session)
 	end)
 
@@ -686,5 +687,206 @@ return function(T)
 		T.eq(s.Data.getCoins(player), 0, "the half-applied benefit was rolled back")
 		T.eq(s.Data.hasReceipt(player, "purchase-x"), false)
 		T.eq(#s.env.logs("DATA_RECEIPT_FAILED"), 1)
+	end)
+
+	---------------------------------------------------------------- V3: resources, substat rolls, transact (Game Design V2, Phase 1 stage A)
+	local function roll(stats: { any }): any
+		return { v = 1, stats = stats }
+	end
+
+	T.test("V2 data is migrated to V3: everything kept, empty resources added, no roll invented", function()
+		local s = setup(function(store)
+			local document = v2(300, { ShadowFang = true })
+			document.abilities = { unlocked = { Old = true }, loadout = { s1 = "Old" }, rolls = { Old = roll({ { stat = "Damage", q = 10100 } }) } }
+			document.quests = { states = { Q = { claimed = true } } }
+			document.meta = { createdAt = 5, updatedAt = 6 }
+			document.somethingElse = { keep = "me" }
+			store.data[KEY] = document
+		end)
+		local player = s.env.addPlayer(1)
+		T.eq(s.Data.getCoins(player), 300)
+		T.eq(s.Data.getResources(player), {})
+		T.eq(#s.env.logs("DATA_MIGRATED"), 1)
+		local stored = s.store.data[KEY]
+		T.eq(stored.version, 3)
+		T.eq(stored.resources, {})
+		T.eq(stored.abilities, { unlocked = { Old = true }, loadout = { s1 = "Old" }, rolls = { Old = roll({ { stat = "Damage", q = 10100 } }) } })
+		T.eq(stored.quests, { states = { Q = { claimed = true } } })
+		T.eq(stored.somethingElse, { keep = "me" })
+		T.eq({ stored.meta.migratedFrom, stored.meta.createdAt }, { 2, 5 })
+		s.env.removePlayer(player)
+		local again = s.env.addPlayer(1)
+		T.eq(#s.env.logs("DATA_MIGRATED"), 1, "not migrated twice")
+		T.eq(s.Data.getSection(again, "abilities").rolls.Old, roll({ { stat = "Damage", q = 10100 } }))
+	end)
+
+	T.test("resources: whole positive amounts, never negative, copies only, repaired on read", function()
+		local s = setup(function(store)
+			local document = v2(0)
+			document.version = 3
+			document.resources = { Good = 3, Frac = 2.5, Neg = -1, Zero = 0, Nan = 0 / 0 }
+			store.data[KEY] = document
+		end)
+		local player = s.env.addPlayer(1)
+		T.eq(s.Data.getResources(player), { Good = 3, Frac = 2 })
+		T.ok(#s.env.logs("DATA_REPAIRED") >= 1)
+		for _, bad in { 0, -1, 0.5, 0 / 0, math.huge, "3", {}, true } do
+			T.no(s.Data.addResource(player, "Good", bad), `addResource({tostring(bad)})`)
+			T.eq(s.Data.spendResource(player, "Good", bad), false, `spendResource({tostring(bad)})`)
+		end
+		for _, badId in { "", 5, {}, string.rep("x", 500) } do
+			T.no(s.Data.addResource(player, badId, 1))
+			T.eq(s.Data.getResource(player, badId), 0)
+		end
+		T.eq(s.Data.addResource(player, "Good", 2), 5)
+		T.eq(s.Data.spendResource(player, "Good", 6), false, "cannot spend more than held")
+		T.eq(s.Data.spendResource(player, "Good", 5), true)
+		T.eq(s.Data.getResource(player, "Good"), 0)
+		T.eq(s.Data.getResources(player), { Frac = 2 }, "an amount of zero removes the entry")
+		s.Data.getResources(player).Frac = 999
+		T.eq(s.Data.getResource(player, "Frac"), 2, "the copy changes nothing")
+		s.env.removePlayer(player)
+		T.eq(s.store.data[KEY].resources, { Frac = 2 })
+	end)
+
+	T.test("substat rolls are read defensively: bad entries dropped or clamped, never a Corrupt profile", function()
+		local s = setup(function(store)
+			local document = v2(10)
+			document.version = 3
+			document.resources = {}
+			document.abilities = {
+				unlocked = { A = true },
+				rolls = {
+					A = roll({ { stat = "Damage", q = 9500 }, { stat = "Speed", q = 10500 } }),
+					B = roll({ { stat = "MaxHealth", q = 12000 }, { stat = "Nope", q = 10000 }, { stat = "MaxHealth", q = 10000 }, { stat = "CritChance", q = 9800.4 } }),
+					C = roll({ { stat = "Nope", q = 10000 } }),
+					D = { v = 0, stats = { { stat = "Damage", q = 10000 } } },
+					E = "broken",
+				},
+				testRolls = { T1 = roll({ { stat = "HealthRegen", q = 10000 } }) },
+				pendingReroll = { abilityId = "A", txn = "t-1", v = 1, at = 100, stats = { { stat = "CritDamage", q = 9900 } } },
+			}
+			store.data[KEY] = document
+		end)
+		local player = s.env.addPlayer(1)
+		T.ok(s.Data.isReady(player), "the profile loads")
+		local abilities = s.Data.getSection(player, "abilities")
+		T.eq(abilities.rolls, {
+			A = roll({ { stat = "Damage", q = 9500 }, { stat = "Speed", q = 10500 } }),
+			B = roll({ { stat = "MaxHealth", q = 10500 }, { stat = "CritChance", q = 9800 } }),
+		}, "valid kept as is; clamped and rounded; unknown or repeated stats dropped; empty rolls dropped")
+		T.eq(abilities.testRolls, { T1 = roll({ { stat = "HealthRegen", q = 10000 } }) })
+		T.eq(abilities.pendingReroll, { abilityId = "A", txn = "t-1", v = 1, at = 100, stats = { { stat = "CritDamage", q = 9900 } } })
+		T.ok(#s.env.logs("DATA_REPAIRED") >= 1)
+
+		local Schema = s.env.server("Data.ProfileSchema")
+		local document = Schema.read({ version = 3, currencies = { coins = 0 }, items = {}, abilities = { rolls = 5, pendingReroll = { abilityId = "A" } } }, 1)
+		T.eq(document.abilities, {}, "rolls of the wrong type and an incomplete pending choice are dropped")
+		local _, _, info = Schema.read({ version = 3, currencies = { coins = 0 }, items = {}, abilities = { rolls = 5 } }, 1)
+		T.ok(#info.repairs >= 1, "and reported")
+		T.eq({ Schema.ROLL_QUALITY_MIN, Schema.ROLL_QUALITY_ONE, Schema.ROLL_QUALITY_MAX }, { 9500, 10000, 10500 })
+	end)
+
+	T.test("transact: coins, resources and a section change happen together or not at all", function()
+		local s = setup()
+		local player = s.env.addPlayer(1)
+		local changes = {}
+		s.Data.onResourceChanged(function(who, resourceId, total)
+			table.insert(changes, { who == player, resourceId, total })
+		end)
+		s.Data.addCoins(player, 500)
+		s.Data.addResource(player, "ReforgeCrystal", 2)
+		local pending = { abilityId = "A", txn = "t-1", v = 1, at = 1, stats = { { stat = "Damage", q = 10000 } } }
+		local function write(section)
+			section.pendingReroll = table.clone(pending)
+		end
+		local function balances()
+			return { s.Data.getCoins(player), s.Data.getResource(player, "ReforgeCrystal"), s.Data.getSection(player, "abilities").pendingReroll }
+		end
+
+		local refused = {
+			{ { coins = 501, resources = { ReforgeCrystal = 1 } }, "abilities", write, "InsufficientCoins" },
+			{ { coins = 100, resources = { ReforgeCrystal = 3 } }, "abilities", write, "InsufficientResource" },
+			{ { coins = 100, resources = { Other = 1 } }, "abilities", write, "InsufficientResource" },
+			{ { coins = -1 }, "abilities", write, "InvalidCost" },
+			{ { coins = 1.5 }, "abilities", write, "InvalidCost" },
+			{ { coins = 0 / 0 }, "abilities", write, "InvalidCost" },
+			{ { resources = { ReforgeCrystal = 0 } }, "abilities", write, "InvalidCost" },
+			{ { resources = { [""] = 1 } }, "abilities", write, "InvalidCost" },
+			{ { gems = 1 }, "abilities", write, "InvalidCost" },
+			{ "cheap", "abilities", write, "InvalidCost" },
+			{ { coins = 1 }, "abilities", nil, "InvalidCost" },
+			{ { coins = 1 }, "currencies", write, "UnknownSection" },
+			{ { coins = 1 }, "abilities", function(section)
+				section.pendingReroll = pending
+				error("boom")
+			end, "MutatorFailed" },
+			{ { coins = 1 }, "abilities", function(section)
+				section.pendingReroll = 0 / 0
+			end, "NotStorable" },
+		}
+		for index, case in refused do
+			T.eq({ s.Data.transact(player, case[1], case[2], case[3]) }, { false, case[4] }, `case {index}`)
+			T.eq(balances(), { 500, 2, nil }, `case {index}: nothing changed`)
+		end
+
+		changes = {}
+		T.eq({ s.Data.transact(player, { coins = 100, resources = { ReforgeCrystal = 1 } }, "abilities", write) }, { true })
+		T.eq(balances(), { 400, 1, pending })
+		s.env.advance(0.1)
+		T.eq(changes, { { true, "ReforgeCrystal", 1 } }, "resource listeners hear changes made inside transact")
+		T.eq({ s.Data.transact(player, {}) }, { true }, "an empty cost without a section is allowed (nothing to do)")
+
+		T.eq(s.Data.flush(player), true, "the caller confirms the save before telling the player")
+		T.eq(s.store.data[KEY].currencies.coins, 400)
+		T.eq(s.store.data[KEY].resources, { ReforgeCrystal = 1 })
+		T.eq(s.store.data[KEY].abilities.pendingReroll, pending)
+
+		s.env.removePlayer(player) -- leaving and coming back neither refunds nor rerolls
+		local again = s.env.addPlayer(1)
+		T.eq({ s.Data.getCoins(again), s.Data.getResource(again, "ReforgeCrystal"), s.Data.getSection(again, "abilities").pendingReroll }, { 400, 1, pending })
+	end)
+
+	T.test("transact: concurrent requests in the same instant cannot spend the same crystal twice", function()
+		local s = setup()
+		local player = s.env.addPlayer(1)
+		s.Data.addCoins(player, 1000)
+		s.Data.addResource(player, "ReforgeCrystal", 1)
+		local accepted = 0
+		for index = 1, 5 do
+			s.env.scheduler.task.spawn(function()
+				if s.Data.transact(player, { coins = 100, resources = { ReforgeCrystal = 1 } }, "abilities", function(section)
+					section.pendingReroll = { abilityId = "A", txn = "t-" .. index, v = 1, at = 1, stats = { { stat = "Speed", q = 10000 } } }
+				end) then
+					accepted += 1
+				end
+			end)
+		end
+		T.eq(accepted, 1)
+		T.eq({ s.Data.getCoins(player), s.Data.getResource(player, "ReforgeCrystal") }, { 900, 0 })
+	end)
+
+	T.test("transact is refused in a Studio session that is never saved; nothing is spent", function()
+		local env = T.env()
+		env.world.config.isStudio = true
+		env.buildWorld()
+		local store = env.dataStore()
+		store.data[KEY] = v2(999)
+		store.failing = true
+		env.startServer()
+		local Data = env.server("PlayerDataService")
+		local player = env.addPlayer(1)
+		env.advance(5)
+		T.eq(Data.isPersistent(player), false)
+		Data.addCoins(player, 500)
+		Data.addResource(player, "ReforgeCrystal", 3)
+		T.eq({ Data.transact(player, { coins = 100, resources = { ReforgeCrystal = 1 } }, "abilities", function(section)
+			section.pendingReroll = { abilityId = "A", txn = "t", v = 1, at = 1, stats = { { stat = "Speed", q = 10000 } } }
+		end) }, { false, "NotPersistent" })
+		T.eq({ Data.getCoins(player), Data.getResource(player, "ReforgeCrystal") }, { 500, 3 })
+		T.no(Data.getSection(player, "abilities").pendingReroll)
+		T.eq(Data.update(player, "abilities", function(section)
+			section.rolls = { A = roll({ { stat = "Speed", q = 10000 } }) }
+		end), true, "substats may still live in memory in this session (D7)")
 	end)
 end
