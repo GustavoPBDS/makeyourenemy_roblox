@@ -76,6 +76,7 @@ Detalhes, pastas e comandos em `docs/WORKFLOW.md`. Regras permanentes:
 - `docs/art-production/` — conhecimento por estilo visual (`knowledge/`), planos e registros por skill (`fireball/PLAN-V2.md`).
 - `docs/GAME_DESIGN_V2.md` — design normativo (REGRA / PROVISÓRIO / ABERTO); nada dele é implementado sem fase autorizada.
 - `docs/design-v2/PLAN.md` — divergências V2 × código, dependências, divisão Desktop × CLI, plano da Fase 1.
+- `docs/design-v2/PHASE1_CONTRACT.md` — contrato congelado da Fase 1 (formato do perfil V3, interfaces, dono de cada arquivo).
 - `docs/GAME_DESIGN.md` — o que o V1 implementa hoje, com as marcas do que o V2 substitui.
 - `docs/DEV_STATUS.md` — estado de cada parte.
 - `docs/audits/` — achados de auditoria e sua situação.

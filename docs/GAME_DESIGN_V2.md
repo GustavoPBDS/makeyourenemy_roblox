@@ -316,3 +316,21 @@ Divisão geral: Desktop Gameplay = atributos/substats/reroll/coleção, combate,
 - Seis iniciais e recompensas do tutorial, catálogo completo, combos e regras por habilidade; mapa definitivo, modelos, HUD, animações/VFX; monetização/cosméticos adiados.
 
 **Próxima ação:** registrar Game Design V2 no repositório e confrontar com os docs existentes sem alterar runtime; confirmar integração das correções MCP anteriores; entregar plano Fase 2, simulações e decisão de interfaces compartilhadas, só então implementar por etapas autorizadas. Não reiniciar produção artística nem repetir testes já aprovados sem mudança relevante.
+
+## 20. Decisões aprovadas para a Fase 1 (dono, 18/11/2026)
+
+Valores de balanceamento continuam **PROVISÓRIOS** (ajustáveis sem migração); as regras abaixo são **REGRA**. Detalhes técnicos: `docs/design-v2/PHASE1_CONTRACT.md`.
+
+- **D1:** Damage Reduction base Common = **0,2 p.p.** (PROVISÓRIO).
+- **D2 (PROVISÓRIO):** base Common: HP +5%; HP Regen +0,02 p.p./s; Damage +2%; DR +0,2 p.p.; Speed +0,25; Crit Chance +0,1 p.p.; Crit Damage +2 p.p. Raridade (multiplicador, substats): Common 1×, 1; Uncommon 1,25×, 1 ou 2 (60/40); Rare 1,5×, 2 ou 3 (70/30); Epic 2×, 3 ou 4 (75/25); Legendary 2,5×, 4 ou 5 (80/20); Mythic 3×, 5 garantidos. Qualidade individual 95–105% do valor bruto. Equipada 100%, desequipada 20%.
+- **D3 (PROVISÓRIO):** reroll Common 100, Uncommon 200, Rare 350, Epic 600, Legendary 1.000, Mythic 1.500 moedas + exatamente 1 cristal por tentativa, consumidos aceitando ou recusando. Sem aumento por rerolls anteriores.
+- **D4:** nome exibido Reforge Crystal; id interno estável `ReforgeCrystal`; nome configurável à parte.
+- **D5:** skills temporárias exclusivas de DevMode para validar as seis raridades, reaproveitando comportamentos, animações e VFX existentes; catálogos sintéticos no harness para grandes coleções e marcos. Não contam nem dão benefício em produção. Energy Blast fica fora do sistema.
+- **D6:** aposentar o campo `bonuses` e a fonte `Collection`; substituir por `Substats` e `CollectionMilestones`, preservando a cobertura relevante dos testes.
+- **D7:** substats temporários em memória na sessão sem salvamento; reroll recusado nela.
+- **D8:** chave de configuração do sistema V2, inicialmente só em DevMode. Desativada: nenhuma rolagem gerada, nenhum bônus aplicado. Ao ativar no futuro: substats gerados uma única vez para as skills elegíveis já obtidas, preservando os dados.
+- **D9:** uma única pendência de reroll por jogador, sem expiração. Desconectar ou trocar de servidor não gera novo sorteio, não devolve recursos e não apaga a escolha pendente.
+- **D10:** fontes iniciais do Reforge Crystal: só o Owner Panel e a infraestrutura de recompensa de missões. Sem drops, diárias ou contratos nesta fase.
+- **Persistência:** perfil V3 com migração segura e proteção contra servidores antigos sobrescrevendo perfis V3; cada substat salvo como tipo + qualidade sorteada (não o valor final), preservando os resultados em mudanças de balanceamento; moedas, cristal e candidato do reroll numa única transação persistente e idempotente; nunca informar sucesso não confirmado; dados e recursos de teste isolados dos benefícios de produção.
+- Skills iniciais não têm substats nem reroll, mas contam para os marcos de coleção.
+- **Marcos:** a cada 10 skills possuídas de uma mesma raridade, o buff base × multiplicador da raridade nos sete atributos, sem RNG.

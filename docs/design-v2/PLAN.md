@@ -77,21 +77,17 @@ só (tabela acima); docs de estado são atualizados por quem integra.
 
 ## 4. Plano da Fase 1: substats, RNG, reroll, recursos consumíveis e marcos de coleção
 
-### 4.1 Decisões do dono antes de codar (gate)
-| # | Decisão | Estado | Bloqueia |
-|---|---|---|---|
-| D1 | DR base Common: 0,2 ou 0,5 p.p. | ABERTO | Valor final (pode entrar provisório em DevMode) |
-| D2 | Multiplicadores e probabilidades intermediárias da raridade | PROVISÓRIO | Ativação fora de DevMode |
-| D3 | Preço em moedas do reroll por raridade | ABERTO | Reroll fora de DevMode |
-| D4 | Nome do cristal (Reforge Crystal) | PROVISÓRIO | Texto da UI |
-| D5 | Conteúdo para validar no Studio: não existe skill oficial não inicial. Opções: (a) o dono define a primeira; (b) skills de teste marcadas como elegíveis só em DevMode (o V2 exclui o Energy Blast) | ABERTO | Teste MCP |
-| D6 | Aposentar o campo `bonuses` (nenhuma skill o usa) e trocar a fonte `Collection` por `Substats` + `CollectionMilestones` | PROPOSTA | Etapa B |
-| D7 | Sessão sem salvamento (Studio): gerar rolagens só em memória e recusar reroll | PROPOSTA | Etapas A e C |
-| D8 | Ativação: tudo atrás de `GameConfig` (ligado só em DevMode) até D1–D3 | PROPOSTA | Publicação |
-| D9 | Uma pendência de reroll por jogador | PROPOSTA (V2 §5) | Etapa C |
-| D10 | Fontes do cristal na Fase 1: só Owner Panel e o novo campo de recompensa de missão (sem drop; diárias e contratos ficam para as fases deles) | PROPOSTA | Etapa A |
+### 4.1 Decisões D1–D10: APROVADAS pelo dono em 2026-11-18
+Texto integral em `docs/GAME_DESIGN_V2.md` §20. Resumo: D1 DR base Common 0,2 p.p.; D2 valores base, multiplicadores,
+quantidades e qualidade 95–105% (PROVISÓRIOS), equipada 100% / desequipada 20%; D3 reroll 100/200/350/600/1.000/1.500
+moedas + 1 cristal (PROVISÓRIO); D4 `ReforgeCrystal` / "Reforge Crystal"; D5 skills de teste só em DevMode para as seis
+raridades e catálogos sintéticos no harness; D6 aposentar `bonuses` e `Collection`; D7 substats em memória e reroll
+recusado na sessão sem salvamento; D8 chave do sistema, só DevMode por enquanto; D9 uma pendência por jogador, sem
+expiração; D10 cristal só pelo Owner Panel e pela recompensa de missão. Persistência V3 aprovada.
+**O contrato técnico congelado entre as etapas A e B está em `docs/design-v2/PHASE1_CONTRACT.md` e prevalece sobre
+as seções 4.2 e 4.3 abaixo** (que ficam como o rascunho que o originou).
 
-### 4.2 Contrato de dados (PROPOSTA; dono: CLI)
+### 4.2 Contrato de dados (rascunho; versão congelada em `PHASE1_CONTRACT.md`)
 - `ProfileSchema.VERSION` 2 → 3, com migração v2→v3. A versão nova faz um servidor antigo recusar o documento novo em
   vez de descartar campos desconhecidos durante a troca de versão.
 - Seção nova `resources = { [resourceId] = quantidade inteira ≥ 0 }`, separada de `items`. `normalize` repara
@@ -111,17 +107,17 @@ só (tabela acima); docs de estado são atualizados por quem integra.
 - Testes em `PlayerData.spec`: migração, reparo, gasto atômico (saldo insuficiente não altera nada), sessão sem
   salvamento, reconexão.
 
-### 4.3 Configuração (PROPOSTA; dono: Desktop)
+### 4.3 Configuração (rascunho; versão congelada em `PHASE1_CONTRACT.md`)
 - `Config/Substats`:
   - vetor base Common no formato de modificador de `Config/PlayerStats`: MaxHealth `percent` 0,05; HealthRegen
-    `flat` 0,0002; Damage `flat` 0,02; DamageReduction `flat` 0,005 (D1); Speed `flat` 0,25; CritChance `flat`
+    `flat` 0,0002; Damage `flat` 0,02; DamageReduction `flat` 0,002 (D1); Speed `flat` 0,25; CritChance `flat`
     0,001; CritDamage `flat` 0,02;
   - multiplicador e tabela de quantidade por raridade (V2 §4.2, PROVISÓRIO);
   - faixa de qualidade [0,95, 1,05];
   - parcela desequipada 0,2;
   - passo do marco 10.
 - `Config/Resources`: `ReforgeCrystal` (D4).
-- Custo do reroll por raridade: campo vazio até D3. Sem valor, o reroll fica indisponível fora de DevMode.
+- Custo do reroll por raridade (D3, PROVISÓRIO): 100 / 200 / 350 / 600 / 1.000 / 1.500 moedas + 1 cristal.
 
 ### 4.4 Etapas e dono
 | Etapa | Dono | Conteúdo | Arquivos principais |
@@ -130,7 +126,7 @@ só (tabela acima); docs de estado são atualizados por quem integra.
 | B. Substats e marcos | Desktop | Sorteador puro (`server/Progression/SubstatRoller`: `roll(rng, rarity, cfg)`), agregador das fontes `Substats` (100%/20% conforme o loadout) e `CollectionMilestones` (`peso = Σ floor(n[r]/10) × mult[r]`, iniciais contam, teste não), recálculo idempotente ao carregar, conceder, equipar/desequipar, reroll e ação de administração | `server/Progression/*`, `server/ProgressionService`, `server/SkillService` (aviso de mudança de loadout), `Config/Substats`, `Substats.spec` (novo) |
 | C. Reroll | Desktop | Remote único com ações `Roll`/`Accept`/`Reject` e leitura do estado; validação de posse, elegibilidade, pendência, saldo e sessão; `txn` idempotente; mesmo candidato ao reabrir; rate limit | `server/Skills/Reroll` ou `server/RerollService` (novo), `default.project.json`, `Main.server`, `Remotes.spec`, `Reroll.spec` (novo) |
 | D. Interface provisória | Desktop | Na janela Skills: substats (valor equipada/desequipada, qualidade), marcos por raridade, saldo de cristal, comparação antigo × novo. Sem redesign da HUD | `client/UI/SkillsWindow` |
-| E. Simulação | CLI | Script Lune fora de `src/`: coleções de 10/25/50/100/300 skills, 2/3/4 slots, distribuição de raridade, qualidade média e extremos, eficiência marginal de crítico (V2 §3) | `tools/sim/substats.luau` (novo), relatório em `docs/design-v2/` |
+| E. Simulação | CLI | Script Lune fora de `src/` (plano na seção 4.7) | `tools/sim/substats.luau` (novo), relatório em `docs/design-v2/` |
 | F. Integração e aceite | CLI Integration | Merge com autorização, check, MCP no universo de teste | — |
 
 Sequência: A (CLI) e B (Desktop) em paralelo. B só usa a API de dados, que é congelada antes no texto desta seção. C
@@ -161,3 +157,23 @@ editá-los. F vem por último.
 - Poder acumulado com 100–300 skills (Speed e DR já têm limite). Simular antes de ligar fora de DevMode.
 - A escala do boss lê só Damage e crítico (`EncounterScaling.getPlayerPower`). Reavaliar com dados da simulação, sem
   mudar o balanceamento na Fase 1.
+
+### 4.7 Plano da etapa E (simulação; não altera balanceamento)
+- **Ferramenta:** script Lune em `tools/sim/` (fora de `src/` e do Rojo). Lê `Config/PlayerStats`, `Config/Substats` e
+  `Config/Resources` sem editá-los e usa as fórmulas reais de `server/Progression/StatFormulas` e do agregador da etapa B
+  (mesmas funções puras, nenhuma cópia de regra). Semente fixa e relatório em `docs/design-v2/SIMULATION_<data>.md`.
+- **Coleções:** 10, 25, 50, 100, 200, 300, 500 e 1.000 skills.
+- **Distribuições de raridade:** realista (mais Common que Mythic; pesos parametrizados, a confirmar com o catálogo),
+  uniforme (comparação) e extremos (só Common; só Mythic).
+- **Builds:** 2, 3 e 4 slots equipados; escolha ingênua (aleatória) e otimizada (melhores skills para Damage, para
+  crítico e para sobrevivência).
+- **Reroll:** sem reroll; reroll otimizado com N tentativas por skill equipada (custos D3 e cristais contados), mostrando o
+  ganho marginal por tentativa e o teto teórico (qualidade 105%, atributos ideais).
+- **Métricas:** os sete atributos finais (antes e depois do limite), fatia de cada fonte (substats equipados, desequipados,
+  marcos), dano esperado `base*(1+Damage)*(1+CritChance*CritDamage)`, HP efetivo `MaxHP/(1-DR)`, regeneração por
+  segundo, Speed, e **saturação** dos limites atuais (DR 75%, Speed 32, Regen 5%/s): em que tamanho de coleção cada um
+  encosta.
+- **Projeção de Mastery (sem implementar):** cenários com a tabela do V2 §7 em níveis 0, 25, 50, 75 e 100 de cada
+  elemento, somados como outra fonte, para ver a saturação combinada.
+- **Saída:** tabelas e conclusões; recomendações marcadas como PROPOSTA. Nenhum valor é alterado automaticamente: qualquer
+  ajuste volta ao dono.
