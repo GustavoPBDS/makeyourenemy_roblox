@@ -286,7 +286,11 @@ local function load(player: Player)
 		attempt += 1
 		waitForBudget()
 		outcome = SessionStore.acquire(dataStore, key, sessionId, Settings.LockExpiry, userIds)
-		mayHoldLock = outcome.status == "Error" -- once the store answers, we know whether the lock is ours
+		if outcome.status ~= "Error" then
+			mayHoldLock = false -- once the store answers, we know whether the lock is ours
+		elseif not SessionStore.wasRejected(outcome.reason) then
+			mayHoldLock = true -- a failed request may still have written our lock
+		end -- a refused request (no API access) wrote nothing: nothing to release for it
 		if outcome.status ~= "Error" and outcome.status ~= "Locked" then
 			break -- Acquired, or unreadable data that waiting will not fix
 		end

@@ -18,6 +18,17 @@ local ProfileSchema = require(script.Parent.ProfileSchema)
 
 local SessionStore = {}
 
+-- DataStore error codes that refuse a request before it reaches the data, so it
+-- cannot have written anything. 403: Studio without API access.
+local REJECTED_CODES = { ["403"] = true }
+
+-- True if `reason` (an "Error" from acquire) says the request was refused
+-- outright: unlike a timeout or an internal error, it certainly wrote nothing.
+function SessionStore.wasRejected(reason: string?): boolean
+	local code = type(reason) == "string" and string.match(reason, "^%s*(%d+):") or nil
+	return code ~= nil and REJECTED_CODES[code] == true
+end
+
 export type AcquireResult = {
 	status: string, -- "Acquired" | "Locked" | "Corrupt" | "NewerVersion" | "Error"
 	document: any?, -- Acquired: the document, without the session field

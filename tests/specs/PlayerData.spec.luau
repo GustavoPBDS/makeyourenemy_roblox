@@ -243,6 +243,41 @@ return function(T)
 		T.eq(store.data[KEY], v2(999))
 	end)
 
+	-- Studio without API access refuses every request with 403 before it reaches the
+	-- data: such a session must not keep sending releases for a lock it never took.
+	local function studioSessionOnly(failure: string)
+		local env = T.env()
+		env.world.config.isStudio = true
+		env.buildWorld()
+		local store = env.dataStore()
+		store.data[KEY] = v2(999)
+		store.failing = failure
+		env.startServer()
+		local player = env.addPlayer(1)
+		env.advance(5)
+		local Data = env.server("PlayerDataService")
+		T.ok(Data.isReady(player))
+		T.eq(Data.isPersistent(player), false)
+		T.eq(#env.logs("DATA_SESSION_ONLY"), 1)
+		Data.addCoins(player, 70)
+		env.advance(env.GameConfig.Data.AutosaveInterval * 2)
+		env.removePlayer(player)
+		env.close()
+		T.eq(store.writes, 0)
+		T.eq(store.data[KEY], v2(999), "the stored profile is never touched")
+		return store, env
+	end
+
+	T.test("Studio without API access (403): the session-only profile sends no request after the refused load", function()
+		local store = studioSessionOnly("403: Cannot write to DataStore from studio if API access is not enabled.")
+		T.eq(store.calls.UpdateAsync, 1, "only the refused acquire: no release, save or renewal")
+	end)
+
+	T.test("Studio with an uncertain failure: the lock the acquire may have written is still released in the background", function()
+		local store, env = studioSessionOnly("502: API Services rejected request with error. HTTP 500 (Internal Server Error)")
+		T.eq(store.calls.UpdateAsync, 1 + env.GameConfig.Data.Retries, "acquire, then the conditional releases")
+	end)
+
 	T.test("a player who leaves while loading leaves no profile and no lock", function()
 		local s = setup(function(store)
 			store.latency = 5

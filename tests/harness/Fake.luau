@@ -911,7 +911,8 @@ function Fake.new(scheduler, cloud)
 			end
 			if store.failing or store.failures > 0 then
 				store.failures = math.max(0, store.failures - 1)
-				error(`fake DataStore: {method} failed`, 0)
+				-- `failing` may be the message itself, e.g. a real DataStore error code
+				error(if type(store.failing) == "string" then store.failing else `fake DataStore: {method} failed`, 0)
 			end
 		end
 		function store:GetAsync(key: string)
