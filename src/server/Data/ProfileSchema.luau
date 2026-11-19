@@ -23,6 +23,9 @@
 --               { activatedAt?, elements = { [element] = { level, xp, gate, trial?, counters? } } }
 --               and the DevMode test track `test` with the same shape (Mastery/MasteryMath).
 --   quests      { states = { [questId] = ... } }   quest progress; owned by QuestService
+--   daily, boosts, shop   Phase 3 (docs/design-v2/PHASE3_CONTRACT.md section 8.1), added to v4
+--               without a version bump: absent = empty. Each holds its own `v` and is shaped and
+--               repaired by its owner (Daily/DailyService, Economy/BoostService, Economy/ShopService).
 --   receipts    { [receiptId] = unix time }    purchases already granted
 --   meta        { createdAt?, updatedAt, migratedFrom?, migratedAt?, saveToken? }
 -- Fields this version does not know are kept as they are.
@@ -38,7 +41,7 @@ ProfileSchema.ROLL_QUALITY_ONE = 10000
 ProfileSchema.PASSIVE_SLOTS_MAX = 20
 ProfileSchema.MAX_AMOUNT = 2 ^ 53 -- largest whole number a Luau number holds exactly
 -- Sections that future systems fill through PlayerDataService.update.
-ProfileSchema.RESERVED_SECTIONS = { "progression", "abilities", "relics", "mastery", "awakening", "quests" }
+ProfileSchema.RESERVED_SECTIONS = { "progression", "abilities", "relics", "mastery", "awakening", "quests", "daily", "boosts", "shop" }
 
 local MAX_DEPTH = 16
 local MAX_ID_LENGTH = 100 -- resource and ability ids
@@ -87,6 +90,9 @@ function ProfileSchema.newDocument(now: number)
 		mastery = {},
 		awakening = {},
 		quests = {},
+		daily = {},
+		boosts = {},
+		shop = {},
 		receipts = {},
 		meta = { createdAt = now, updatedAt = now },
 	}
@@ -424,8 +430,8 @@ local function normalize(doc: any, now: number, repairs: { string }): string?
 	end
 
 	-- A section missing from a stored document was added by a newer version of
-	-- the game (the latest: quests). It starts empty; no version bump is needed.
-	for _, section in { "progression", "abilities", "relics", "mastery", "awakening", "quests", "receipts", "meta" } do
+	-- the game (the latest: daily, boosts, shop). It starts empty; no version bump is needed.
+	for _, section in { "progression", "abilities", "relics", "mastery", "awakening", "quests", "daily", "boosts", "shop", "receipts", "meta" } do
 		if doc[section] == nil then
 			doc[section] = {}
 		elseif type(doc[section]) ~= "table" then

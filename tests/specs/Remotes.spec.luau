@@ -6,8 +6,8 @@ return function(T)
 	local V3 = T.Vector3.new
 
 	local CLIENT_TO_SERVER_EVENTS = { "BasicAttack", "UseAbility", "ArenaAction" }
-	local SERVER_TO_CLIENT_EVENTS = { "CombatFx", "Reward", "ArenaEvent", "QuestUpdate" }
-	local CLIENT_TO_SERVER_FUNCTIONS = { "GetInventory", "CreateBoss", "EquipSkill", "SetPassive", "Reroll", "GetSkillDetails", "GetMastery", "GetQuests", "QuestAction", "AdminRequest" }
+	local SERVER_TO_CLIENT_EVENTS = { "CombatFx", "Reward", "ArenaEvent", "QuestUpdate", "DailyUpdate", "EconomyEvent" }
+	local CLIENT_TO_SERVER_FUNCTIONS = { "GetInventory", "CreateBoss", "EquipSkill", "SetPassive", "Reroll", "GetSkillDetails", "GetMastery", "GetQuests", "QuestAction", "AdminRequest", "GetDaily", "UseConsumable", "ShopAction" }
 
 	local LEGAL_TRANSITIONS = {
 		["IDLE>RESERVED"] = true,
@@ -91,6 +91,12 @@ return function(T)
 					local quest = env.invoke("QuestAction", player, a, b)
 					T.ok(type(quest) == "table" and quest.ok == false and type(quest.reason) == "string", "QuestAction must refuse garbage")
 					T.eq(type(env.invoke("GetQuests", player, a, b)), "table", "GetQuests ignores its arguments")
+					local daily = env.invoke("GetDaily", player, a, b)
+					T.ok(type(daily) == "table" and type(daily.ok) == "boolean", "GetDaily ignores its arguments")
+					for _, name in { "UseConsumable", "ShopAction" } do
+						local answer = env.invoke(name, player, a, b, a)
+						T.ok(type(answer) == "table" and answer.ok == false and type(answer.reason) == "string", `{name} must refuse garbage`)
+					end
 					local admin = env.invoke("AdminRequest", player, a, b, a, true)
 					T.eq(admin, { ok = false, reason = "Unauthorized" }, "AdminRequest must refuse everyone but the owner, and say nothing else")
 					local result = env.invoke("CreateBoss", player, a, b)

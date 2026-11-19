@@ -153,7 +153,7 @@ return function(T)
 		-- the simulator charges what RerollService charges (one attempt on a passive Mythic)
 		local Data = env.server("PlayerDataService")
 		local Reroll = env.server("RerollService")
-		Data.addCoins(player, 5000)
+		Data.addCoins(player, 50000)
 		Data.addResource(player, rt.Config.Reroll.Resource, 2)
 		local before = { Data.getCoins(player), Data.getResource(player, rt.Config.Reroll.Resource) }
 		local result, done = nil, false

@@ -58,6 +58,7 @@ return {
 	Reroll = {
 		Resource = "ReforgeCrystal",
 		Crystals = 1,
-		Coins = { Common = 100, Uncommon = 200, Rare = 350, Epic = 600, Legendary = 1000, Mythic = 1500 },
+		-- Phase 3 (Game Design V2 §25 B5, PROVISIONAL); only the numbers changed.
+		Coins = { Common = 100, Uncommon = 250, Rare = 500, Epic = 1250, Legendary = 5000, Mythic = 15000 },
 	},
 }

@@ -550,14 +550,37 @@ function PlayerDataService.spendResource(player: Player, resourceId: string, amo
 	return true
 end
 
--- One atomic change: pays `cost` = { coins?, resources = { [id] = amount }? } and
--- applies `mutate` to a reserved section, all together or nothing at all. Does
--- not yield. Refused in a session that is never saved: a persistent resource is
--- never spent where the result cannot be kept. Returns (true) or (false, reason):
--- "NotReady", "NotPersistent", "InvalidCost", "InsufficientCoins",
--- "InsufficientResource", "UnknownSection", "MutatorFailed", "NotStorable".
--- Success is a change in memory: call flush() before telling the player it is done.
-function PlayerDataService.transact(player: Player, cost: any, section: string?, mutate: ((data: any) -> ())?, important: boolean?): (boolean, string?)
+-- Checks a { coins?, resources = { [id] = amount }? } table: (coins, resources) or nil.
+local function readAmounts(value: any): (number?, { [string]: number }?)
+	if type(value) ~= "table" then
+		return nil, nil
+	end
+	for key in value do
+		if key ~= "coins" and key ~= "resources" then
+			return nil, nil
+		end
+	end
+	local coins = if value.coins == nil then 0 else ProfileSchema.toAmount(value.coins)
+	if coins == nil or value.coins ~= nil and coins ~= value.coins then
+		return nil, nil
+	end
+	local resources = value.resources or {}
+	if type(resources) ~= "table" then
+		return nil, nil
+	end
+	for resourceId, amount in resources do
+		local whole = ProfileSchema.toAmount(amount)
+		if not isId(resourceId) or whole == nil or whole < 1 or whole ~= amount then
+			return nil, nil
+		end
+	end
+	return coins, resources
+end
+
+-- Shared core of transact and exchange: pays `cost`, grants `gain`, applies
+-- `mutate` to a reserved section, all together or nothing. `mutate` may veto by
+-- returning (false, reason) when `veto` is set. Does not yield.
+local function atomic(player: Player, operation: string, cost: any, gain: any, section: string?, mutate: ((data: any) -> any)?, important: boolean?, veto: boolean): (boolean, string?)
 	local profile = getProfile(player)
 	if not profile then
 		return false, "NotReady"
@@ -567,27 +590,14 @@ function PlayerDataService.transact(player: Player, cost: any, section: string?,
 		return false, "InvalidCost"
 	elseif section ~= nil and not table.find(ProfileSchema.RESERVED_SECTIONS, section) then
 		return false, "UnknownSection"
-	elseif type(cost) ~= "table" then
+	end
+	local coins, resources = readAmounts(cost)
+	if coins == nil or resources == nil then
 		return false, "InvalidCost"
 	end
-	local coins = if cost.coins == nil then 0 else ProfileSchema.toAmount(cost.coins)
-	if coins == nil or coins ~= cost.coins and cost.coins ~= nil then
-		return false, "InvalidCost"
-	end
-	local resources = cost.resources or {}
-	if type(resources) ~= "table" then
-		return false, "InvalidCost"
-	end
-	for resourceId, amount in resources do
-		local whole = ProfileSchema.toAmount(amount)
-		if not isId(resourceId) or whole == nil or whole < 1 or whole ~= amount then
-			return false, "InvalidCost"
-		end
-	end
-	for key in cost do
-		if key ~= "coins" and key ~= "resources" then
-			return false, "InvalidCost"
-		end
+	local gainCoins, gainResources = readAmounts(if gain == nil then {} else gain)
+	if gainCoins == nil or gainResources == nil then
+		return false, "InvalidGain"
 	end
 	if profile.data.currencies.coins < coins then
 		return false, "InsufficientCoins"
@@ -599,23 +609,50 @@ function PlayerDataService.transact(player: Player, cost: any, section: string?,
 	end
 	if section and mutate then
 		local backup = ProfileSchema.deepCopy(profile.data[section])
-		local ok, problem = pcall(mutate, profile.data[section])
+		local ok, result, reason = pcall(mutate, profile.data[section])
 		local storable, where = true, nil
+		if ok and veto and result == false then
+			profile.data[section] = backup
+			return false, if type(reason) == "string" then reason else "Vetoed"
+		end
 		if ok then
 			storable, where = ProfileSchema.checkStorable(profile.data[section], section)
 		end
 		if not ok or not storable then
 			profile.data[section] = backup
-			Log.warn("DATA_UPDATE_REJECTED", MODULE, { operation = "transact", section = section, userId = profile.userId, reason = tostring(if ok then where else problem) })
+			Log.warn("DATA_UPDATE_REJECTED", MODULE, { operation = operation, section = section, userId = profile.userId, reason = tostring(if ok then where else result) })
 			return false, if ok then "NotStorable" else "MutatorFailed"
 		end
 	end
-	profile.data.currencies.coins -= coins
+	profile.data.currencies.coins = math.min(ProfileSchema.MAX_AMOUNT, profile.data.currencies.coins - coins + gainCoins)
 	for resourceId, amount in resources do
 		setResource(profile, resourceId, profile.data.resources[resourceId] - amount)
 	end
+	for resourceId, amount in gainResources do
+		setResource(profile, resourceId, math.min(ProfileSchema.MAX_AMOUNT, (profile.data.resources[resourceId] or 0) + amount))
+	end
 	changed(profile, important ~= false)
 	return true, nil
+end
+
+-- One atomic change: pays `cost` = { coins?, resources = { [id] = amount }? } and
+-- applies `mutate` to a reserved section, all together or nothing at all. Does
+-- not yield. Refused in a session that is never saved: a persistent resource is
+-- never spent where the result cannot be kept. Returns (true) or (false, reason):
+-- "NotReady", "NotPersistent", "InvalidCost", "InsufficientCoins",
+-- "InsufficientResource", "UnknownSection", "MutatorFailed", "NotStorable".
+-- Success is a change in memory: call flush() before telling the player it is done.
+function PlayerDataService.transact(player: Player, cost: any, section: string?, mutate: ((data: any) -> ())?, important: boolean?): (boolean, string?)
+	return atomic(player, "transact", cost, nil, section, mutate, important, false)
+end
+
+-- Like transact, and also grants `gain` = { coins?, resources? } in the same change
+-- (Phase 3 contract 8.2: shop purchases, daily rewards). `mutate` may refuse the
+-- whole operation by returning (false, reason): nothing changes and that reason
+-- is returned ("Vetoed" when it gives none). Extra reason: "InvalidGain".
+-- Resource ids are not checked against the catalog here (ResourceService owns it).
+function PlayerDataService.exchange(player: Player, cost: any, gain: any, section: string?, mutate: ((data: any) -> any)?, important: boolean?): (boolean, string?)
+	return atomic(player, "exchange", cost, gain, section, mutate, important, true)
 end
 
 -- Pity counter of one item; nil or 0 clears it.

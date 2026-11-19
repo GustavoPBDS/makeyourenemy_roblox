@@ -111,7 +111,10 @@ return function(T)
 		end
 		T.eq(g.Admin.getHistory(), {}, "nothing administrative happened")
 		T.ok(#g.env.logs("ADMIN_UNAUTHORIZED") >= 1, "attempts are reported")
-		T.ok(#g.env.logs("ADMIN_UNAUTHORIZED") <= 2 * 3, "but not once per attempt")
+		-- at most one warning per impostor per WarnInterval (the catalog size sets how long this ran)
+		local elapsed = 2 * #picture.data.actions * 2 * #values * 0.2
+		local interval = g.env.server("Admin.AdminConfig").WarnInterval
+		T.ok(#g.env.logs("ADMIN_UNAUTHORIZED") <= 2 * (math.ceil(elapsed / 2 / interval) + 1), "but not once per attempt")
 
 		-- The question every client asks at start is answered quietly.
 		g.env.advance(g.config.WarnInterval + 1)

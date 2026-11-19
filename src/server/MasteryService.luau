@@ -27,6 +27,7 @@ local Config = ReplicatedStorage.Shared.Config
 local Mastery = require(Config.Mastery)
 local GameConfig = require(Config.GameConfig)
 local Log = require(ReplicatedStorage.Shared.Log)
+local GainModifiers = require(script.Parent.Economy.GainModifiers)
 local GameEvents = require(script.Parent.GameEvents)
 local PlayerDataService = require(script.Parent.PlayerDataService)
 local PlayerStatsService = require(script.Parent.PlayerStatsService)
@@ -234,7 +235,8 @@ local function mxpOf(player: Player, eventName: string, payload: any): { [string
 	end
 	local out = {}
 	if element and amount > 0 then
-		local total = (mem.carry[element] or 0) + amount
+		-- the Mastery bonus multiplies natural MXP only (Phase 3 B6), never proofs or admin grants
+		local total = (mem.carry[element] or 0) + amount * GainModifiers.multiplier(player, "Mastery")
 		local whole = math.floor(total)
 		mem.carry[element] = total - whole
 		if whole >= 1 then

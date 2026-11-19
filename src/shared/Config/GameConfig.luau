@@ -130,6 +130,13 @@ return {
 		AbilityStagger = 1.5, -- extra initial delay per additional ability
 	},
 
+	-- Phase 3 economy request limits (seconds per player; contract 8.3).
+	Economy = {
+		ShopCooldown = 0.3, -- ShopAction (Economy/ShopService)
+		UseCooldown = 0.5, -- UseConsumable (Economy/BoostService)
+		DailyCooldown = 1, -- GetDaily (Daily/DailyService)
+	},
+
 	-- Persistence (server/PlayerDataService). Seconds unless noted.
 	Data = {
 		StoreName = "PlayerData_v1",
