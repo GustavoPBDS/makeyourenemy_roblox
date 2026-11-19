@@ -73,16 +73,30 @@ return {
 		Mastery = { 0.10, 0.20, 0.35 },
 	},
 	PotionMinutes = 30,
-	TierStage = { "Early", "Mid", "End" }, -- basic, advanced, superior
-	-- PROPOSAL: price = PriceShare * bonus * (potion minutes of the tier stage's
-	-- efficient coin income), rounded. An efficient player keeps the rest.
-	PriceShare = 0.6,
-	-- PROPOSAL: most a potion can add per activation (Experience, Wealth, Mastery) =
-	-- GainCapShare * bonus * potion minutes of the tier stage's OPTIMIZED income.
-	-- A cheap potion stays useful in its stage and harmless above it.
-	GainCapShare = 1.5,
-	-- Boosts that stack on an optimized End player (Wealth: superior potion + Weekly Blessing).
-	EndBoost = 0.5 + 0.2,
+	TierStage = { "Early", "Mid", "End" }, -- basic, advanced, superior: stage each tier is meant for
+	-- Provisional prices (owner, 2026-11-19: Experience/Wealth approved as proposed;
+	-- Fortune/Mastery from the same rule: 0.6 x bonus x 30 min of the tier stage's
+	-- efficient income). No gain cap (owner rejected it).
+	Prices = {
+		Experience = { 10, 110, 710 },
+		Fortune = { 5, 70, 350 },
+		Wealth = { 10, 110, 710 },
+		Mastery = { 10, 90, 490 },
+	},
+	-- Approved stock: basic unlimited; advanced 2 per type per day; traveling merchant
+	-- 3 rotating offers x 1 unit, every 4 h for 30 min.
+	AdvancedPerDay = 2,
+	TravelingOffers = 3,
+	SuperiorKinds = 4, -- offers drawn among the 4 superior potions (hypothesis)
+	-- Frequent use (hypothesis): which types each profile keeps running while playing,
+	-- whether it buys advanced doses, and traveling windows it catches per play day.
+	Policy = {
+		casual = { types = { "Wealth", "Experience" }, advanced = false, windows = 0.3 },
+		efficient = { types = { "Wealth", "Experience", "Fortune", "Mastery" }, advanced = true, windows = 1 },
+		optimized = { types = { "Wealth", "Experience", "Fortune", "Mastery" }, advanced = true, windows = 2 },
+	},
+	-- Weekly Blessing Wealth (§14.1, future), added to the potion for the optimized End case.
+	BlessingWealth = 0.2,
 
 	-- Solo powers of the weak-content check (advanced player farming Standard).
 	Powers = { 1, 2, 5, 11, 20, 50 },

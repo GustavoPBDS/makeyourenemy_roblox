@@ -1,48 +1,54 @@
-# Simulação da economia da Fase 3 (2026-11-19)
+# Simulação da economia da Fase 3 (2026-11-19, revisada após as decisões B1–B6)
 
 Gerado por `.tools\lune\lune.exe run tools/sim/economy`.
 - **Runtime lido:** fórmula atual de moedas, `BossBuilder` real, XP, curva e `EncounterScaling`.
 - **Hipóteses:**
   - de combate: `progression_params.luau`;
-  - de economia: `economy_params.luau`, onde os valores marcados PROPOSTA são o que o contrato sugere.
+  - de economia: `economy_params.luau`.
 - `Simulation.spec` confere que os parâmetros não copiam valores do runtime.
 
-**Nada aqui altera o jogo.** Os números de duração são hipóteses até existir telemetria.
+**Nada aqui altera o jogo.** Durações são hipóteses até existir telemetria.
+
+**Revisão:** o teto de ganho por poção foi **rejeitado** pelo dono (B4). A tabela das doze poções e o balanço de uso
+frequente (seções 6 e 7) já não têm teto.
 
 ## Leitura
 
-1. **Hoje, as moedas não dependem da categoria.** A fórmula só olha a vida e a raridade dos itens do boss.
-   - Early já passa da meta (531–1.153 moedas/h).
-   - Mid e End ficariam abaixo (Enhanced e Ascended rendem o mesmo por vitória, mas demoram mais).
-2. **Proposta:**
-   - metade da fórmula atual × multiplicador por categoria: Standard 1, Enhanced 10, Ascended 30, Guardian 45;
-   - resultado: Early 265–576, Mid 1.080–2.239, End 3.250–6.978 moedas/h;
-   - o End otimizado só chega a 8–12 mil com Wealth Superior + Blessing (11.862);
-   - a meta "otimizado" foi lida como "com bônus". Se o dono quiser essa meta sem consumíveis, os multiplicadores de
-     Ascended e Guardian sobem cerca de 15–20%.
-3. **Conteúdo inferior não compensa em moedas:** o jogador avançado farmando Standard rende 14–33% do End eficiente. A
-   liberdade de farmar itens e skills antigos fica intacta, porque drops não mudam.
-4. **Bot de Standard 24 h:** 14–31 mil moedas/dia, o equivalente a 3–7 h de End eficiente.
-   - Sem trading, o ganho fica preso à conta do bot.
-   - O dano real é ocupar a arena pública única e a fila. Não é inflação.
-5. **Reroll:**
-   - Early e Mid gastam cerca de 2–3% da renda: o limite é o cristal, não a moeda;
-   - End gasta 15–28% com Legendary e Mythic.
-   - Os preços propostos são sustentáveis.
-6. **Ciclo diário:**
-   - quem joga todo dia ganha um cristal a cada 7 dias;
-   - 85% dos dias: um a cada 8,7 dias;
-   - 70%: um a cada 16 dias;
-   - 55%: um a cada 37 dias;
-   - 2 dias por semana: praticamente nunca.
+1. **Moedas por hora (B1 aprovada):** metade da fórmula atual × categoria (Standard 1, Enhanced 10, Ascended 30, Guardian
+   avançado 45).
 
-   É a consequência direta da regra de duas faltas. Registrado como achado; não é proposta de mudança.
-7. **Consumíveis** (preço = 60% do bônus de um jogador eficiente do estágio da categoria):
-   - o casual empata, ou quase;
-   - o otimizado ganha mais.
+   | Estágio | Moedas/h |
+   |---|---|
+   | Early | 265–576 |
+   | Mid | 1.080–2.239 |
+   | End | 3.250–6.978 |
 
-   Sem teto, uma poção básica barata vira bônus permanente e quase grátis para o End, porque o estoque é ilimitado. A
-   proposta é um teto de ganho por ativação (Experience, Wealth e Mastery).
+   O End otimizado chega a 8–12 mil só com bônus (Wealth Superior + Blessing: 11.862), o que o dono aceitou.
+2. **Poções básicas usadas por jogadores avançados (aceito pelo dono):**
+   - uma dose básica rende a um End eficiente cerca de 225 moedas líquidas (Wealth) ou o equivalente em tempo
+     (Experience e Mastery);
+   - Wealth Básica permanente leva o End otimizado de 6.978 a 7.676 moedas/h;
+   - custo: 20 moedas por hora por tipo.
+3. **Uso frequente (seção 7): as poções são quase neutras em moedas.** O gasto com os quatro tipos fica perto do ganho da
+   Wealth.
+   - Early e Mid eficientes perdem cerca de 6–7% do líquido em troca de XP, drop e MXP extras.
+   - O casual quase não sente.
+   - Mid otimizado e End ganham 0–7%.
+
+   Nenhum perfil depende de poção para progredir, e nenhuma poção é inútil.
+4. **Acúmulo no End:**
+   - um End otimizado gera cerca de 36 mil moedas líquidas por dia jogado;
+   - poções e reroll absorvem cerca de 20%;
+   - os gastos futuros (modificadores, rituais, pistas e oferendas, das Fases 4, 7 e 9) são necessários para segurar a
+     economia do End. Registrado para essas fases.
+5. **Reroll** (preços aprovados):
+   - Early e Mid gastam cerca de 2–3% da renda, e o limite é o cristal;
+   - End gasta 15–28%.
+6. **Ciclo:** quem joga pouco quase não fecha o ciclo. Resultado conhecido e aceito pelo dono, sem flexibilizar a regra.
+7. **Conteúdo inferior e bots:**
+   - Standard rende 14–33% do End para um jogador avançado;
+   - o bot de 24 h rende o equivalente a 3–7 h de End, sem circular (não há trading);
+   - o risco é a ocupação da arena (decisão futura 2).
 
 ## 1. Moedas por vitória (fórmula atual × proposta)
 
@@ -66,7 +72,7 @@ Gerado por `.tools\lune\lune.exe run tools/sim/economy`.
 | End | efficient | 417 | 4705 | 3000–6000 |
 | End | optimized | 613 | 6978 | 8000–12000 |
 
-End otimizado com Wealth Superior + Weekly Blessing Wealth (+70%, somados): 11862 moedas/h.
+End otimizado com Wealth Superior + Weekly Blessing Wealth (+70%, somados): 11862 moedas/h; com Wealth Básica permanente: 7676.
 
 ## 3. Diárias (proposta: minutos de rendimento eficiente do estágio)
 
@@ -104,28 +110,41 @@ Renda semanal = combate (horas × dias jogados) + diárias (4 missões) + contra
 | End | efficient | 84564 | 2.13 | Legendary/Mythic | 1250 / 10000 | 25.2% |
 | End | optimized | 261728 | 3.85 | Legendary/Mythic | 1250 / 10000 | 14.7% |
 
-## 6. Consumíveis: preço proposto e retorno líquido (30 min)
+## 6. As doze poções (preços provisórios, sem teto de ganho)
 
-Preço = 0.6 × bônus × 30 min de renda eficiente do estágio da categoria. Valor para o jogador = bônus × 30 min da renda dele (Wealth: moedas reais; os outros: tempo de farm poupado, em moedas equivalentes).
+Valor de uma dose = bônus × 30 min da renda do jogador (Wealth: moedas reais; os outros: tempo de farm poupado, em moedas equivalentes). Líquido = valor − preço. A última coluna é um End eficiente usando a poção (poções inferiores usadas por jogadores avançados).
 
-Teto por ativação (Experience, Wealth, Mastery) = 1.5 × bônus × 30 min da renda OTIMIZADA do estágio da categoria; a última coluna mostra o ganho de um End eficiente com o teto.
+| Poção | Categoria (estágio) | Bônus | Preço | Líquido casual | Líquido eficiente | Líquido otimizado | Líquido End eficiente |
+|---|---|---|---|---|---|---|---|
+| Experience | Básica (Early) | +10% | 10 | 3 | 9 | 19 | 225 |
+| Experience | Avançada (Mid) | +25% | 110 | 25 | 81 | 170 | 478 |
+| Experience | Superior (End) | +50% | 710 | 103 | 466 | 1034 | 466 |
+| Fortune | Básica (Early) | +5% | 5 | 2 | 4 | 9 | 113 |
+| Fortune | Avançada (Mid) | +15% | 70 | 11 | 44 | 98 | 283 |
+| Fortune | Superior (End) | +25% | 350 | 56 | 238 | 522 | 238 |
+| Wealth | Básica (Early) | +10% | 10 | 3 | 9 | 19 | 225 |
+| Wealth | Avançada (Mid) | +25% | 110 | 25 | 81 | 170 | 478 |
+| Wealth | Superior (End) | +50% | 710 | 103 | 466 | 1034 | 466 |
+| Mastery | Básica (Early) | +10% | 10 | 3 | 9 | 19 | 225 |
+| Mastery | Avançada (Mid) | +20% | 90 | 18 | 62 | 134 | 381 |
+| Mastery | Superior (End) | +35% | 490 | 79 | 333 | 731 | 333 |
 
-| Poção | Categoria (estágio) | Bônus | Preço | Líquido casual | Líquido eficiente | Líquido otimizado | Teto (moedas equiv.) | Líquido End eficiente |
+## 7. Uso frequente de poções: balanço diário de moedas por dia jogado
+
+Política (hipótese): casual mantém Wealth e Experience básicas; eficiente e otimizado mantêm os 4 tipos, compram as 2 avançadas diárias de cada tipo (a partir do Mid) e as superiores do viajante nas janelas que pegam (no End) (casual 0,3, eficiente 1, otimizado 2 por dia; 3 de 4 tipos ofertados). Diárias: 4 missões + bônus médio; poções grátis das diárias (3 básicas por ciclo) descontadas. Reroll: cristais/semana × custo típico ÷ dias jogados.
+
+| Estágio | Perfil | Combate sem bônus | + Wealth médio | Diárias | Gasto em poções | Gasto em reroll | Líquido | Líquido sem poções |
 |---|---|---|---|---|---|---|---|---|
-| Experience | Básica (Early) | +10% | 10 | 3 | 9 | 19 | 45 | 35 |
-| Experience | Avançada (Mid) | +25% | 110 | 25 | 81 | 170 | 420 | 310 |
-| Experience | Superior (End) | +50% | 710 | 103 | 466 | 1034 | 2600 | 466 |
-| Fortune | Básica (Early) | +5% | 5 | 2 | 4 | 9 | — (relativa, sem teto) | — |
-| Fortune | Avançada (Mid) | +15% | 70 | 11 | 44 | 98 | — (relativa, sem teto) | — |
-| Fortune | Superior (End) | +25% | 350 | 56 | 238 | 522 | — (relativa, sem teto) | — |
-| Wealth | Básica (Early) | +10% | 10 | 3 | 9 | 19 | 45 | 35 |
-| Wealth | Avançada (Mid) | +25% | 110 | 25 | 81 | 170 | 420 | 310 |
-| Wealth | Superior (End) | +50% | 710 | 103 | 466 | 1034 | 2600 | 466 |
-| Mastery | Básica (Early) | +10% | 10 | 3 | 9 | 19 | 45 | 35 |
-| Mastery | Avançada (Mid) | +20% | 90 | 18 | 62 | 134 | 340 | 250 |
-| Mastery | Superior (End) | +35% | 490 | 79 | 333 | 731 | 1850 | 333 |
-
-## 7. Jogador avançado farmando Standard (proposta; perfil eficiente)
+| Early | casual | 265 | 27 (10.0%) | 134 | 36 | 9 | 382 | 391 |
+| Early | efficient | 950 | 95 (10.0%) | 134 | 171 | 24 | 985 | 1061 |
+| Early | optimized | 2882 | 288 (10.0%) | 134 | 346 | 25 | 2934 | 2991 |
+| Mid | casual | 1080 | 108 (10.0%) | 529 | 36 | 43 | 1638 | 1565 |
+| Mid | efficient | 3812 | 610 (16.0%) | 529 | 861 | 119 | 3972 | 4222 |
+| Mid | optimized | 11193 | 1455 (13.0%) | 529 | 1036 | 125 | 12016 | 11597 |
+| End | casual | 3250 | 471 (14.5%) | 1643 | 355 | 1272 | 3737 | 3621 |
+| End | efficient | 11763 | 2588 (22.0%) | 1643 | 2556 | 2702 | 10736 | 10704 |
+| End | optimized | 34890 | 6629 (19.0%) | 1643 | 4391 | 2856 | 35915 | 33677 |
+## 8. Jogador avançado farmando Standard (proposta; perfil eficiente)
 
 Referência: End eficiente = 4705 moedas/h; Early eficiente = 380.
 
@@ -138,7 +157,7 @@ Referência: End eficiente = 4705 moedas/h; Early eficiente = 380.
 | 20 | 3.33 | 40.2 | 1288 | 0.27 |
 | 50 | 8.33 | 49.1 | 1573 | 0.33 |
 
-## 8. Farm automatizado (medido, nunca alvo de balanceamento)
+## 9. Farm automatizado (medido, nunca alvo de balanceamento)
 
 | Poder do bot | Moedas/h | Moedas/dia (24 h) | Equivale a horas de End eficiente |
 |---|---|---|---|

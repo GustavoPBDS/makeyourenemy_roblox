@@ -523,3 +523,63 @@ Complementa §5, §9, §13, §14, §15 e §19. Valores **PROVISÓRIOS** salvo in
   - um `TimeService` central e autoritativo no servidor, sem depender do relógio do cliente;
   - contagens regressivas e identificadores estáveis de períodos;
   - relógio injetável nos testes.
+
+## 25. Fase 3: decisões B1–B6 e decisões futuras (dono, 19/11/2026)
+
+Contrato congelado: `docs/design-v2/PHASE3_CONTRACT.md`.
+
+- **B1 (REGRA; valores PROVISÓRIOS):**
+  - moedas de combate = metade da fórmula original × categoria: Standard 1×, Enhanced 10×, Ascended 30×, Guardião
+    avançado 45×;
+  - sem aumento extra;
+  - o End otimizado chega a 8–12 mil moedas/h com bônus;
+  - Guardiões de Early e Mid usarão o multiplicador da dificuldade deles;
+  - XP, Mastery XP, `EncounterScaling` e chances de drop não mudam.
+- **B2 (REGRA):**
+  - recompensas das diárias concedidas automaticamente, com proteção contra duplicação;
+  - quatro missões, três para contar o dia, quarta opcional com recompensa própria;
+  - 5–10 min, objetivos simultâneos;
+  - ciclo de 7 dias concluídos, até 2 faltas, reinício na 3ª;
+  - dias 1–6 dão moedas, XP e poções; dia 7 dá 1 Reforge Crystal;
+  - recompensas nunca retiradas.
+  - O dono conhece e aceita que quem joga pouco raramente fecha o ciclo. A regra **não** é flexibilizada: esses jogadores
+    evoluem por outros conteúdos, contratos semanais, drops de cristal futuros e códigos promocionais ocasionais.
+- **B3 (REGRA):**
+  - catálogo configurável sobre os fatos de combate existentes, com catálogo provisório em DevMode;
+  - nenhuma missão com mecânica inexistente, skill indisponível, Mastery oficial desligada, recurso pago ou progressão
+    maximizada;
+  - pelo menos três objetivos realizáveis entre os quatro;
+  - geração estável no dia: reconectar, trocar de servidor ou mudar o loadout não regenera.
+- **B4 (REGRA; bônus aprovados, ver §24):**
+  - **sem teto de ganho** de moedas, XP, MXP ou drops: cada poção dá o bônus inteiro durante o tempo restante;
+  - jogadores avançados podem usar básicas com frequência ou sempre, e o balanceamento considera isso;
+  - dose de 30 min; até 120 min acumulados por tipo;
+  - a mesma potência estende sem acumular intensidade;
+  - a mais forte substitui convertendo o tempo restante pelo valor; a mais fraca é recusada sem consumir;
+  - tipos diferentes funcionam juntos;
+  - pausa ao desconectar e corre online, inclusive no HUB;
+  - reconectar ou trocar de servidor não restaura tempo;
+  - nenhum atributo de combate.
+- **B5 (REGRA):**
+  - reroll Common 100, Uncommon 250, Rare 500, Epic 1.250, Legendary 5.000, Mythic 15.000 moedas, mais 1 Reforge Crystal;
+  - o funcionamento do reroll é preservado (pendência, revisões, atomicidade, manter o anterior);
+  - estoques:
+    - básicas ilimitadas;
+    - avançadas 2 por tipo por dia por jogador;
+    - viajante com 3 ofertas rotativas × 1 unidade por jogador, a cada 4 h por 30 min;
+    - trocar de servidor não renova.
+  - Preços das poções provisórios (Wealth e Experience 10/110/710).
+- **B6 (REGRA):** bônus só sobre fontes elegíveis de combate.
+  - Experience: XP de combate. Wealth: moedas de combate.
+  - Fortune: chance relativa de drops aleatórios elegíveis; nunca recompensas garantidas.
+  - Mastery: MXP natural de ações efetivas.
+  - Nunca multiplicam missões, diárias, contratos, ciclos, códigos ou concessões administrativas.
+- **Persistência (REGRA):** TimeService e seções `daily`, `boosts` e `shop` no perfil V4, sem V5, sem alterar nem apagar
+  dados existentes.
+- **Decisões futuras (registradas, não implementar agora):**
+  1. **Códigos promocionais ocasionais** (eventos, atualizações, comemorações, compensações), com recompensas
+     configuráveis e resgate protegido contra duplicação.
+  2. **Resistência à monopolização da arena por bots:** revisar filas, reservas, encontros abandonados e automação, sem
+     prejudicar jogadores legítimos que repetem batalhas.
+  3. **Redução de moedas por dificuldade relativa:** possibilidade futura, não aprovada para implementação.
+  4. **Trading:** não haverá no lançamento.

@@ -234,20 +234,25 @@ MCP) e M-C (Desktop: aba provisória). O catálogo das 120 provas é conteúdo d
 
 Próxima pela ordem do §2: Fase 3 (F5 serviço temporal, economia básica e diárias), em planejamento (seção 6).
 
-## 6. Fase 3: economia básica, consumíveis, mercadores, diárias e calendário (planejamento, 2026-11-19)
+## 6. Fase 3: economia básica, consumíveis, mercadores, diárias e calendário (2026-11-19)
 
-Decisões do dono: `GAME_DESIGN_V2.md` §24. Contrato (rascunho do CLI, aguarda as decisões B1–B6):
-`docs/design-v2/PHASE3_CONTRACT.md`. Simulação: `SIMULATION_ECONOMY_2026-11-19.md` (`tools/sim/economy`).
+Decisões do dono: `GAME_DESIGN_V2.md` §24 e §25 (B1–B6 aprovadas; teto de ganho de poção rejeitado). Contrato
+**congelado**: `docs/design-v2/PHASE3_CONTRACT.md`. Simulação: `SIMULATION_ECONOMY_2026-11-19.md` (`tools/sim/economy`).
 
-Etapas propostas (contrato seção 2):
-- **T-A** (CLI): TimeService (F5), em Brasília UTC−3, com IDs de dia, semana e slot.
-- **P-A** (CLI): seções `daily`, `boosts` e `shop`, sem V5, e `exchange` atômico.
-- **B-A** (CLI): consumíveis e `GainModifiers`.
-- **S-A** (CLI): mercadores permanente e viajante.
+Etapas (contrato seção 2):
+- **F-CLI** (CLI): fundação.
+  - TimeService;
+  - seções `daily` / `boosts` / `shop` sem V5 e `exchange`;
+  - `GainModifiers` e as chamadas em `RewardService` / `MasteryService`;
+  - moedas por categoria e preços do reroll;
+  - 12 poções em `Config/Resources`;
+  - todos os remotes;
+  - esqueletos `BoostService` / `ShopService`.
 - **D-A** (CLI): diárias e ciclo.
-- **C-A** (CLI): moedas por categoria.
-- **R-A** (Desktop): preços do reroll.
-- **U-A** (Desktop): interfaces provisórias.
 - **X-A** (CLI): Owner Panel e MCP.
+- **Desktop** (`PROMPT_DESKTOP_PHASE3.md`):
+  - B-A, consumíveis;
+  - S-A, mercadores;
+  - U-A, interfaces provisórias.
 
-A T-A e a P-A não dependem de decisão do dono. Nada foi implementado; o runtime não mudou nesta rodada.
+  O Desktop começa pelos configs e pelo cliente; o servidor vem depois da integração da F-CLI.

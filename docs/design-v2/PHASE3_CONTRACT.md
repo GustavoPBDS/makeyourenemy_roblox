@@ -1,522 +1,537 @@
 # Contrato da Fase 3: economia básica, consumíveis, mercadores, diárias e calendário
 
-- **Estado:** RASCUNHO do CLI (2026-11-19), aguardando as decisões da seção 13.
-- **Base:** `main` `faef50e`, 476 testes.
-- **Decisões do dono:** `GAME_DESIGN_V2.md` §24, que complementa §5, §9, §13, §14 e §15.
-- **Simulação:** `SIMULATION_ECONOMY_2026-11-19.md` (`tools/sim/economy`).
-- **Marcas:** REGRA (dono), PROPOSTA (CLI, aguarda aprovação), ABERTO.
-- **Escopo desta rodada:** só planejamento, documentação e simulação. O runtime não foi alterado.
+- **Estado:** **CONGELADO** em 2026-11-19. Decisões B1–B6 aprovadas pelo dono com ajustes; o teto de ganho por poção
+  foi rejeitado.
+- **Base:** `main` `faef50e`. Planejamento em `content` `5f59849`.
+- **Decisões:** `GAME_DESIGN_V2.md` §24 e §25. Simulação: `SIMULATION_ECONOMY_2026-11-19.md` (`tools/sim/economy`).
+- **Marcas:** REGRA (dono), PROVISÓRIO (valor que ainda pode mudar), ABERTO.
+- **Mudanças neste contrato:** valores marcados PROVISÓRIO podem mudar sem nova aprovação. Formatos, APIs e regras
+  marcadas REGRA exigem decisão do dono e uma linha no histórico (seção 14).
 
 ## 1. O que existe hoje (verificado em `faef50e`)
 
 | Peça | Estado |
 |---|---|
-| Moedas | `currencies.coins` no perfil. `PlayerDataService.addCoins` / `spendCoins` / `transact` |
-| Fontes de moedas | Só bosses (`RewardService.computeCoins`: `10 + vidaDoBoss × 0,05 + raridade dos itens`, **igual em todas as categorias**) e recompensas de missão (`QuestRewards`) |
-| Gastos de moedas | Só o reroll (`Config/Substats.Reroll.Coins`: 100 / 200 / 350 / 600 / 1000 / 1500, mais 1 cristal) |
-| Recursos empilháveis | `Config/Resources` (só `ReforgeCrystal`) e `ResourceService` (fontes `Admin` e `Quest`) |
-| Custo atômico | `PlayerDataService.transact(player, cost, section, mutate, important)`: paga moedas e recursos e muda uma seção numa só operação. **Não concede** recursos |
+| Moedas | `currencies.coins`; `PlayerDataService.addCoins` / `spendCoins` / `transact` |
+| Fontes de moedas | Bosses (`RewardService.computeCoins`: `10 + vida × 0,05 + raridade dos itens`, igual em todas as categorias) e missões (`QuestRewards`) |
+| Gastos | Só reroll (`Config/Substats.Reroll`: 1 cristal + 100 / 200 / 350 / 600 / 1000 / 1500) |
+| Recursos empilháveis | `Config/Resources` (só `ReforgeCrystal`), `ResourceService` (fontes `Admin`, `Quest`) |
+| Custo atômico | `PlayerDataService.transact(player, cost, section, mutate, important)`: paga e muda uma seção. Não concede |
 | Idempotência | `receipts` + `applyReceipt`; `txn` no reroll; `rewardedUserIds` por boss |
-| Tempo | `os.time()` em pontos isolados (lock, recibos, reroll). **Não existe serviço temporal (F5)**. O harness já falsifica `os.time` (época fixa 1.700.000.000 + relógio virtual) e `os.date` (texto fixo) |
-| Objetivos reutilizáveis | `Quests/ObjectiveTypes` (DefeatBoss, DealDamage, FinalBlow, UseSkill, ReachLevel, UnlockSkills, OwnSkills, Interact, InteractRepeat, InteractSequence, Discover) e `QuestLogic`, já usados pelas provas da Mastery |
-| Fatos confiáveis | `GameEvents` + `CombatFacts` (Fase 2): dano com autoria e normalizado, golpe final, esquiva, status, `EncounterEnded` |
-| Bônus de combate | `PlayerStatsService.setSource` (atributos). **Não serve** para bônus de recompensa: os consumíveis não dão atributo |
-| Mundo | `WorldInteractionService` (tag + atributo), E = interação |
-| Perfil | V4. Seções desconhecidas são preservadas; seção nova ausente nasce vazia (precedente: `quests`, sem subir a versão) |
+| Tempo | `os.time()` isolado. Não há serviço temporal. O harness falsifica `os.time` (época 1.700.000.000 + relógio virtual) e `os.date` (texto fixo) |
+| Objetivos | `Quests/ObjectiveTypes` + `QuestLogic` (também usados pela Mastery) |
+| Fatos | `GameEvents` + `CombatFacts` (dano com autoria e normalizado, golpe final, esquiva, status, `EncounterEnded`) |
+| Perfil | V4. O `normalize` não percorre chaves desconhecidas (são preservadas); seção ausente da lista nasce vazia (precedente: `quests`) |
+| Owner Panel | `AdminService.ACTION_MODULES` lista os arquivos `Admin/*Actions` |
 
-## 2. Divisão de trabalho e donos de arquivos (PROPOSTA)
+## 2. Divisão de trabalho e arquivos (REGRA de organização)
 
-| Etapa | Dono | Conteúdo | Depende de |
-|---|---|---|---|
-| **T-A** | CLI | `server/TimeService`, `Config/Calendar` e o salto de relógio no harness | — |
-| **P-A** | CLI | Seções novas do perfil (`daily`, `boosts`, `shop`), `PlayerDataService.exchange` (custo + ganho atômicos) e testes em `PlayerData.spec` | — |
-| **B-A** | CLI | `Config/Consumables`, poções em `Config/Resources`, `server/Economy/BoostService`, `server/Economy/GainModifiers`, aplicação em `RewardService` (moedas, XP, drop) e em `MasteryService` (MXP) | T-A, P-A |
-| **S-A** | CLI | `Config/Shop`, `server/Economy/ShopService`, mercador viajante (slot, estoque, local por tag) | T-A, P-A, B-A |
-| **D-A** | CLI | `Config/Daily`, `server/Daily/*` (geração, ciclo, recompensas), sobre `ObjectiveTypes` / `QuestLogic` | T-A, P-A |
-| **C-A** | CLI | `RewardConfig.Coins` (multiplicador por categoria), se o dono aprovar (seção 13, B1) | — |
-| **R-A** | Desktop | Preços do reroll em `Config/Substats.Reroll.Coins` (Desktop é dono do reroll), se aprovados | — |
-| **U-A** | Desktop | Interfaces provisórias e NPC provisório; validação MCP das interfaces | contrato de remotes (seção 8.4) |
-| **X-A** | CLI | Ações do Owner Panel (`Admin/EconomyActions`) e validação MCP de dados | B-A, S-A, D-A |
+**Princípio:** nenhum arquivo tem dois donos ao mesmo tempo. Os arquivos compartilhados (registro de remotes, perfil,
+recompensas) ficam com o CLI durante toda a Fase 3. O CLI entrega antes, na fundação, os pontos de encaixe de que o
+Desktop precisa, para o Desktop nunca editar um arquivo do CLI.
 
-- **Arquivos compartilhados com um único dono na Fase 3 (CLI):** `default.project.json`, `Main.server`, `Remotes.spec`,
-  `ProfileSchema`, `PlayerDataService`, `RewardService`, `tests/harness/*`.
-- **O Desktop só toca** `client/*`, `Config/Substats.Reroll` e os docs da própria validação.
-- U-A pode começar com o contrato de remotes da seção 8.4 antes do backend existir.
+### 2.1 CLI (`content`)
 
-## 3. TimeService (T-A, CLI; REGRA de calendário, API PROPOSTA)
+| Etapa | Arquivos | Entrega |
+|---|---|---|
+| **F-CLI** (fundação) | `server/TimeService`, `Config/Calendar`, `tests/harness/*` (`jumpClock`) | Calendário |
+| | `Data/ProfileSchema`, `PlayerDataService` (seções `daily` / `boosts` / `shop`, `exchange`), `docs/PERSISTENCE.md` | Persistência |
+| | `server/Economy/GainModifiers` + chamadas em `RewardService` (moedas, XP, drop) e `MasteryService` (MXP) | Pontos de bônus (multiplicador 1 até o Desktop registrar fontes) |
+| | `RewardConfig.Coins` + `RewardService.computeCoins` | Moedas por categoria (B1) |
+| | `Config/Substats.Reroll.Coins` (só os preços; a lógica do reroll não muda) | Reroll (B5) |
+| | `Config/Resources` (12 poções; fontes `Shop` e `Daily`) | Itens das poções |
+| | `default.project.json`, `Main.server`, `Remotes.spec` | Todos os remotes da Fase 3, inclusive os do Desktop |
+| | `server/Economy/BoostService` e `server/Economy/ShopService` | **Esqueletos** com a API da seção 8.5, que respondem `NotAvailable`. Passam ao Desktop na integração da F-CLI |
+| **D-A** (diárias) | `Config/Daily`, `server/Daily/*`, `tests/specs/Daily*.spec` | Diárias e ciclo |
+| **X-A** (fim da fase) | `AdminService.ACTION_MODULES`, `Admin/DailyActions`, `Admin/EconomyActions` (com as ações pedidas pelo Desktop) | Owner Panel e validação MCP de dados |
+| Sempre | `tools/sim/economy*`, `Simulation.spec`, docs de estado | Simulação e docs |
+
+### 2.2 Desktop (`gameplay`), depois da integração da F-CLI na `main`
+
+| Etapa | Arquivos | Entrega |
+|---|---|---|
+| **B-A** | `server/Economy/BoostService` (preenche o esqueleto), `Config/Consumables`, `tests/specs/Boosts.spec` | Consumíveis; chama `GainModifiers.setSource` e usa a seção `boosts` pela API do `PlayerDataService` |
+| **S-A** | `server/Economy/ShopService` (preenche), `Config/Shop`, `tests/specs/Shop.spec` | Mercador permanente e viajante (`TimeService`, seção `shop`, `exchange`) |
+| **U-A** | `client/*` (janelas provisórias, cronômetros das poções, aviso do viajante, contagens) | Interfaces provisórias; validação MCP das interfaces |
+
+- O Desktop pode começar **já** o que não depende da fundação: `Config/Consumables`, `Config/Shop` e o cliente, usando os
+  formatos da seção 8.
+- **Pedidos do Desktop ao CLI** (remote novo, campo novo, ação do painel): por `WORK_IN_PROGRESS.md`. O Desktop nunca
+  edita esses arquivos.
+- **Prompt do Desktop:** `PROMPT_DESKTOP_PHASE3.md`.
+
+## 3. TimeService (F-CLI; REGRA de calendário)
 
 ### 3.1 Princípios
-- **A autoridade é o servidor:** `os.time()` em UTC.
-  - Nunca se usa o relógio do cliente, nem `os.date` (o harness o falsifica como texto) ou `DateTime`.
-  - O cliente só **exibe** contagens com `workspace:GetServerTimeNow()`, a partir dos limites (`endsAt`) que o servidor
-    envia.
-- **Fuso:** `Config/Calendar.UtcOffsetSeconds = -10800`, Brasília fixo, sem horário de verão. É a única constante de fuso
-  do jogo.
-- **Aritmética inteira:** sem tabelas de datas.
-  - local = `t + OFFSET`;
-  - dia = `floor(local / 86400)`.
-- **Relógio injetável:** o `TimeService` lê `os.time()`, que o harness já controla. A T-A acrescenta ao harness
-  `env.jumpClock(seconds)`, que desloca `os.time` sem executar quadros, para testar fronteiras de dias e semanas sem
-  esperar. Nada de teste vai para `src/`.
+- **Autoridade:** `os.time()` do servidor (UTC). Nunca o relógio do cliente, nem `os.date` ou `DateTime`.
+- **Exibição no cliente:** só a partir dos limites (`endsAt`) que o servidor envia, com `workspace:GetServerTimeNow()`.
+- **Fuso:** `Config/Calendar.UtcOffsetSeconds = -10800` (Brasília, fixo, sem horário de verão). É a única constante de fuso.
+- **Contas:** só aritmética inteira: local = `t + OFFSET`; dia = `floor(local / 86400)`.
+- **Testes:** o `TimeService` lê `os.time()`, que o harness controla. `env.jumpClock(seconds)` desloca o relógio sem
+  executar quadros. Nada de teste vai para `src/`.
 
-### 3.2 API (PROPOSTA)
+### 3.2 API
 
 | Função | Retorno |
 |---|---|
-| `now()` | segundos Unix do servidor |
-| `dayId(t?)` | inteiro: dias desde 1970-01-01 em Brasília |
-| `dayStart(dayId)` | Unix do 00h de Brasília desse dia |
+| `now()` | segundos Unix |
+| `dayId(t?)` / `dayStart(dayId)` | dia de Brasília desde 1970-01-01 / Unix do 00h desse dia |
 | `weekday(t?)` | 1 = segunda … 7 = domingo |
-| `weekId(t?)` | `floor((dayId + 3) / 7)`, com a semana começando na segunda 00h |
-| `weekStart(weekId)` | Unix da segunda 00h |
-| `slotId(seconds, t?)` | `floor(local / seconds)`; o mercador usa `seconds = 14400` |
-| `period(kind, t?)` | `{ kind, id, startsAt, endsAt }` para `Day`, `Week`, `MerchantSlot`, `Awakening` |
-| `merchantWindow(t?)` | `{ slotId, active, opensAt, closesAt }`, aberto em `[início do slot, + 1800 s)` |
-| `isAwakeningDay(t?)` | domingo, ou dia listado em `Config/Calendar.Exceptions` |
-| `onBoundary(kind, callback)` | chamado uma vez por servidor ao cruzar o limite (agendado para o próximo `endsAt`, não por polling contínuo) |
+| `weekId(t?)` / `weekStart(weekId)` | `floor((dayId + 3) / 7)`, semana começando segunda 00h |
+| `slotId(seconds, t?)` | `floor(local / seconds)` |
+| `period(kind, t?)` | `{ kind, id, startsAt, endsAt }`; `kind` = `Day`, `Week` ou `MerchantSlot` |
+| `merchantWindow(t?)` | `{ slotId, active, opensAt, closesAt }`; aberto em `[início do slot, + Calendar.MerchantOpenSeconds)` |
+| `isAwakeningDay(t?)` | domingo ou dia em `Calendar.AwakeningDays` (exceções). Só preparado; o Awakening é da Fase 9 |
+| `onBoundary(kind, callback)` | uma vez por limite, por servidor (agendado no próximo `endsAt`); devolve a conexão |
 
-- **Identificadores estáveis:** inteiros por tipo, salvos em campos com o nome do tipo. Recibos usam texto,
-  por exemplo `daily:20776:3` e `shop:124656:SuperiorWealth`.
-- **Exemplos verificados:**
+**Exemplos verificados:**
 
-  | Momento (Brasília) | Unix | `dayId` | `weekId` | `weekday` | `slotId` |
-  |---|---|---|---|---|---|
-  | 2026-11-19 (qui) 00h | 1795057200 | 20776 | 2968 | 4 | 124656 |
-  | 2026-11-19 04h | 1795071600 | 20776 | 2968 | 4 | 124657 |
-  | 2026-11-22 (dom) 00h | 1795316400 | 20779 | 2968 | 7 | 124674 |
-  | 2026-11-23 (seg) 00h | 1795402800 | 20780 | 2969 | 1 | 124680 |
-
-- **Awakening:** edição = `dayId` do dia do evento (domingo, ou dia comemorativo da lista de exceções). Fica pronto para a
-  Fase 9; nada de Awakening é implementado agora.
-- **Weekly Blessing:** `expiresAt = weekStart(weekId + 1)` (Fase 8).
+| Momento (Brasília) | Unix | `dayId` | `weekId` | `weekday` | `slotId` (4 h) |
+|---|---|---|---|---|---|
+| 2026-11-19 (qui) 00h | 1795057200 | 20776 | 2968 | 4 | 124656 |
+| 2026-11-19 04h | 1795071600 | 20776 | 2968 | 4 | 124657 |
+| 2026-11-22 (dom) 00h | 1795316400 | 20779 | 2968 | 7 | 124674 |
+| 2026-11-23 (seg) 00h | 1795402800 | 20780 | 2969 | 1 | 124680 |
 
 ### 3.3 Monotonicidade e bordas
-- Relógios de servidores diferentes podem divergir alguns segundos. Cada seção que depende do dia guarda o último `dayId`
-  processado e **nunca retrocede**: se `dayId(now) < guardado`, vale o guardado.
-- **Fato perto da meia-noite:** conta para o dia do momento em que o servidor processou o fato. Um encontro iniciado às
-  23h59 e vencido às 00h01 conta para o dia novo.
-- **Ação de compra ou uso perto do reset:** a validação e a mudança acontecem no mesmo quadro, sem yield, com o `now()`
-  daquele quadro.
+- Cada seção guarda o último período processado e **nunca retrocede**: com `dayId(now) < guardado`, vale o guardado.
+- Um fato conta no dia do momento em que o servidor o processa.
+- Validação e mudança acontecem no mesmo quadro, sem yield, com o `now()` desse quadro.
 
-## 4. Economia de moedas (C-A; PROPOSTA calibrada pela simulação)
+## 4. Moedas e bônus
 
-### 4.1 Diagnóstico
-A fórmula atual dá 531–1.153 moedas/h no Early, acima da meta de 200–500, e não distingue categorias. Quando
-Enhanced, Ascended e Guardiões existirem, Mid e End renderiam **menos** que o Early, porque as lutas demoram mais e a
-recompensa é a mesma.
-
-### 4.2 Fórmula proposta (B1)
-- **Fórmula:** moedas por vitória = `floor(fórmulaAtual × Scale × CategoryMult[categoria])`.
+### 4.1 Fórmula (B1, REGRA; valores PROVISÓRIOS)
+- **Moedas por vitória:** `floor((10 + vida × 0,05 + raridades) × Scale × CategoryMult[categoria])`.
   - `Scale = 0,5`.
   - `CategoryMult`: Standard 1, Enhanced 10, Ascended 30, Guardian 45.
-  - A vida e a raridade dos itens continuam pesando. Só `RewardConfig.Coins` ganha esses dois campos.
-- **Resultado** (moedas/h; casual / eficiente / otimizado):
+  - O valor 45 é o do **Guardião avançado**. Guardiões de Early e Mid usarão o multiplicador da dificuldade equivalente,
+    quando existirem (§23).
+  - O bônus de Wealth entra depois (4.2).
+- **Sem mudança em:** XP, Mastery XP, `EncounterScaling` e chances de drop.
+- **End otimizado:** chega a 8–12 mil moedas/h só com bônus. Aceito pelo dono; sem aumento extra dos multiplicadores.
+- **Valores fixos:** missões, diárias, contratos, eventos e códigos dão valores fixos por configuração.
 
-  | Estágio | Casual | Eficiente | Otimizado |
-  |---|---|---|---|
-  | Early | 265 | 380 | 576 |
-  | Mid | 1.080 | 1.525 | 2.239 |
-  | End | 3.250 | 4.705 | 6.978 |
-
-- **End otimizado:** a meta de 8–12 mil foi lida como "com bônus": com Wealth Superior + Weekly Blessing Wealth, chega a
-  11.862. Se o dono quiser essa meta sem consumíveis, Ascended e Guardian sobem cerca de 15–20%.
-- **Guardiões por dificuldade (§23):** o multiplicador de cada Guardião segue a categoria equivalente (Lesser = Standard
-  etc.). O valor de `Guardian` vale até essa divisão existir.
-- **Fixos:** missões, diárias, contratos e eventos dão valores fixos por configuração, nunca proporcionais à luta.
-
-### 4.3 Onde os bônus de recompensa entram (B6, PROPOSTA)
-`server/Economy/GainModifiers.multiplier(player, kind)` soma as fontes do jogador:
+### 4.2 Onde os bônus entram (B6, REGRA)
+**Módulo:** `server/Economy/GainModifiers` (CLI).
+- `setSource(player, sourceId, kind, bonus)` / `clearSource(player, sourceId)`;
+- `multiplier(player, kind) = 1 + Σ bônus` das fontes;
 - `kind`: `Coins`, `Xp`, `DropChance` ou `Mastery`;
-- fontes: poção ativa e, no futuro, a Weekly Blessing, cada uma com nome próprio, como no `setSource`;
-- forma: `1 + Σ bônus`, aditivos entre fontes diferentes.
+- fontes: `Potion` (Desktop) e, no futuro, `Blessing` (Fase 8);
+- limpa ao sair.
 
-| Bônus | Aplica-se a | Não se aplica a |
+| Kind | Multiplica | Nunca multiplica |
 |---|---|---|
-| Wealth (`Coins`) | moedas de vitória sobre boss e Guardião | missões, diárias, contratos, eventos, vendas |
-| Experience (`Xp`) | XP de vitória sobre boss e Guardião | XP fixa de missões, diárias e contratos |
-| Fortune (`DropChance`) | chance de drop elegível: `min(base × mult, 1)` | pity (o contador não muda) e tabelas de elegibilidade |
-| Mastery (`Mastery`) | MXP de todas as fontes de combate (dano, golpe final, status, esquiva) | provas; reserva: o excedente continua descartado |
+| `Coins` (Wealth) | moedas de vitória em combate (`RewardService.grantBossDefeat`) | missões, diárias, ciclo, contratos, códigos, concessões administrativas |
+| `Xp` (Experience) | XP de vitória em combate | XP fixa das mesmas fontes acima |
+| `DropChance` (Fortune) | chance de drop aleatório elegível: `min(base × mult, 1)` | drop garantido (pity), elegibilidade, recompensas garantidas |
+| `Mastery` | MXP natural de ações efetivas (as fontes de `MasterySources`) | provas, ações do painel, trilha de teste por comando |
 
-O bônus é aplicado só em `RewardService` e `MasteryService`. O arredondamento é `floor` no fim.
+O arredondamento é `floor` no fim de cada concessão. O multiplicador é lido no momento da concessão.
 
-### 4.4 Reroll (B5; o dono propôs, o CLI simulou)
-- **Preços propostos:** Common 100, Uncommon 250, Rare 500, Epic 1.250, Legendary 5.000, Mythic 15.000; 1 cristal por
-  tentativa.
-- **Early e Mid:** o reroll consome cerca de 2–3% da renda semanal. O limite real é o cristal.
-- **End:** consome 15–28% com Legendary e Mythic, um sumidouro relevante e sustentável.
-- **Recomendação:** aprovar como estão. Um Mythic custa cerca de 3 h de End eficiente por tentativa, o que é coerente com
-  a raridade. A mudança cabe ao Desktop, em `Config/Substats.Reroll.Coins`.
+### 4.3 Reroll (B5, REGRA; valores PROVISÓRIOS)
+- **Moedas:** Common 100, Uncommon 250, Rare 500, Epic 1.250, Legendary 5.000, Mythic 15.000.
+- **Cristal:** continua 1 Reforge Crystal por tentativa.
+- **Lógica:** pendência, revisão (`rerollRev`), atomicidade e a opção de manter o resultado anterior continuam
+  **intocadas**. Só mudam os números de `Config/Substats.Reroll.Coins`.
 
-### 4.5 Cristais por semana (simulação)
-- **Ciclo diário:** jogando todo dia, 1 a cada 7 dias. Jogando 85% dos dias, 1 a cada 8,7; 70%, 1 a cada 16; 55%, 1 a
-  cada 37.
-- **Contrato semanal:** +1 por semana no End, a partir do nível 60.
-- **End eficiente:** cerca de 2,1 cristais por semana, contando drops raros hipotéticos (ABERTO).
-- **Achado:** a regra de duas faltas quase exclui do cristal quem joga 2 dias por semana. É consequência da regra
-  aprovada e fica registrada, não proposta.
-
-## 5. Consumíveis (B-A)
+## 5. Consumíveis (B4, REGRA; Desktop)
 
 ### 5.1 Itens
-- Doze recursos empilháveis em `Config/Resources`: `<Tipo><Categoria>`, por exemplo `WealthSuperior`.
-  - Tipos: Experience, Fortune, Wealth, Mastery.
-  - Categorias: Basic, Advanced, Superior.
-- Efeito e duração ficam em `Config/Consumables`.
-- Novas fontes de recurso: `Shop`, `Daily` e `Admin`.
+- **Doze recursos empilháveis** em `Config/Resources` (CLI), com ids `<Tipo><Categoria>`:
 
-### 5.2 Ativação (REGRA + PROPOSTA)
-- Remote `UseConsumable(resourceId)`. O servidor valida posse, perfil persistente e as regras abaixo.
-- **Uma operação atômica:** `transact`, que paga 1 unidade e altera a seção `boosts`.
-- **Tipos diferentes:** funcionam juntos (REGRA).
-- **Mesmo tipo, mesma categoria:** **estende** a duração em +30 min.
-- **Mesmo tipo, categoria mais forte:** **substitui**. O tempo restante da mais fraca é convertido pelo valor
-  (`minutos × bônus`) em minutos da mais forte, arredondados para baixo. Exemplo: 20 min de +10% viram 8 min de +25%,
-  somados aos 30 da nova.
-- **Mesmo tipo, categoria mais fraca com uma mais forte ativa:** recusada com uma mensagem (`StrongerActive`). Nada é
-  gasto.
-- **Teto de duração por tipo:** 120 min acumulados. Uma ativação que passaria disso é recusada sem gasto (`DurationCap`).
+  | Tipo | Ids |
+  |---|---|
+  | Experience | `ExperienceBasic`, `ExperienceAdvanced`, `ExperienceSuperior` |
+  | Fortune | `FortuneBasic`, `FortuneAdvanced`, `FortuneSuperior` |
+  | Wealth | `WealthBasic`, `WealthAdvanced`, `WealthSuperior` |
+  | Mastery | `MasteryBasic`, `MasteryAdvanced`, `MasterySuperior` |
 
-### 5.3 Teto de ganho por ativação (PROPOSTA, B4)
-- **Problema:** a básica tem estoque ilimitado e custa cerca de 10 moedas. Sem teto, vira um bônus permanente e quase
-  grátis para o End: +10% de renda por 10 moedas, ou seja, obrigatória.
-- **Teto:** cada ativação de Experience, Wealth ou Mastery tem um ganho máximo em unidades do próprio recurso.
-  - Valor: `1,5 × bônus × 30 min` da renda **otimizada** do estágio da categoria.
-  - Wealth: Básica 45, Avançada 420, Superior 2.600 moedas.
-  - A poção acaba quando o tempo **ou** o teto termina.
-- **Fortune:** sem teto, porque a chance é relativa e limitada a 1, e o pity não muda.
-- **Efeito:** a poção continua útil no seu estágio e inofensiva acima dele.
+- **Efeito e dose** em `Config/Consumables` (Desktop):
 
-### 5.4 Tempo
-- O tempo diminui só com o jogador online, inclusive no HUB (REGRA).
-- A seção guarda `remaining` (segundos) por tipo. O servidor desconta `now - since` ao salvar, ao sair e a cada
-  autosave.
-- Se o servidor cair, o jogador pode ganhar no máximo um intervalo de autosave (aceito, documentado).
-- Offline o tempo não corre (REGRA). Não há pausa manual (PROPOSTA).
+  | Tipo | Básica | Avançada | Superior |
+  |---|---|---|---|
+  | Experience | +10% | +25% | +50% |
+  | Fortune | +5% relativa | +15% | +25% |
+  | Wealth | +10% | +25% | +50% |
+  | Mastery | +10% | +20% | +35% |
 
-### 5.5 Preços (PROPOSTA, B5)
-- **Fórmula:** preço = `0,6 × bônus × 30 min` da renda eficiente do estágio da categoria: Básica = Early, Avançada = Mid,
-  Superior = End.
+- **Dose:** 30 min (1800 s).
+- **Sem teto de ganho:** cada poção dá o bônus inteiro durante todo o tempo restante, sem limite de moedas, XP, MXP ou
+  drops (B4).
+- **Nenhum atributo de combate.**
 
-  | Poção | Básica | Avançada | Superior |
+### 5.2 Ativação
+- **Entrada:** `UseConsumable(resourceId)`.
+- **Validação:** posse, perfil persistente e as regras abaixo.
+- **Operação única:** `transact` paga 1 unidade e altera a seção `boosts`. Uma recusa não gasta nada.
+
+| Situação (mesmo tipo) | Resultado |
+|---|---|
+| Nenhuma ativa | `remaining = 1800`, categoria = a usada |
+| Mesma categoria | `remaining + 1800` (estende, sem acumular intensidade) |
+| Categoria mais forte | **substitui**: `remaining = floor(remaining_antiga × bônus_antigo / bônus_novo) + 1800` (conversão por valor) |
+| Categoria mais fraca com uma mais forte ativa | recusada (`StrongerActive`), sem consumir |
+| Resultado acima de 7200 s (120 min) | recusada (`DurationCap`), sem consumir |
+
+- **Tipos diferentes** funcionam simultaneamente, cada um com o próprio tempo.
+- **Conversão sem exploit nem desperdício:**
+  - o valor `segundos × bônus` é preservado; o `floor` perde menos de 1 s;
+  - a conversão só sobe de categoria, porque descer é recusado;
+  - com os bônus aprovados, ela **nunca** passa de 120 min: o pior caso é Fortune Avançada → Superior, com 7200 × 15/25 +
+    1800 = 6120 s.
+- **Overflow:** nunca se corta tempo em silêncio. Uma dose que passaria de 120 min é recusada e o item fica com o jogador,
+  que pode usá-la quando o restante for de no máximo 90 min.
+
+### 5.3 Tempo
+- **Corre só online,** inclusive no HUB. Pausa ao desconectar.
+- **Formato salvo:** a seção guarda, por tipo, `{ tier, remaining }`.
+- **Desconto:** o servidor desconta o tempo online (`now - since`, em segundos inteiros) no autosave (120 s), na saída e no
+  encerramento. Quando `remaining ≤ 0`, a fonte é limpa.
+- **Reconectar ou trocar de servidor não restaura tempo:**
+  - a saída salva o restante;
+  - a trava de sessão impede outro servidor de carregar antes disso.
+- **Queda de servidor:** o perfil inteiro volta ao último save, inclusive moedas e XP do intervalo. Não há ganho líquido,
+  e o jogador não consegue provocar a queda.
+
+### 5.4 Preços e estoques (B5)
+- **Preços (PROVISÓRIOS):**
+
+  | Tipo | Básica | Avançada | Superior |
   |---|---|---|---|
   | Experience | 10 | 110 | 710 |
   | Fortune | 5 | 70 | 350 |
   | Wealth | 10 | 110 | 710 |
   | Mastery | 10 | 90 | 490 |
 
-- **Ganho líquido estimado** (Wealth Superior, por ativação):
-  - casual: +103;
-  - eficiente: +466;
-  - otimizado: +1.034.
-- **Útil sem ser obrigatória:** a superior é limitada pelo estoque do viajante; a avançada, pelo estoque diário; a
-  básica, pelo teto de ganho.
-- **Wealth Superior é a única com retorno líquido em moedas,** e só para quem joga ativamente. O casual quase empata, e o
-  estoque limitado impede uso permanente.
+  Experience e Wealth seguem os valores propostos; Fortune e Mastery seguem a mesma regra, 0,6 × bônus × 30 min de renda
+  eficiente do estágio da categoria.
+- **Estoques (REGRA):**
+  - básicas ilimitadas;
+  - avançadas: 2 por tipo, por dia, por jogador;
+  - viajante: 3 ofertas rotativas, 1 unidade por oferta, por jogador, a cada 4 h por 30 min;
+  - trocar de servidor não renova.
+- **Uso frequente, inclusive de básicas por jogadores avançados:** aceito (B4). Na simulação (seção 7 do relatório),
+  as poções ficam quase neutras em moedas e nunca são obrigatórias para progredir.
 
-## 6. Mercadores (S-A)
+## 6. Mercadores (S-A, Desktop)
 
 ### 6.1 Permanente
-- **Básicas:** estoque ilimitado.
-- **Avançadas:** estoque **diário por jogador** (PROPOSTA: 2 de cada tipo por dia, ou seja, 1 h por tipo), renovado no
-  `dayId` seguinte.
-- **Lugar:** fixo no HUB, objeto do mapa com tag (sem script por objeto).
+- **No HUB:** um objeto do mapa com tag `Merchant` e atributo `MerchantId = "Permanent"`. O lugar é do dono.
+- **Venda:** as 12 poções; básicas sem limite e avançadas pelo estoque diário (`shop.dayId`).
 
 ### 6.2 Viajante
-- **Janela:** abre nos slots de 4 h (00h, 04h, 08h, 12h, 16h e 20h de Brasília) por 30 min (REGRA).
-- **Oferta do slot:** sorteada por `seed(slotId)` a partir de `Config/Shop.Traveling.Pool`.
-  - PROPOSTA: 3 ofertas de superiores, 1 unidade de cada por jogador.
-  - É **igual em todos os servidores,** sem ganho em trocar de servidor.
-- **Local:** sorteado por `seed(slotId)` entre os pontos com a tag `MerchantSpot`, o mesmo em todos os servidores.
-  Sem pontos no mapa, o mercador não aparece e o log avisa.
-- **Notificação:** ao abrir, o servidor avisa todos os jogadores, **sem** o local. Envia `closesAt` para a contagem.
-- **Estoque individual:** guardado na seção `shop` por `slotId`. Trocar de servidor não renova (REGRA). Ao mudar de
-  slot, os registros antigos são descartados.
-- **Futuro:** modificadores e pistas especiais (Fases 4 e 9), sem implementação agora.
+- **Janela:** abre nos slots `slotId(14400)` por 30 min (`TimeService.merchantWindow`).
+- **Ofertas:** 3, sorteadas com `seed(slotId)` de `Config/Shop.Traveling.Pool` (hoje as 4 superiores). Iguais em todos os
+  servidores.
+- **Local:** sorteado com `seed(slotId)` entre as partes com tag `MerchantSpot`, o mesmo em todos os servidores. Sem
+  pontos no mapa, não aparece (log `MERCHANT_NO_SPOT`).
+- **Aviso:** ao abrir, `EconomyEvent { kind = "MerchantOpened", closesAt }` para todos, **sem o local**. Ao fechar,
+  `MerchantClosed`.
+- **Estoque individual:** em `shop.traveling[offerId]` com `shop.slotId`. Ao mudar de slot, os registros antigos são
+  descartados.
+- **Futuro:** modificadores e pistas (Fases 4 e 9).
 
 ### 6.3 Compra
-- Remote `ShopAction("Get" | "Buy", offerId, quantity)`.
+- **Entrada:** `ShopAction("Get" | "Buy", offerId, quantity)`.
 - **O servidor valida:**
-  - oferta existente e disponível agora (janela e `dayId`);
-  - estoque restante do jogador;
-  - preço vindo do config, nunca do cliente;
+  - oferta e janela ou dia;
+  - estoque restante;
+  - preço só do config;
   - saldo;
   - perfil persistente;
   - limite de taxa;
-  - para o viajante, proximidade do NPC no servidor. É só uma barreira de uso: não prova posição, mas evita compra
-    remota trivial.
-- **Atomicidade:** `exchange` (seção 8.2) paga moedas, concede o recurso e incrementa o contador do estoque numa só
-  operação.
-- **Duplo clique:** o estoque é conferido dentro da operação. A quantidade é um inteiro de 1 até o restante.
+  - no viajante, distância do NPC no servidor (barreira de uso, não prova de posição).
+- **Atomicidade:** `exchange` paga moedas, concede o recurso e incrementa o estoque numa só operação. O estoque é
+  conferido dentro dela, o que cobre o duplo clique.
 
-## 7. Missões diárias (D-A)
+## 7. Missões diárias (D-A, CLI)
 
-### 7.1 Formato do catálogo (`Config/Daily`, PROPOSTA; o conteúdo final é do dono)
+### 7.1 Catálogo (`Config/Daily`; conteúdo final do dono)
 
 ```lua
-Pool = {
-  [id] = {
-    objective = { type = "DefeatBoss", ... }, -- tipos existentes de ObjectiveTypes
-    targetByStage = { Early = 2, Mid = 2, End = 1 },
-    minutes = 3,       -- estimativa de duração solo
-    group = "Defeat",  -- no máximo uma missão por grupo no dia
-    requires = { ... },-- capacidades / tags de conteúdo / requisitos do jogador
-    weight = 1,
-  },
+Revision = 1,                      -- muda a semente quando o catálogo muda de forma incompatível
+DevPool = { [id] = Entry },        -- catálogo provisório, só com DevMode
+Pool = {},                          -- catálogo oficial (dono); vazio = diárias desligadas fora do DevMode
+Entry = {
+  objective = { type = "DefeatBoss", ... }, -- tipos de ObjectiveTypes, sobre fatos existentes
+  targetByStage = { Early = 2, Mid = 2, End = 1 },
+  minutes = 3,        -- duração solo estimada
+  group = "Defeat",   -- no máximo uma missão por grupo no dia
+  requires = { capabilities?, content?, requirements? },
+  weight = 1,
 }
-Rewards = { [stage] = { missionCoins, missionXp, bonusCoins, bonusXp } }
-DayPotions = { [2] = "ExperienceBasic", [4] = "FortuneBasic", [6] = "WealthBasic" }
 ```
 
-- **Modelos de objetivo** (PROPOSTA, B3), todos sobre fatos que já existem:
+- **Filtro de geração:** uma entrada só entra se **todo** requisito estiver disponível agora:
+  - mecânica existente (`CombatFacts.Capabilities`);
+  - conteúdo lançado (tags);
+  - skills e requisitos do jogador (`Quests/Requirements`);
+  - progressão não maximizada.
+- **Nunca entram:**
+  - a Mastery oficial (desligada);
+  - recursos pagos (nenhum tipo de objetivo de gasto existe ou será aceito);
+  - skill que o jogador não tem.
+- **Modelos do catálogo provisório (DevMode),** só sobre fatos existentes:
   - derrotar bosses;
-  - causar X de dano normalizado acumulado;
-  - dar o golpe final;
-  - acertar inimigos com skills (dano por skill, não lançamento vazio);
-  - derrotar um boss de um elemento (os itens iniciais cobrem os seis);
-  - esquivar N ataques (`Dodged`);
-  - aplicar um status (Burn);
-  - interagir com objetos do mundo (só se existirem).
-- Nenhum modelo exige gastar recursos (REGRA).
+  - causar dano normalizado acumulado;
+  - golpe final;
+  - acertar com skill;
+  - derrotar boss de um elemento (os itens iniciais cobrem os seis);
+  - esquivar (`Dodged`);
+  - aplicar Burn (exige possuir a Fireball; a geração olha a coleção, ver 7.2).
 
-### 7.2 Geração
-- **Quando:** no primeiro acesso do jogador em cada `dayId`, ou no reset enquanto ele está online.
-- **Determinística:** `seed = hash(userId, dayId, Config.Daily.Revision)`. Reentrar ou trocar de servidor não sorteia de
-  novo, e o conjunto gerado é salvo.
-- **Filtros:**
-  - requisitos e capacidades (`CombatFacts.Capabilities`, tags de conteúdo);
-  - estágio do jogador **na geração**;
-  - sem objetivos de progressão já maximizada (por exemplo, nível ou Mastery no teto);
-  - nada indisponível.
+### 7.2 Geração (REGRA de estabilidade)
+- **Quando:** no primeiro acesso do jogador no `dayId`, ou na virada do dia com ele online.
+- **Semente:** `hash(userId, dayId, Revision)`. O conjunto gerado é **salvo**.
+  - Reconectar, trocar de servidor ou mudar o loadout **não** regenera.
+  - A geração olha a **coleção** de skills, nunca o loadout. Assim, trocar skills não muda o sorteio, e quem tem a skill
+    pode equipá-la para cumprir.
 - **Restrições:**
-  - 4 missões distintas, de grupos diferentes;
-  - soma de `minutes` entre 5 e 10, já contando que um boss pode avançar várias missões;
-  - se o catálogo não fechar 4, o servidor usa o que fechar e registra `DAILY_POOL_SHORT`.
-- **Mudança de estágio durante o dia:** o conjunto e as recompensas ficam como foram gerados. Isso impede gerar no
-  estágio mais alto para ganhar mais.
+  - 4 missões de grupos distintos;
+  - soma de `minutes` entre 5 e 10;
+  - **pelo menos 3 realizáveis:** toda entrada filtrada é realizável, então as 4 são;
+  - se o catálogo filtrado tiver menos de 3 entradas, as diárias do dia **não** são geradas (log `DAILY_POOL_SHORT`) e o
+    dia não vira falta (7.4);
+  - com 3 entradas, são geradas 3, e o dia conta com as 3.
+- **Estágio fixado na geração:** alvos e recompensas não mudam se o jogador mudar de estágio durante o dia.
+- **Catálogo alterado durante o dia:** o conjunto salvo continua. Uma missão cujo tipo deixou de existir é marcada como
+  concluída **sem** recompensa, para não travar o dia.
 
-### 7.3 Recompensas (PROPOSTA, B2)
+### 7.3 Recompensas (B2, REGRA; valores PROVISÓRIOS)
 - **Concessão automática** ao concluir, sem botão de resgate.
-  - Missão: moedas e XP.
-  - Terceira missão do dia: bônus do dia e avanço do ciclo.
-  - A quarta missão: só a recompensa dela.
-  - Assim, nada se perde por desconexão ou reset, e um recibo por chave impede duplicar.
-- **Valores (PROPOSTA):** missão = 4 min e bônus do dia = 6 min de rendimento eficiente do estágio.
+- **Recibos contra duplicação:**
+  - `daily:<dayId>:m<i>` (missão);
+  - `daily:<dayId>:day` (dia contado);
+  - `cycle:<n>:d<k>` (bônus do dia k do ciclo n).
+- **Recompensa de cada missão** (as 4, inclusive a quarta opcional):
 
-  | Estágio | Moedas/missão | XP/missão | Bônus (moedas / XP) | Dia com 3 / 4 missões (moedas) |
+  | Estágio na geração | Moedas | XP |
+  |---|---|---|
+  | Early (nível 1–29) | 25 | 65 |
+  | Mid (30–59) | 100 | 85 |
+  | End (60+) | 310 | 120 |
+
+- **Bônus do dia do ciclo,** concedido junto com a 3ª missão concluída no dia:
+
+  | Dia do ciclo | Early | Mid | End | Item |
   |---|---|---|---|---|
-  | Early | 25 | 65 | 40 / 100 | 115 / 140 |
-  | Mid | 100 | 85 | 150 / 130 | 450 / 550 |
-  | End | 310 | 120 | 470 / 180 | 1.400 / 1.710 |
+  | 1 | 40 moedas + 100 XP | 150 + 130 XP | 470 + 180 XP | — |
+  | 2 | 40 + 100 XP | 150 + 130 XP | 470 + 180 XP | 1 `ExperienceBasic` |
+  | 3 | 40 + 100 XP | 150 + 130 XP | 470 + 180 XP | — |
+  | 4 | 40 + 100 XP | 150 + 130 XP | 470 + 180 XP | 1 `FortuneBasic` |
+  | 5 | 40 + 100 XP | 150 + 130 XP | 470 + 180 XP | — |
+  | 6 | 40 + 100 XP | 150 + 130 XP | 470 + 180 XP | 1 `WealthBasic` |
+  | 7 | — | — | — | **1 Reforge Crystal** (recompensa do ciclo) |
 
-- **Poções:** dia 2 Experience Básica, dia 4 Fortune Básica, dia 6 Wealth Básica.
-- **Dia 7:** 1 Reforge Crystal (REGRA), concedido automaticamente com o recibo `cycle:<n>`.
-- **Escala:** as diárias somam cerca de 20 min de rendimento por 5–10 min de jogo. Incentivam sem dominar a renda: cerca de
-  12% da renda semanal do eficiente, mais para o casual.
+- **Dia com 3 / 4 missões** (dias 1–6): Early 115 / 140 moedas; Mid 450 / 550; End 1.400 / 1.710.
+- **Nenhum bônus multiplica essas recompensas** (4.2).
+- **Base dos valores:** missão = 4 min e bônus = 6 min de rendimento eficiente do estágio. As diárias dão cerca de 12% da
+  renda semanal do eficiente.
 
-### 7.4 Ciclo (REGRA; detalhes operacionais PROPOSTA)
-- **Estado:** `cycle = { n = dias concluídos (0–6), missed = 0–2, lastDayId, number }`.
-- **Início:** o ciclo começa no primeiro dia concluído. Falta antes disso não conta (proposta da §13).
-- **Ao virar o dia, ou ao carregar depois de dias offline:**
-  - os dias entre `lastDayId` e hoje, exclusive, sem conclusão são faltas, se o ciclo começou;
-  - acima de 2 faltas, o ciclo reinicia (`n = 0`, `missed = 0`);
-  - a conta é `min(intervalo, 3)`, então não é preciso iterar meses offline;
-  - o dia de hoje só vira falta quando termina.
-- **Ao completar o 7º dia:** concede o cristal e abre um novo ciclo (`number + 1`).
-- **Garantias:**
-  - recompensas já recebidas nunca são retiradas;
-  - um dia não conta duas vezes (`lastDayId` + recibo `daily:<dayId>:day`);
-  - sem recuperação por Robux (REGRA).
-- **Dia parcialmente concluído** (1–2 missões): conta como falta, e as recompensas das missões feitas ficam.
+### 7.4 Ciclo (REGRA; definição exata)
+- **Estado:** `cycle = { number, n, missed, lastDayId }`.
+  - `number`: ciclo atual, começando em 1;
+  - `n`: dias concluídos no ciclo, de 0 a 6;
+  - `missed`: faltas no ciclo, de 0 a 2;
+  - `lastDayId`: último dia já **processado**.
+- **Dia concluído:** 3 missões do conjunto daquele `dayId` concluídas dentro desse dia.
+  - Na 3ª: `n += 1`, recibo `daily:<dayId>:day`, bônus do dia `n`.
+  - Se `n` chega a 7: concede o cristal (`cycle:<number>:d7`), `number += 1`, `n = 0`, `missed = 0`.
+  - Uma 4ª missão no mesmo dia dá só a recompensa dela: o recibo `:day` já existe.
+- **Início do ciclo:** é o primeiro dia concluído (`n` passa de 0 a 1). Com `n = 0`, dias não concluídos **não** são
+  faltas.
+- *- **Processamento das faltas** (ao carregar o perfil e em cada virada de dia, com `hoje = dayId(now)`):
+  - se `hoje > lastDayId`, os dias de `lastDayId` até `hoje − 1` são avaliados de uma vez;
+  - faltas novas = `(hoje − lastDayId) − (1 se lastDayId foi concluído, senão 0)`, limitadas a 3;
+  - elas só contam se `n > 0` depois do processamento de `lastDayId`: um ciclo fechado ou ainda não começado não acumula
+    faltas;
+  - se `missed + novas > 2`: o ciclo reinicia (`n = 0`, `missed = 0`); recompensas já dadas ficam;
+  - senão: `missed += novas`;
+  - em seguida, `lastDayId = hoje` (só avança), e o dia de hoje só é avaliado quando termina;
+  - dias sem catálogo suficiente (7.2) são descontados das faltas e registrados em `daily.skipped`.
+*Um dia nunca conta duas vezes:**
+  - `lastDayId` só avança;
+  - o recibo `daily:<dayId>:day` é único;
+  - um relógio atrasado não retrocede (3.3).
+- **Transição entre ciclos:** o dia que completa o 7º fecha o ciclo e concede o cristal. O dia seguinte já pertence ao
+  ciclo novo, com `n = 0` e sem faltas até o primeiro dia concluído.
+- **Exemplo da §13:** seg ✓, ter ✓, qua ✗, qui ✓, sex ✓, sáb ✗, dom ✓ dão 5/7 com 2/2 faltas; uma 3ª falta antes de dois
+  dias concluídos reinicia.
+- **Dia parcialmente concluído** (1–2 missões): é falta. As recompensas das missões feitas ficam.
+- **Sem recuperação por Robux** e sem flexibilizar a regra para quem joga pouco (dono, B2).
 
 ### 7.5 Casos de borda
 
 | Caso | Regra |
 |---|---|
-| Desconexão no meio de uma missão | o progresso é salvo na seção; se a missão acabou, recompensa e recibo saíram no mesmo quadro |
-| Troca de servidor no mesmo dia | mesmo conjunto (seed + salvo) e mesmo progresso; trava de sessão existente |
-| Reset enquanto online | o servidor fecha o dia (faltas e ciclo) e gera o novo conjunto; o cliente recebe `Refresh` |
-| Muito tempo offline | faltas = `min(dias, 3)`; reinicia se passar de 2; nada é concedido retroativamente |
-| Sessão sem salvamento (DataStore fora) | diárias, compras e poções **desligadas** (`NotPersistent`), sem ganho que some nem duplicação |
-| Relógio de outro servidor atrasado | `lastDayId` não retrocede (3.3) |
-| Catálogo alterado no meio do dia | o conjunto salvo continua; uma missão cujo tipo deixou de existir conta como concluída sem recompensa, para não travar o dia (PROPOSTA) |
+| Desconexão no meio | progresso salvo; recompensa e recibo no mesmo quadro |
+| Troca de servidor no dia | mesmo conjunto e progresso (semente + salvo + trava de sessão) |
+| Virada com o jogador online | o servidor processa o ciclo, gera o novo conjunto e envia `DailyUpdate { kind = "Refresh" }` |
+| Muito tempo offline | faltas = `min(..., 3)`; nada retroativo |
+| Sessão sem salvamento | diárias desligadas (`NotPersistent`) |
+| Relógio de outro servidor atrasado | `lastDayId` e `dayId` salvos não retrocedem |
+| Fato perto da meia-noite | conta no dia em que o servidor o processa; o conjunto novo é gerado na hora, se preciso |
 
-## 8. Persistência e atomicidade (P-A)
+## 8. Persistência e atomicidade (F-CLI)
 
-### 8.1 Seções novas, sem V5 (PROPOSTA)
-- **Seções:** `daily`, `boosts` e `shop` entram na lista de seções do `ProfileSchema` e nascem vazias quando ausentes.
-  Mesmo padrão da `quests`, que entrou sem subir versão.
-- **Por que não há V5:**
-  - nenhuma conversão de dados existentes;
-  - documentos V4 antigos carregam sem perda;
-  - um servidor antigo preserva as seções desconhecidas, porque o `normalize` não percorre chaves desconhecidas. Isso
-    foi verificado no código.
-- **Formato:** cada seção tem um `v` interno para migração local futura.
-- Normalização com reparo registrado, testes em `PlayerData.spec` e documentação em `docs/PERSISTENCE.md`.
+### 8.1 Seções novas no perfil V4, sem V5 (REGRA)
+- `daily`, `boosts` e `shop` entram na lista de seções do `ProfileSchema` e nascem vazias quando ausentes.
+- **Sem conversão:** nenhum dado existente muda ou é apagado.
+- **Garantias de preservação** (cada uma com teste em `PlayerData.spec`):
+  - **carregamento:** um documento V4 sem as seções ganha `{}`; com elas, mantém o conteúdo;
+  - **sanitização:** só o formato de cada seção é reparado (valor inválido vira padrão, com registro em `repairs`);
+    seção que não é tabela = `Corrupt`, como as outras;
+  - **transações:** `transact` e `exchange` só tocam a seção pedida;
+  - **salvamento:** documento inteiro; um servidor sem a Fase 3 preserva as seções, porque não percorre chaves
+    desconhecidas.
+- Cada seção tem um `v` próprio, para migração local futura.
 
 ```lua
-daily = { v = 1, dayId = n, rev = n, missions = { { id, state, done, rewarded } x4 }, dayCounted = bool,
-          cycle = { n, missed, lastDayId, number } }
-boosts = { v = 1, Experience = { tier, remaining, gained }, ... }   -- gained: soma para o teto (5.3)
-shop = { v = 1, dayId = n, daily = { [offerId] = comprados }, slotId = n, traveling = { [offerId] = comprados } }
+daily  = { v = 1, dayId, rev, stage, missions = { { id, target, value, done, rewarded } }, counted,
+           cycle = { number, n, missed, lastDayId }, skipped = { dayId... (últimos 7) } }
+boosts = { v = 1, [kind] = { tier = 1|2|3, remaining = segundos } }
+shop   = { v = 1, dayId, daily = { [offerId] = comprados }, slotId, traveling = { [offerId] = comprados } }
 ```
 
 ### 8.2 Operações
-- **`PlayerDataService.exchange(player, cost, gain, section, mutate)`** (novo; CLI): paga, concede moedas e recursos e
-  muda a seção numa só operação.
-  - Falha sem alterar nada: `InsufficientCoins`, `InsufficientResource`, `NotPersistent`, `InvalidCost` ou o veto do
-    `mutate`.
-  - Generaliza o `transact`, que continua existindo.
-- **Concessões automáticas** (diárias, ciclo): no mesmo quadro, sem yield, marcam o recibo e concedem.
-  - A XP passa por `ProgressionService.grantXp` logo depois, também sem yield.
-  - O documento é salvo inteiro, então nunca persiste meio estado.
-  - Evento importante (cristal, compra superior) pede `requestSave`.
-- **Economia só com perfil persistente:** compras, poções e diárias são recusadas com `NotPersistent`, como o reroll da
-  Fase 1.
+- **`PlayerDataService.exchange(player, cost, gain, section, mutate)`:** paga moedas e recursos, concede moedas e
+  recursos e altera a seção numa só operação.
+  - Falha sem mudar nada: `NotReady`, `NotPersistent`, `InvalidCost`, `InvalidGain`, `InsufficientCoins`,
+    `InsufficientResource`, ou o veto do `mutate`, que devolve `false, motivo`.
+  - O `transact` continua.
+- **Concessões automáticas** (diárias): `exchange` com custo vazio.
+  - Recibo, recursos e moedas no mesmo quadro; a XP passa por `ProgressionService.grantXp` logo depois, sem yield.
+  - Evento importante (cristal, superior) pede `requestSave`.
+- **Economia só com perfil persistente:** caso contrário, `NotPersistent`.
 
 ### 8.3 Limites de taxa
-`GameConfig.Economy`, PROPOSTA:
-- `ShopCooldown` 0,3 s;
-- `UseCooldown` 0,5 s;
-- `DailyGetCooldown` 1 s.
+`GameConfig.Economy`: `ShopCooldown` 0,3 s, `UseCooldown` 0,5 s, `DailyCooldown` 1 s. Rejeições esperadas vão para o log
+em debug.
 
-Rejeições esperadas vão para o log em debug.
+### 8.4 Remotes (todos declarados pelo CLI na F-CLI)
 
-### 8.4 Remotes (PROPOSTA; o Desktop pode desenhar a interface com isto)
-
-| Remote | Tipo | Entrada | Saída |
+| Remote | Tipo | Dono do handler | Entrada → saída |
 |---|---|---|---|
-| `GetDaily` | RemoteFunction | — | `{ ok, now, dayEndsAt, missions = { { id, text, progress = { value, target, format }, done, reward } }, cycle = { n, missed, maxMissed, length, dayReward, crystalDay } }` |
-| `ShopAction` | RemoteFunction | `"Get"` ou `"Buy"`, `offerId?`, `quantity?` | `Get`: `{ ok, now, permanent = {...}, daily = {..., left}, traveling = { active, closesAt?, offers? } }`; `Buy`: `{ ok, reason?, coins, granted }` |
-| `UseConsumable` | RemoteFunction | `resourceId` | `{ ok, reason?, boosts }` |
-| `EconomyEvent` | RemoteEvent (servidor → cliente) | — | `{ kind = "Daily" \| "Boosts" \| "MerchantOpened" \| "MerchantClosed" \| "DayReset", ... }`, sem o local do mercador |
+| `GetDaily` | RF | CLI (`Daily/DailyService.request`) | — → `{ ok, now, dayEndsAt, stage, missions = { { id, text, progress = { value, target, format }, done, reward = { coins, xp } } }, cycle = { number, n, missed, maxMissed, length, nextBonus } }` |
+| `DailyUpdate` | RE servidor → cliente | CLI | `{ kind = "Progress" \| "Completed" \| "DayCounted" \| "CycleCompleted" \| "Refresh", ... }` |
+| `UseConsumable` | RF | Desktop (`Economy/BoostService.use`) | `resourceId` → `{ ok, reason?, boosts = { [kind] = { tier, remaining } } }` |
+| `ShopAction` | RF | Desktop (`Economy/ShopService.handle`) | `"Get"` → `{ ok, now, coins, permanent, daily, traveling = { active, closesAt?, offers? } }`; `"Buy", offerId, quantity` → `{ ok, reason?, coins, granted }` |
+| `EconomyEvent` | RE servidor → cliente | Desktop | `{ kind = "Boosts" \| "MerchantOpened" \| "MerchantClosed", ... }`, sem local |
 
-Todos são registrados em `default.project.json`, ligados em `Main.server` e classificados em `Remotes.spec`. Remote novo
-exige reiniciar o `rojo serve`.
+### 8.5 API dos esqueletos entregues ao Desktop
 
-## 9. Simulação (feita nesta rodada)
-- **Ferramenta:** `tools/sim/economy.luau`, `economy_model.luau` e `economy_params.luau`, conferidos por
-  `Simulation.spec` (parâmetros sem cópia do runtime; moedas atuais iguais à fórmula do `RewardService`; regra do ciclo).
-- **Resultados:** `SIMULATION_ECONOMY_2026-11-19.md`:
-  - moedas por vitória e por hora, hoje × proposta × meta;
+```lua
+BoostService.use(player, resourceId) -> table      -- handler de UseConsumable
+BoostService.get(player) -> { [kind] = { tier, remaining } }
+BoostService.start()                                -- chamado por Main.server
+ShopService.handle(player, action, offerId, quantity) -> table
+ShopService.start()
+```
+
+## 9. Simulação
+- **Ferramenta:** `tools/sim/economy*.luau`, conferida por `Simulation.spec`.
+- **Resultados:** `SIMULATION_ECONOMY_2026-11-19.md` (revisado sem teto), com:
+  - as doze poções;
+  - uso frequente;
   - diárias;
-  - ciclo (Monte Carlo);
-  - cristais e peso do reroll;
-  - preço e retorno das poções;
-  - jogador avançado em Standard;
+  - ciclo;
+  - reroll;
+  - conteúdo inferior;
   - bot.
+- **Achado:** o End acumula moedas (cerca de 36 mil líquidas por dia no otimizado). Os gastos das Fases 4, 7 e 9 são
+  necessários.
 
-## 10. Possíveis exploits e mitigação
+## 10. Exploits e mitigação
 
 | # | Exploit | Mitigação |
 |---|---|---|
-| 1 | Reentrar ou trocar de servidor para sortear outras diárias | seed `(userId, dayId, rev)` + conjunto salvo |
-| 2 | Trocar de servidor para renovar o estoque do viajante | estoque por `slotId` no perfil; oferta igual em todos os servidores |
-| 3 | Gerar diárias no estágio mais alto | conjunto e recompensas fixados na geração |
-| 4 | Poção básica barata como bônus permanente no End | teto de ganho por ativação (5.3) |
-| 5 | Empilhar o mesmo tipo | sem acumular intensidade; conversão por valor; teto de 120 min |
-| 6 | Wealth sobre recompensas fixas (laços com diárias e contratos) | Wealth só sobre moedas de vitória (4.3) |
-| 7 | Fortune burlando o pity ou a elegibilidade | multiplicador limitado a 1; pity e elegibilidade intocados |
-| 8 | Desconectar para pausar uma poção | é a regra (offline não corre); conectado no HUB corre |
-| 9 | Servidor cair antes do save | ganho máximo de um intervalo de autosave de tempo de poção; nenhuma duplicação de compra (operação única no documento) |
-| 10 | Duplo clique ou replay em compra | estoque conferido dentro da operação; limite de taxa; quantidade validada |
-| 11 | Relógio do cliente | ignorado; só `os.time()` do servidor |
-| 12 | Relógio divergente entre servidores | `lastDayId` monotônico; recibo por dia |
-| 13 | Sessão sem salvamento | economia desligada (`NotPersistent`) |
-| 14 | Leech de 5% no boss de outro jogador (bots incluídos) | ABERTO: depende do modelo de contribuição A5 (Fase 4). Registrado, sem mudança agora |
-| 15 | Bot ocupando a arena pública única | expiração de reserva existente; impacto medido (seção 9), sem limite de tempo jogado (REGRA) |
-| 16 | Montar o boss com itens raros de pouca vida para ganhar mais moedas | efeito pequeno (raridade soma de 3 a 40); reavaliar quando houver itens End reais |
-| 17 | Preço ou estoque vindos do cliente | só `offerId` e quantidade; o resto vem do config |
-| 18 | Compra remota do viajante | proximidade conferida no servidor (barreira de uso, não prova) |
-| 19 | Ganho da quarta missão repetido após o reset | recibo `daily:<dayId>:<índice>` |
+| 1 | Reentrar, trocar de servidor ou mudar o loadout para sortear diárias | semente fixa + conjunto salvo; geração pela coleção, não pelo loadout |
+| 2 | Trocar de servidor para renovar estoque | estoque por `dayId` e `slotId` no perfil; ofertas iguais em todos os servidores |
+| 3 | Gerar diárias no estágio mais alto | estágio fixado na geração |
+| 4 | Empilhar a mesma poção | sem intensidade acumulada; teto de 120 min com recusa |
+| 5 | Converter para ganhar tempo | conversão preserva `segundos × bônus`; só sobe de categoria |
+| 6 | Wealth ou Experience sobre recompensas fixas | só fontes de combate (4.2) |
+| 7 | Fortune burlando pity ou elegibilidade | `min(base × mult, 1)`; pity e elegibilidade intocados |
+| 8 | Restaurar tempo de poção por reconexão | restante salvo na saída; trava de sessão |
+| 9 | Duplo clique ou replay | estoque e saldo conferidos dentro da operação; limite de taxa |
+| 10 | Relógio do cliente ou de outro servidor | só `os.time()` do servidor; períodos salvos não retrocedem |
+| 11 | Sessão sem salvamento | economia desligada |
+| 12 | Leech de 5% (bots incluídos) | ABERTO: modelo de contribuição A5 (Fase 4) |
+| 13 | Monopolização da arena por bots | decisão futura (§25): revisar filas, reservas, encontros abandonados e automação |
+| 14 | Itens raros de pouca vida para mais moedas | efeito pequeno; reavaliar com itens End reais |
+| 15 | Preço ou estoque vindos do cliente | só `offerId` e quantidade |
+| 16 | Compra remota do viajante | distância conferida no servidor |
+| 17 | Recompensa diária duplicada após reset, queda ou retry | recibos por chave (7.3) |
 
-**Sem trading (REGRA):** moedas de bot não circulam. O risco econômico do farm automatizado fica restrito à própria conta
-e à ocupação da arena.
+Sem trading (REGRA): moedas de bot não circulam.
 
-## 11. Implementável agora × dependente de conteúdo futuro
+## 11. Implementável agora × dependente de conteúdo
 
-| Agora (sem conteúdo do dono além de valores provisórios) | Depende de conteúdo ou fase futura |
+| Agora | Depende de conteúdo ou fase futura |
 |---|---|
-| TimeService, calendário, `jumpClock`, exceções | Eventos comemorativos reais (datas) |
-| Seções do perfil e `exchange` | Contratos semanais e Weekly Blessing (Fase 8) |
-| Consumíveis (12 poções, regras, teto, tempo online) | Modificadores (Fase 4) |
-| `GainModifiers` em moedas, XP, drop e MXP | Fortune em drops de Enhanced, Ascended e Guardião (as categorias ainda não existem) |
-| Mercador permanente (HUB com tag; o objeto do mapa é do dono) | Pistas e informações (Fase 9), oferendas e rituais (Fases 7 e 9) |
-| Mercador viajante (slot, estoque, notificação, sorteio de local por tag) | Pontos `MerchantSpot` no mapa real (dono) e NPC definitivo |
-| Diárias com o motor completo e catálogo provisório em DevMode | Catálogo oficial das diárias (dono, B3) |
-| Ciclo e cristal do dia 7 | Drops raros de cristal (taxas ABERTAS) |
-| Nova fórmula de moedas (se aprovada) | Valores finais com telemetria |
-| Novos preços do reroll (Desktop, se aprovados) | Awakening (Fase 9): o TimeService já entrega as edições |
+| TimeService, calendário, exceções | Datas comemorativas reais |
+| Seções do perfil, `exchange`, `GainModifiers` | Weekly Blessing (fonte `Blessing`, Fase 8), contratos |
+| Fórmula de moedas, preços do reroll | Guardiões por dificuldade (multiplicadores próprios) |
+| Diárias com catálogo provisório em DevMode | Catálogo oficial do dono |
+| Consumíveis e mercadores (Desktop) | Pontos `MerchantSpot` e NPC do mapa (dono); modificadores e pistas |
+| Ciclo e cristal do dia 7 | Drops de cristal (taxas ABERTAS), códigos promocionais (futuro) |
 
-## 12. Testes exigidos (harness; MCP só no universo 10776742534)
+## 12. Testes exigidos
 - **TimeService:**
-  - IDs nos exemplos da 3.2;
-  - viradas de dia, semana (segunda 00h) e slot de 4 h, com `jumpClock`;
+  - exemplos da 3.2;
+  - viradas de dia, semana e slot com `jumpClock`;
   - janela de 30 min;
   - domingo e exceções;
-  - nada depende de `os.date`;
-  - `onBoundary` uma vez por limite.
+  - `onBoundary` uma vez;
+  - nenhum uso de `os.date`.
 - **Perfil:**
-  - seções novas em perfil V4 antigo (vazias);
-  - reparo de lixo;
-  - servidor antigo preserva as seções;
-  - `exchange` atômico em cada falha.
-- **Consumíveis:**
-  - ativação e recusa sem gasto (`StrongerActive`, `DurationCap`, `NotPersistent`);
-  - extensão e conversão por valor;
-  - tempo só online, inclusive no HUB;
-  - preservado ao sair;
-  - teto de ganho;
-  - bônus aplicado só onde a 4.3 manda;
-  - Fortune limitada a 1 sem mexer no pity.
-- **Mercador:**
-  - estoque diário com virada;
-  - janela do viajante;
-  - oferta igual em dois servidores falsos;
-  - estoque preservado ao trocar de servidor;
-  - preço do config;
-  - duplo clique;
-  - proximidade;
-  - notificação sem local.
+  - seções novas em V4 antigo;
+  - reparo;
+  - preservação por um servidor antigo;
+  - `exchange` em cada falha, sem mudança parcial;
+  - nenhum dado existente alterado.
+- **Moedas:**
+  - fórmula por categoria;
+  - XP, MXP e drop inalterados;
+  - multiplicador 1 sem fontes;
+  - bônus só nas fontes de combate.
+- **Reroll:** preços novos; pendência, revisão e manter o anterior, tudo como antes.
 - **Diárias:**
-  - geração determinística (reentrada e troca de servidor);
-  - filtros e restrições;
+  - semente estável (reentrada, troca de servidor, loadout);
+  - filtros;
+  - pelo menos 3;
+  - catálogo curto;
   - avanço simultâneo;
-  - concessão automática única;
-  - 3 de 4 contam o dia, e a quarta só dá a dela;
+  - concessão única;
+  - 3 de 4 contam o dia;
   - ciclo com 2 faltas e reinício na 3ª;
   - offline longo;
-  - reset online;
+  - virada online;
+  - transição de ciclo;
   - estágio fixado;
   - catálogo alterado;
   - sessão sem salvamento.
-- **Remotes:** argumentos hostis, limite de taxa e classificação em `Remotes.spec`.
-- **Simulação:** `Simulation.spec`, já existente.
-- **MCP:** compra, uso, contagem regressiva, notificação, virada simulada pelo painel. É **TESTE MANUAL** para tudo que
-  é interface.
+- **Consumíveis e lojas (Desktop):** todos os casos de 5.2, 5.3 e 6.
+- **Remotes:** argumentos hostis, limite de taxa e `Remotes.spec`.
+- **MCP:** só no universo 10776742534. Interface é **TESTE MANUAL**.
 
-## 13. Decisões do dono
+## 13. Decisões do dono (2026-11-19)
 
-**Bloqueiam a etapa indicada:**
+| # | Decisão |
+|---|---|
+| B1 | Aprovada: metade da fórmula × 1 / 10 / 30 / 45 (Guardião avançado); sem +15–20%; End otimizado depende de bônus |
+| B2 | Aprovada: concessão automática com proteção contra duplicação; regra do ciclo sem flexibilização |
+| B3 | Aprovada: catálogo configurável sobre fatos existentes; provisório em DevMode; pelo menos 3 realizáveis; geração estável |
+| B4 | Aprovada com ajuste: **sem teto de ganho**; dose de 30 min, teto de 120 min por tipo, extensão, substituição por valor, recusa da mais fraca |
+| B5 | Aprovada: preços do reroll; estoques; preços das poções provisórios |
+| B6 | Aprovada: bônus só sobre fontes elegíveis de combate |
 
-| # | Decisão | Proposta do CLI | Bloqueia |
-|---|---|---|---|
-| B1 | Fórmula de moedas por categoria | `Scale` 0,5 e `CategoryMult` 1/10/30/45; End otimizado com bônus | C-A |
-| B2 | Recompensas das diárias e do ciclo: concessão automática ou resgate manual | automática, com recibo | D-A |
-| B3 | Catálogo das diárias (modelos e alvos por estágio) | modelos da 7.1, catálogo provisório em DevMode até o oficial | catálogo oficial da D-A |
-| B4 | Regras de poção: extensão, substituição por conversão de valor, recusa da mais fraca, teto de 120 min, teto de ganho | como na 5.2 e na 5.3 | B-A |
-| B5 | Preços (poções, estoque diário 2/tipo, viajante 3 ofertas × 1) e reroll | 5.5, 6.1, 6.2, 4.4 | S-A e R-A (valores provisórios aceitáveis) |
-| B6 | Onde cada bônus se aplica | só recompensa de combate (4.3) | B-A |
-
-**Não bloqueiam (adotadas por padrão, podem ser revistas):**
-- seções `daily`, `boosts` e `shop` sem V5;
-- local e oferta do viajante iguais em todos os servidores;
-- ciclo começa no primeiro dia concluído;
-- dia parcialmente concluído é falta;
-- proximidade como barreira de compra;
-- recompensas da Wealth e da Blessing somadas.
+Decisões futuras (§25): códigos promocionais, resistência à monopolização da arena, redução de moedas por dificuldade
+relativa (não aprovada). Não haverá trading no lançamento.
 
 ## 14. Histórico
 
 | Data | Mudança |
 |---|---|
-| 2026-11-19 | Rascunho do CLI: TimeService, economia, consumíveis, mercadores, diárias, persistência, simulação, exploits, divisão de trabalho e decisões B1–B6 |
+| 2026-11-19 | Rascunho do CLI |
+| 2026-11-19 | **Congelado:** B1–B6 aprovadas; teto de ganho removido; conversão e overflow definidos; ciclo exato; tabela de recompensas; divisão CLI × Desktop com fundação do CLI e esqueletos para o Desktop |

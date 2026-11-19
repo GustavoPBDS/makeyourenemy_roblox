@@ -91,4 +91,29 @@ function Model.cycle(eh: any, dayChance: number, days: number, seed: number): an
 	return { cycles = cycles, resets = resets, per30 = cycles * 30 / days, daysPerCrystal = if cycles > 0 then days / cycles else math.huge }
 end
 
+-- One play day of frequent potion use (eh.Policy) for a profile playing `hours`:
+-- per type the best dose available covers the time first (superior caught at the
+-- traveling merchant, then the 2 advanced, then basic). `maxTier` = best tier the
+-- player buys (a stage buys tiers up to its own: Early 1, Mid 2, End 3):
+-- { bonus = { [kind] = average bonus over the play time }, spend = coins per day }.
+function Model.potionDay(eh: any, profileId: string, hours: number, maxTier: number): any
+	local policy = eh.Policy[profileId]
+	local minutes = hours * 60
+	local dose = eh.PotionMinutes
+	local offered = math.min(1, eh.TravelingOffers / eh.SuperiorKinds)
+	local bonus, spend = {}, 0
+	for _, kind in policy.types do
+		local left = minutes
+		local superior = if maxTier >= 3 then math.min(left, policy.windows * offered * dose) else 0
+		left -= superior
+		local advanced = if policy.advanced and maxTier >= 2 then math.min(left, eh.AdvancedPerDay * dose) else 0
+		left -= advanced
+		local basic = left
+		local b, prices = eh.Potions[kind], eh.Prices[kind]
+		bonus[kind] = (superior * b[3] + advanced * b[2] + basic * b[1]) / minutes
+		spend += superior / dose * prices[3] + advanced / dose * prices[2] + math.ceil(basic / dose) * prices[1]
+	end
+	return { bonus = bonus, spend = spend }
+end
+
 return Model

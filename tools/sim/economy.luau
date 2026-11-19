@@ -78,7 +78,7 @@ for _, stage in STAGES do
 	end
 end
 line("")
-line(`End otimizado com Wealth Superior + Weekly Blessing Wealth (+{fmt(EH.EndBoost * 100)}%, somados): {fmt(income.End.optimized * (1 + EH.EndBoost))} moedas/h.`)
+line(`End otimizado com Wealth Superior + Weekly Blessing Wealth (+{fmt((EH.Potions.Wealth[3] + EH.BlessingWealth) * 100)}%, somados): {fmt(income.End.optimized * (1 + EH.Potions.Wealth[3] + EH.BlessingWealth))} moedas/h; com Wealth Básica permanente: {fmt(income.End.optimized * (1 + EH.Potions.Wealth[1]))}.`)
 
 line("")
 line("## 3. Diárias (proposta: minutos de rendimento eficiente do estágio)")
@@ -138,36 +138,55 @@ for _, stage in STAGES do
 end
 
 line("")
-line("## 6. Consumíveis: preço proposto e retorno líquido (30 min)")
+line("## 6. As doze poções (preços provisórios, sem teto de ganho)")
 line("")
-line(`Preço = {EH.PriceShare} × bônus × 30 min de renda eficiente do estágio da categoria. Valor para o jogador = bônus × 30 min da renda dele (Wealth: moedas reais; os outros: tempo de farm poupado, em moedas equivalentes).`)
+line("Valor de uma dose = bônus × 30 min da renda do jogador (Wealth: moedas reais; os outros: tempo de farm poupado, em moedas equivalentes). Líquido = valor − preço. A última coluna é um End eficiente usando a poção (poções inferiores usadas por jogadores avançados).")
 line("")
-line(`Teto por ativação (Experience, Wealth, Mastery) = {EH.GainCapShare} × bônus × 30 min da renda OTIMIZADA do estágio da categoria; a última coluna mostra o ganho de um End eficiente com o teto.`)
-line("")
-line("| Poção | Categoria (estágio) | Bônus | Preço | Líquido casual | Líquido eficiente | Líquido otimizado | Teto (moedas equiv.) | Líquido End eficiente |")
-line("|---|---|---|---|---|---|---|---|---|")
+line("| Poção | Categoria (estágio) | Bônus | Preço | Líquido casual | Líquido eficiente | Líquido otimizado | Líquido End eficiente |")
+line("|---|---|---|---|---|---|---|---|")
 local TIERS = { "Básica", "Avançada", "Superior" }
+local half = EH.PotionMinutes / 60
 for _, kind in { "Experience", "Fortune", "Wealth", "Mastery" } do
 	for tier, bonus in EH.Potions[kind] do
 		local stage = EH.TierStage[tier]
-		local half = EH.PotionMinutes / 60
-		local price = Model.round(EH.PriceShare * bonus * half * income[stage].efficient)
+		local price = EH.Prices[kind][tier]
 		local row = `| {kind} | {TIERS[tier]} ({stage}) | +{fmt(bonus * 100)}% | {price} |`
 		for _, id in { "casual", "efficient", "optimized" } do
 			row ..= ` {fmt(bonus * half * income[stage][id] - price)} |`
 		end
-		if kind == "Fortune" then
-			row ..= " — (relativa, sem teto) | — |"
-		else
-			local cap = Model.round(EH.GainCapShare * bonus * half * income[stage].optimized)
-			row ..= ` {cap} | {fmt(math.min(cap, bonus * half * income.End.efficient) - price)} |`
-		end
-		line(row)
+		line(row .. ` {fmt(bonus * half * income.End.efficient - price)} |`)
 	end
 end
 
 line("")
-line("## 7. Jogador avançado farmando Standard (proposta; perfil eficiente)")
+line("## 7. Uso frequente de poções: balanço diário de moedas por dia jogado")
+line("")
+line("Política (hipótese): casual mantém Wealth e Experience básicas; eficiente e otimizado mantêm os 4 tipos, compram as 2 avançadas diárias de cada tipo (a partir do Mid) e as superiores do viajante nas janelas que pegam (no End) (casual 0,3, eficiente 1, otimizado 2 por dia; 3 de 4 tipos ofertados). Diárias: 4 missões + bônus médio; poções grátis das diárias (3 básicas por ciclo) descontadas. Reroll: cristais/semana × custo típico ÷ dias jogados.")
+line("")
+line("| Estágio | Perfil | Combate sem bônus | + Wealth médio | Diárias | Gasto em poções | Gasto em reroll | Líquido | Líquido sem poções |")
+line("|---|---|---|---|---|---|---|---|---|")
+for _, stage in STAGES do
+	for _, p in PH.Profiles do
+		local play = EH.Play[p.id]
+		local combat = income[stage][p.id] * play.hours
+		local day = Model.potionDay(EH, p.id, play.hours, table.find(STAGES, stage) :: number)
+		local wealth = combat * (day.bonus.Wealth or 0)
+		local d = daily[stage]
+		local dailyCoins = 4 * d.missionCoins + (EH.Daily.CycleLength - 1) / EH.Daily.CycleLength * d.bonusCoins
+		local free = 3 / EH.Daily.CycleLength * EH.Prices.Wealth[1] -- 3 basics per cycle, valued at basic price
+		local spend = math.max(0, day.spend - free)
+		local crystals = Model.cycle(EH, play.dayChance, EH.MonteCarloDays, EH.Seed).per30 * 7 / 30
+		if stage == "End" then
+			crystals += play.contract
+		end
+		local rarities = EH.RerollRarity[stage]
+		local reroll = crystals * (EH.RerollProposal[rarities[1]] + EH.RerollProposal[rarities[2]]) / 2 / (7 * play.dayChance)
+		local net = combat + wealth + dailyCoins - spend - reroll
+		line(`| {stage} | {p.id} | {fmt(combat)} | {fmt(wealth)} ({fmt((day.bonus.Wealth or 0) * 100, 1)}%) | {fmt(dailyCoins)} | {fmt(spend)} | {fmt(reroll)} | {fmt(net)} | {fmt(combat + dailyCoins - reroll)} |`)
+	end
+end
+
+line("## 8. Jogador avançado farmando Standard (proposta; perfil eficiente)")
 line("")
 line(`Referência: End eficiente = {fmt(income.End.efficient)} moedas/h; Early eficiente = {fmt(income.Early.efficient)}.`)
 line("")
@@ -181,7 +200,7 @@ for _, power in EH.Powers do
 end
 
 line("")
-line("## 8. Farm automatizado (medido, nunca alvo de balanceamento)")
+line("## 9. Farm automatizado (medido, nunca alvo de balanceamento)")
 line("")
 local bot = { id = "bot", p = EH.Bot.pDelta, win = EH.Bot.winTimeMult, fixed = 0.6 }
 local botTable = "| Poder do bot | Moedas/h | Moedas/dia (24 h) | Equivale a horas de End eficiente |"
