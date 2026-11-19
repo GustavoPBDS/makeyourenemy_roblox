@@ -15,6 +15,7 @@ function Hud.new(gui: ScreenGui)
 	local self = {
 		onInventoryClicked = nil :: (() -> ())?,
 		onSkillsClicked = nil :: (() -> ())?,
+		onMasteryClicked = nil :: (() -> ())?,
 		onReturnClicked = nil :: (() -> ())?,
 		onQueueClicked = nil :: (() -> ())?,
 	}
@@ -22,7 +23,7 @@ function Hud.new(gui: ScreenGui)
 	local bar = Instance.new("Frame")
 	bar.BackgroundTransparency = 1
 	bar.Position = UDim2.new(0, 12, 0, 8)
-	bar.Size = UDim2.new(0, 340, 0, 44)
+	bar.Size = UDim2.new(0, 440, 0, 44)
 	bar.Parent = gui
 
 	local layout = Instance.new("UIListLayout")
@@ -66,6 +67,24 @@ function Hud.new(gui: ScreenGui)
 		end
 	end)
 
+	-- Elemental Mastery (provisional read-only window).
+	local masteryButton = Instance.new("TextButton")
+	masteryButton.Name = "MasteryButton"
+	masteryButton.Size = UDim2.new(0, 84, 0, 44)
+	masteryButton.BackgroundColor3 = Theme.Card
+	masteryButton.Font = Theme.Font
+	masteryButton.TextSize = 16
+	masteryButton.TextColor3 = Theme.Text
+	masteryButton.Text = "Mastery"
+	masteryButton.LayoutOrder = 3
+	masteryButton.Parent = bar
+	Theme.corner(masteryButton, 12)
+	masteryButton.Activated:Connect(function()
+		if self.onMasteryClicked then
+			self.onMasteryClicked()
+		end
+	end)
+
 	-- Pending-reward counters, one per notification channel that has a button.
 	-- A future button joins by adding its channel here.
 	local badges: { [string]: (count: number) -> () } = {
@@ -91,7 +110,7 @@ function Hud.new(gui: ScreenGui)
 	coins.Font = Theme.Font
 	coins.TextSize = 18
 	coins.TextColor3 = Theme.Gold
-	coins.LayoutOrder = 3
+	coins.LayoutOrder = 4
 	coins.Parent = bar
 	Theme.corner(coins, 17)
 	local coinsPadding = Instance.new("UIPadding")

@@ -320,6 +320,8 @@ function MasteryService.describe(player: Player): any?
 			xp = math.min(entry.xp, MasteryMath.need(entry.level)),
 			need = MasteryMath.need(entry.level),
 			reserve = MasteryMath.reserve(entry),
+			reserveCap = MasteryMath.reserveCap(entry.gate),
+			stage = MasteryMath.stage(entry.level),
 			gate = entry.gate,
 			milestones = milestones,
 			buff = buff and { stat = buff.stat, kind = buff.kind, perMilestone = buff.value, total = buff.value * milestones },
