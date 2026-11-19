@@ -297,4 +297,86 @@ return function(T)
 		T.eq(env.invoke("GetDaily", player), { ok = false, reason = "NotPersistent" })
 		T.eq(env.server("PlayerDataService").getSection(player, "daily"), {})
 	end)
+
+	---------------------------------------------------------------- administration (X-A)
+	local function owned()
+		local g = game(nil, function(env)
+			env.server("Admin.AdminConfig").OwnerUserId = 1
+		end)
+		local config = g.env.server("Admin.AdminConfig")
+		local Admin = g.env.server("AdminService")
+		function g.admin(action: string, value: any, who: any?)
+			g.env.advance(config.ActionCooldown + 0.01)
+			local result = g.env.invoke("AdminRequest", who or g.player, action, g.player.UserId, value)
+			return { result.ok, result.reason }
+		end
+		function g.last(): any
+			local history = Admin.getHistory()
+			return history[#history]
+		end
+		return g
+	end
+
+	T.test("admin: complete mission pays once, counts the day once; retry probe pays nothing; owner only", function()
+		local g = owned()
+		local coins0 = g.Data.getCoins(g.player)
+		T.eq(g.admin("CompleteDailyMission", 1), { true })
+		T.eq(g.Data.getCoins(g.player) - coins0, g.Daily.MissionReward.Early.coins)
+		T.eq(g.admin("CompleteDailyMission", 1), { false, "AlreadyDone" })
+		T.eq(g.admin("CompleteDailyMission", 5), { false, "InvalidValue" })
+		g.admin("CompleteDailyMission", 2)
+		g.admin("CompleteDailyMission", 3)
+		local counted = g.Data.getCoins(g.player)
+		T.eq(counted - coins0, 3 * g.Daily.MissionReward.Early.coins + g.Daily.DayBonus.Early.coins)
+		T.eq(g.view().cycle.n, 1)
+		T.eq(g.admin("RetryDailyRewards"), { true })
+		T.ok(string.find(g.last().after, "paid 0 counted false", 1, true) ~= nil, g.last().after)
+		T.eq(g.Data.getCoins(g.player), counted, "nothing paid twice")
+		T.eq(g.view().cycle.n, 1, "the day is never counted twice")
+		local stranger = g.env.addPlayer(2)
+		g.env.advance(1)
+		T.eq(g.admin("CompleteDailyMission", 4, stranger), { false, "Unauthorized" })
+		T.eq(g.admin("DailySandboxStart", nil, stranger), { false, "Unauthorized" })
+	end)
+
+	T.test("admin sandbox: injected clock rolls days, misses and resets; real profile and calendar untouched", function()
+		local g = owned()
+		g.hit(1) -- some real progress
+		local real, coins, today = g.section(), g.Data.getCoins(g.player), g.env.server("TimeService").dayId()
+		T.eq(g.admin("DailySandboxAdvance", 1), { false, "NoSandbox" })
+		T.eq(g.admin("DailySandboxStart"), { true })
+		for index = 1, 3 do
+			g.admin("DailySandboxComplete", index)
+		end
+		local early = g.Daily.MissionReward.Early
+		local granted = 3 * early.coins + g.Daily.DayBonus.Early.coins
+		T.ok(string.find(g.last().after, `would grant coins {granted} `, 1, true) ~= nil, g.last().after)
+		g.admin("DailySandboxComplete", 1) -- again: the once-only flag refuses it
+		T.ok(string.find(g.last().after, `coins {granted} `, 1, true) ~= nil and string.find(g.last().after, "refused 1", 1, true) ~= nil, g.last().after)
+		g.admin("DailySandboxAdvance", 24) -- next day, nothing done
+		T.ok(string.find(g.last().after, `day {today + 1} `, 1, true) ~= nil and string.find(g.last().after, "missed 0", 1, true) ~= nil, g.last().after)
+		g.admin("DailySandboxAdvance", 72) -- 3 days later: 3 misses > MaxMissed
+		T.ok(string.find(g.last().after, `day {today + 4} `, 1, true) ~= nil and string.find(g.last().after, "day 0/7 missed 0 resets 1", 1, true) ~= nil, g.last().after)
+		T.eq(g.section(), real, "the saved daily state is untouched")
+		T.eq(g.Data.getCoins(g.player), coins, "nothing granted")
+		T.eq(g.env.server("TimeService").dayId(), today, "the real calendar never moves")
+		T.eq(g.admin("DailySandboxEnd"), { true })
+		T.eq(g.admin("DailySandboxEnd"), { false, "NoSandbox" })
+	end)
+
+	T.test("admin views: calendar ahead and economy are read only", function()
+		local g = owned()
+		local before = g.Data.getSnapshot(g.player)
+		T.eq(g.admin("ShowCalendar", 24), { true })
+		T.ok(string.find(g.last().after, "day 20777 weekday 5", 1, true) ~= nil, g.last().after)
+		T.eq(g.admin("ShowCalendar", 721), { false, "InvalidValue" })
+		g.Data.addResource(g.player, "WealthBasic", 2, "Admin")
+		T.eq(g.admin("ShowEconomy"), { true })
+		local line = g.last().after
+		T.ok(string.find(line, "WealthBasic 2", 1, true) ~= nil and string.find(line, "Coins x1", 1, true) ~= nil and string.find(line, "boosts -", 1, true) ~= nil, line)
+		T.eq(g.admin("ShowDaily"), { true })
+		local after = g.Data.getSnapshot(g.player)
+		after.resources.WealthBasic = nil
+		T.eq(after, before, "views change nothing")
+	end)
 end

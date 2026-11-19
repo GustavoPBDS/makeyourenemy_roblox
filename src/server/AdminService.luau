@@ -44,7 +44,7 @@ local SkillService = require(script.Parent.SkillService)
 local RerollService = require(script.Parent.RerollService)
 
 local MODULE = "AdminService"
-local ACTION_MODULES = { "ProgressionActions", "SkillActions", "InventoryActions", "ResourceActions", "QuestActions", "PlayerActions", "ArenaActions", "MasteryActions" }
+local ACTION_MODULES = { "ProgressionActions", "SkillActions", "InventoryActions", "ResourceActions", "QuestActions", "PlayerActions", "ArenaActions", "MasteryActions", "DailyActions", "EconomyActions" }
 local REFRESH = "Refresh" -- built in: only returns the current picture
 local MAX_ID_LENGTH = 100
 
