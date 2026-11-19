@@ -150,7 +150,7 @@ apontando o outro e a divisão de papéis da seção 1.
 
 ## 7. Ordem segura de integração (passo a passo)
 
-Na pasta original `C:\Users\ovats\Desktop\MakeYourEnemy` (branch `main`), pelo dono ou com sua autorização
+Na pasta original `D:\MYE\MakeYourEnemy` (branch `main`), pelo dono ou com sua autorização
 (`docs/WORKFLOW.md` §5). Antes: as duas worktrees com `git status` limpo e tudo commitado.
 
 1. `git merge --no-ff gameplay` → `.tools\lune\lune.exe run tools/dev/check` → **218 testes**, scan e build PASS.
@@ -258,7 +258,7 @@ Nomes de arquivo `v1`, `v2` não colidem com módulos do servidor (scanner).
 
 ## 11. Implementado na branch `integration` (2026-11-16)
 
-Branch e worktree isoladas: `integration` em `C:\Users\ovats\Desktop\MakeYourEnemy-Integration`, criada a partir da
+Branch e worktree isoladas: `integration` em `D:\MYE\MakeYourEnemy-Integration`, criada a partir da
 `main` (`3752c50`). **Nada foi feito na `main`, na `gameplay` nem na `content`; nenhum push.** As seções 0–10 acima
 são a análise original (escrita contra `940f691`); esta seção é o estado real.
 
@@ -469,7 +469,7 @@ comparações).
 
 **Reverter** (a qualquer momento, antes ou depois do merge): `active = "v1"` nas duas linhas. Nenhum arquivo é apagado.
 
-**Passo B — merge, na pasta original `C:\Users\ovats\Desktop\MakeYourEnemy`** (dono):
+**Passo B — merge, na pasta original `D:\MYE\MakeYourEnemy`** (dono):
 
 ```
 git branch --show-current                 # main

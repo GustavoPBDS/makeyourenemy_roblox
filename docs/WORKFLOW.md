@@ -4,13 +4,20 @@ Regras curtas em `CLAUDE.md` ("Desenvolvimento paralelo"). Aqui: pastas, comando
 
 ## 1. Pastas
 
+Raiz do projeto: `D:\MYE` (migrado da área de trabalho em 2026-11-19). As ferramentas não dependem da raiz: as
+worktrees são pastas irmãs, a ArtLibrary é achada como pasta irmã `MakeYourEnemy-ArtLibrary` (ou por `MYE_ART_LIBRARY`),
+o Rojo por `ROJO` ou `D:\rojo\rojo.exe` e o Lune fica em `.tools/` de cada worktree. Fora do Git, em `D:\MYE`:
+`MakeYourEnemy-ArtLibrary`, `MakeYourEnemy-ArtReview` (pranchas de estudo), `biblioteca artistica` (zips da ArtLibrary e
+do ArtPipeline, PDF Yoshida), `Backups\` e `Notas\` (prompt inicial e respostas antigas). Portas do `rojo serve`:
+Desktop (`gameplay`) 34872, CLI (`content`) 34873.
+
 | Pasta | Branch | Quem usa |
 |---|---|---|
-| `C:\Users\ovats\Desktop\MakeYourEnemy` | `main` | Só o dono: integração (merge), push, versão estável. Nenhuma sessão do Claude trabalha aqui |
-| `C:\Users\ovats\Desktop\MakeYourEnemy-Gameplay` | `gameplay` | Sessão de gameplay (sistemas, servidor, combate, missões, interface) |
-| `C:\Users\ovats\Desktop\MakeYourEnemy-Content` | `content` | Sessão de conteúdo (skills, missões, bosses, itens, assets, cenário) |
-| `C:\Users\ovats\Desktop\MakeYourEnemy-Integration` | `integration` | Integração do VFX Lab, do versionamento de looks e da Fireball V2 antes da `main` (seção 8) |
-| `C:\Users\ovats\Desktop\MakeYourEnemy-backup-2026-11-15` | — | Cópia de segurança anterior ao Git. Não editar |
+| `D:\MYE\MakeYourEnemy` | `main` | Só o dono: integração (merge), push, versão estável. Nenhuma sessão do Claude trabalha aqui |
+| `D:\MYE\MakeYourEnemy-Gameplay` | `gameplay` | Sessão de gameplay (sistemas, servidor, combate, missões, interface) |
+| `D:\MYE\MakeYourEnemy-Content` | `content` | Sessão de conteúdo (skills, missões, bosses, itens, assets, cenário) |
+| `D:\MYE\MakeYourEnemy-Integration` | `integration` | Integração do VFX Lab, do versionamento de looks e da Fireball V2 antes da `main` (seção 8) |
+| `D:\MYE\Backups\MakeYourEnemy-backup-2026-11-15` | — | Cópia de segurança anterior ao Git. Não editar |
 
 As três pastas são worktrees do mesmo repositório (`.git` fica na pasta original). Remoto: `git@github.com:GustavoPBDS/makeyourenemy_roblox.git`.
 
@@ -30,11 +37,11 @@ As três pastas são worktrees do mesmo repositório (`.git` fica na pasta origi
 Uma conta do Claude por worktree. Em cada uma, abrir o Claude Code com a pasta da worktree como diretório de trabalho:
 
 ```bash
-cd /c/Users/ovats/Desktop/MakeYourEnemy-Gameplay && claude
+cd /d/MYE/MakeYourEnemy-Gameplay && claude
 ```
 
 ```bash
-cd /c/Users/ovats/Desktop/MakeYourEnemy-Content && claude
+cd /d/MYE/MakeYourEnemy-Content && claude
 ```
 
 No app desktop: escolher a pasta da worktree ao criar a sessão. Antes de começar, a sessão confere `git branch --show-current` e `git status`.
@@ -51,7 +58,7 @@ No app desktop: escolher a pasta da worktree ao criar a sessão. Antes de começ
 Na pasta original (`main`), com tudo commitado nas branches:
 
 ```bash
-cd /c/Users/ovats/Desktop/MakeYourEnemy
+cd /d/MYE/MakeYourEnemy
 ```
 
 ```bash
@@ -81,11 +88,11 @@ Conflito: abrir os arquivos, juntar as duas versões à mão, rodar o `check`, `
 Em cada worktree, com o trabalho atual commitado (`git status` limpo):
 
 ```bash
-cd /c/Users/ovats/Desktop/MakeYourEnemy-Gameplay && git merge main
+cd /d/MYE/MakeYourEnemy-Gameplay && git merge main
 ```
 
 ```bash
-cd /c/Users/ovats/Desktop/MakeYourEnemy-Content && git merge main
+cd /d/MYE/MakeYourEnemy-Content && git merge main
 ```
 
 Depois, rodar o `check` em cada uma. Usar `merge` (não `rebase`) em branches já enviadas ao GitHub.
@@ -116,7 +123,7 @@ Push e publicação no Roblox: **não feitos** (dependem do dono).
 **Recursos confirmados nas duas worktrees** (2026-11-16):
 - ArtPipeline: `.claude/skills/mye-art-production/`, `docs/ART_PIPELINE.md`, `docs/art-production/` (conhecimento por
   estilo com as técnicas aprovadas da Fireball V2, `fireball/V2_STUDIO_RECORD.md`).
-- ArtLibrary V7: `C:\Users\ovats\Desktop\MakeYourEnemy-ArtLibrary`, achada por `select_refs.py` de dentro das duas (Lightning
+- ArtLibrary V7: `D:\MYE\MakeYourEnemy-ArtLibrary`, achada por `select_refs.py` de dentro das duas (Lightning
   e Water responderam).
 - Yoshida: `Books/Yoshida-Drawing-Anime-Effects.pdf` (23.582.221 bytes), achado por `yoshida_pages.find_pdf` de dentro
   das duas.
