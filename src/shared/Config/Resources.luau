@@ -17,11 +17,25 @@ local Resources = {
 			name = "Reforge Crystal",
 			description = "Rerolls the substats of one of your skills.",
 		},
+		-- Consumables (Phase 3, §24/§25): effect and dose in Config/Consumables; used
+		-- through UseConsumable (Economy/BoostService). They never give combat attributes.
+		ExperienceBasic = { name = "Basic Experience Potion", description = "Raises combat XP for 30 minutes of play." },
+		ExperienceAdvanced = { name = "Advanced Experience Potion", description = "Raises combat XP for 30 minutes of play." },
+		ExperienceSuperior = { name = "Superior Experience Potion", description = "Raises combat XP for 30 minutes of play." },
+		FortuneBasic = { name = "Basic Fortune Potion", description = "Raises relative chance of eligible random drops for 30 minutes of play." },
+		FortuneAdvanced = { name = "Advanced Fortune Potion", description = "Raises relative chance of eligible random drops for 30 minutes of play." },
+		FortuneSuperior = { name = "Superior Fortune Potion", description = "Raises relative chance of eligible random drops for 30 minutes of play." },
+		WealthBasic = { name = "Basic Wealth Potion", description = "Raises combat coins for 30 minutes of play." },
+		WealthAdvanced = { name = "Advanced Wealth Potion", description = "Raises combat coins for 30 minutes of play." },
+		WealthSuperior = { name = "Superior Wealth Potion", description = "Raises combat coins for 30 minutes of play." },
+		MasteryBasic = { name = "Basic Mastery Potion", description = "Raises natural Mastery XP for 30 minutes of play." },
+		MasteryAdvanced = { name = "Advanced Mastery Potion", description = "Raises natural Mastery XP for 30 minutes of play." },
+		MasterySuperior = { name = "Superior Mastery Potion", description = "Raises natural Mastery XP for 30 minutes of play." },
 	} :: { [string]: ResourceDef },
 
 	-- Who may grant a resource. More sources (daily missions, weekly contracts,
 	-- drops) are added by the phases that build them.
-	Sources = { "Admin", "Quest" },
+	Sources = { "Admin", "Quest", "Shop", "Daily" },
 }
 
 return Resources

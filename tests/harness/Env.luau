@@ -76,7 +76,8 @@ Env.preload = preload
 -- What several fake servers share: one clock and the DataStores. Pass the same
 -- cloud to two T.env({ cloud = cloud }) calls to get two servers of one game.
 function Env.newCloud()
-	return { scheduler = Scheduler.new(), dataStores = {}, guids = 0, servers = 0 }
+	-- clockOffset: seconds added to os.time() by env.jumpClock / env.setTime (shared by all servers of the cloud).
+	return { scheduler = Scheduler.new(), dataStores = {}, guids = 0, servers = 0, clockOffset = 0 }
 end
 
 function Env.new(options: { cloud: any }?)
@@ -227,7 +228,7 @@ function Env.new(options: { cloud: any }?)
 				return scheduler.now
 			end,
 			time = function()
-				return EPOCH + math.floor(scheduler.now)
+				return EPOCH + math.floor(scheduler.now) + cloud.clockOffset
 			end,
 			date = function()
 				return "2023-11-14 22:13:20" -- EPOCH, fixed: reports are compared as text
@@ -624,6 +625,18 @@ function Env.new(options: { cloud: any }?)
 	---------------------------------------------------------------- clock, logs, data
 	function env.advance(seconds: number)
 		scheduler:advance(seconds)
+	end
+
+	-- Moves os.time() forward (or back) without running frames: calendar boundaries
+	-- (days, weeks, merchant slots) are tested without waiting. Timers and os.clock
+	-- are untouched; call env.advance afterwards to let periodic checks run.
+	function env.jumpClock(seconds: number)
+		cloud.clockOffset += math.floor(seconds)
+	end
+
+	-- Sets os.time() to `unix` (same rules as jumpClock).
+	function env.setTime(unix: number)
+		cloud.clockOffset += math.floor(unix) - (EPOCH + math.floor(scheduler.now) + cloud.clockOffset)
 	end
 
 	-- Captured Log lines carrying this code, e.g. env.logs("REWARD_DUPLICATE_BLOCKED").

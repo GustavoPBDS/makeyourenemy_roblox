@@ -506,7 +506,9 @@ return function(T)
 	end)
 
 	T.test("boss XP follows RewardConfig, with room for category and modifier multipliers", function()
-		local g = game(1)
+		local g = game(1, function(env)
+			env.shared("Config.Daily").DevPool = {} -- only boss XP here (no provisional daily missions)
+		end)
 		local player = g.p[1]
 		local rules = g.env.server("RewardConfig").Xp
 		local Reward, Builder = g.env.server("RewardService"), g.env.server("BossBuilder")

@@ -4,6 +4,12 @@ return {
 		Base = 10,
 		PerHealth = 0.05, -- coins per point of boss max health (difficulty)
 		PerItemRarity = { Common = 3, Uncommon = 6, Rare = 10, Epic = 16, Legendary = 25, Mythic = 40 },
+		-- Phase 3 (Game Design V2 §25 B1, PROVISIONAL): coins of a win =
+		-- floor((Base + health * PerHealth + rarities) * Scale * CategoryMult[category] * Wealth).
+		-- Guardian = the advanced Guardian; Early/Mid Guardians will use the multiplier
+		-- of their difficulty when they exist (§23). Wealth: Economy/GainModifiers.
+		Scale = 0.5,
+		CategoryMult = { Standard = 1, Enhanced = 10, Ascended = 30, Guardian = 45 },
 	},
 
 	-- XP per boss defeat (PROVISIONAL): floor(Base * CategoryMult[category] * boss xpMultiplier).

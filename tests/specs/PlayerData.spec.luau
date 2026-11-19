@@ -1201,4 +1201,110 @@ return function(T)
 			section.rolls = { A = roll({ { stat = "Speed", q = 10000 } }) }
 		end), true, "substats may still live in memory in this session (D7)")
 	end)
+
+	T.test("Phase 3 sections (daily, boosts, shop): added to v4 without a version bump, existing data untouched", function()
+		local Schema = T.env().server("Data.ProfileSchema")
+		T.eq(Schema.VERSION, 4, "no V5")
+		local fresh = Schema.newDocument(1)
+		T.eq({ fresh.daily, fresh.boosts, fresh.shop }, { {}, {}, {} })
+		-- an older v4 document without the sections: they start empty, nothing else changes
+		local old = { version = 4, currencies = { coins = 77 }, items = { MagmaHeart = true }, resources = { ReforgeCrystal = 2 }, quests = { states = { A = { done = true } } }, mastery = {} }
+		local document, reason, info = Schema.read(Schema.deepCopy(old), 1)
+		T.eq(reason, nil)
+		T.eq({ document.daily, document.boosts, document.shop }, { {}, {}, {} })
+		T.eq({ document.currencies.coins, document.items, document.resources, document.quests }, { 77, old.items, old.resources, old.quests })
+		T.eq(info.migratedFrom, nil, "not a migration")
+		-- present sections are kept as they are (their owners shape them)
+		local kept = { v = 1, dayId = 20776, cycle = { number = 2, n = 3, missed = 1, lastDayId = 20776 } }
+		document = Schema.read({ version = 4, currencies = { coins = 0 }, items = {}, daily = Schema.deepCopy(kept), boosts = { v = 1, Wealth = { tier = 1, remaining = 900 } } }, 1)
+		T.eq(document.daily, kept)
+		T.eq(document.boosts.Wealth, { tier = 1, remaining = 900 })
+		-- a section that is not a table is corruption, like the others
+		T.eq(select(2, Schema.read({ version = 4, currencies = { coins = 0 }, items = {}, shop = "x" }, 1)), "Corrupt")
+		-- a server without Phase 3 keeps unknown sections: reading never drops a key it does not know
+		document = Schema.read({ version = 4, currencies = { coins = 0 }, items = {}, futureSection = { a = 1 } }, 1)
+		T.eq(document.futureSection, { a = 1 })
+	end)
+
+	T.test("Phase 3 sections survive transactions and saving; update and transact reach them", function()
+		local s = setup()
+		local player = s.env.addPlayer(1)
+		s.Data.addCoins(player, 300)
+		T.eq(s.Data.update(player, "shop", function(shop)
+			shop.v, shop.dayId = 1, 20776
+		end), true)
+		T.eq({ s.Data.transact(player, { coins = 10 }, "boosts", function(boosts)
+			boosts.v = 1
+			boosts.Wealth = { tier = 1, remaining = 1800 }
+		end) }, { true })
+		T.eq({ s.Data.transact(player, { coins = 5 }, "abilities", function() end) }, { true })
+		T.eq(s.Data.getSection(player, "shop"), { v = 1, dayId = 20776 }, "a transaction on another section leaves it alone")
+		T.eq(s.Data.flush(player), true)
+		T.eq(s.store.data[KEY].shop, { v = 1, dayId = 20776 })
+		T.eq(type(s.store.data[KEY].daily), "table")
+		T.eq(s.store.data[KEY].boosts, { v = 1, Wealth = { tier = 1, remaining = 1800 } })
+		T.eq(s.store.data[KEY].currencies.coins, 285)
+		s.env.removePlayer(player)
+		local again = s.env.addPlayer(1)
+		T.eq(s.Data.getSection(again, "boosts").Wealth, { tier = 1, remaining = 1800 })
+	end)
+
+	T.test("exchange: pays, grants and changes a section together; a veto or bad input changes nothing", function()
+		local s = setup()
+		local player = s.env.addPlayer(1)
+		s.Data.addCoins(player, 500)
+		local function state()
+			return { s.Data.getCoins(player), s.Data.getResource(player, "WealthBasic"), s.Data.getResource(player, "ReforgeCrystal"), s.Data.getSection(player, "shop").bought }
+		end
+		local function buy(shop)
+			shop.bought = (shop.bought or 0) + 1
+		end
+		T.eq({ s.Data.exchange(player, { coins = 10 }, { resources = { WealthBasic = 1 } }, "shop", buy) }, { true })
+		T.eq(state(), { 490, 1, 0, 1 })
+		local refused = {
+			{ { coins = 491 }, { resources = { WealthBasic = 1 } }, buy, "InsufficientCoins" },
+			{ { coins = 1 }, { resources = { WealthBasic = 0 } }, buy, "InvalidGain" },
+			{ { coins = 1 }, { coins = -5 }, buy, "InvalidGain" },
+			{ { coins = 1 }, { gems = 1 }, buy, "InvalidGain" },
+			{ { coins = 1 }, "free", buy, "InvalidGain" },
+			{ { coins = 1 }, { coins = 1 }, function(shop)
+				shop.bought = 99
+				return false, "OutOfStock"
+			end, "OutOfStock" },
+			{ { coins = 1 }, { coins = 1 }, function(shop)
+				shop.bought = 99
+				return false
+			end, "Vetoed" },
+			{ { coins = 1 }, { coins = 1 }, function()
+				error("boom")
+			end, "MutatorFailed" },
+		}
+		for index, case in refused do
+			T.eq({ s.Data.exchange(player, case[1], case[2], "shop", case[3]) }, { false, case[4] }, `case {index}`)
+			T.eq(state(), { 490, 1, 0, 1 }, `case {index}: nothing changed`)
+		end
+		-- a grant with no cost and no section (daily rewards use it with their section)
+		T.eq({ s.Data.exchange(player, {}, { coins = 25, resources = { ReforgeCrystal = 1 } }) }, { true })
+		T.eq(state(), { 515, 1, 1, 1 })
+		-- the mutator returning nothing (or true) is a success
+		T.eq({ s.Data.exchange(player, {}, { coins = 1 }, "shop", function() end) }, { true })
+		T.eq(s.Data.getCoins(player), 516)
+	end)
+
+	T.test("exchange is refused in a session that is never saved", function()
+		local env = T.env()
+		env.world.config.isStudio = true
+		env.buildWorld()
+		local store = env.dataStore()
+		store.data[KEY] = v2(0)
+		store.failing = true
+		env.startServer()
+		local Data = env.server("PlayerDataService")
+		local player = env.addPlayer(1)
+		env.advance(5)
+		T.eq(Data.isPersistent(player), false)
+		Data.addCoins(player, 100)
+		T.eq({ Data.exchange(player, { coins = 10 }, { resources = { WealthBasic = 1 } }) }, { false, "NotPersistent" })
+		T.eq({ Data.getCoins(player), Data.getResource(player, "WealthBasic") }, { 100, 0 })
+	end)
 end

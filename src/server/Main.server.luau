@@ -4,7 +4,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local AbilityService = require(script.Parent.AbilityService)
 local AdminService = require(script.Parent.AdminService)
 local ArenaService = require(script.Parent.ArenaService)
+local BoostService = require(script.Parent.Economy.BoostService)
 local CombatService = require(script.Parent.CombatService)
+local DailyService = require(script.Parent.Daily.DailyService)
 local InventoryService = require(script.Parent.InventoryService)
 local MasteryService = require(script.Parent.MasteryService)
 local PlayerDataService = require(script.Parent.PlayerDataService)
@@ -14,7 +16,9 @@ local QuestService = require(script.Parent.QuestService)
 local ResourceService = require(script.Parent.ResourceService)
 local RerollService = require(script.Parent.RerollService)
 local SkillDetailsService = require(script.Parent.SkillDetailsService)
+local ShopService = require(script.Parent.Economy.ShopService)
 local SkillService = require(script.Parent.SkillService)
+local TimeService = require(script.Parent.TimeService)
 local WorldInteractionService = require(script.Parent.WorldInteractionService)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -23,6 +27,7 @@ local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 -- default.project.json but missing from the place (rojo serve not restarted
 -- after it was added) raises below; that must only cost the feature of that
 -- remote, never the loading of player data, stats and progression.
+TimeService.start()
 PlayerStatsService.start()
 ProgressionService.start()
 SkillService.start()
@@ -33,6 +38,9 @@ ResourceService.start()
 RerollService.init()
 SkillDetailsService.init()
 MasteryService.start()
+DailyService.start()
+BoostService.start()
+ShopService.start()
 
 Remotes.GetInventory.OnServerInvoke = function(player: Player)
 	local ready = PlayerDataService.waitUntilReady(player) -- yields until data is loaded
@@ -111,6 +119,21 @@ end
 -- "Claim" or "Activate" a quest. Progress is never reported by the client.
 Remotes.QuestAction.OnServerInvoke = function(player: Player, action: any, questId: any)
 	return QuestService.handleAction(player, action, questId)
+end
+
+-- Daily missions (read only; progress comes from server facts, rewards are
+-- automatic). No argument is read. Own rate limit.
+Remotes.GetDaily.OnServerInvoke = function(player: Player)
+	return DailyService.request(player)
+end
+
+-- Phase 3 economy (Desktop, Economy/*): potions and merchants. The client sends
+-- only a resource id, an offer id and a quantity; everything else is the server's.
+Remotes.UseConsumable.OnServerInvoke = function(player: Player, resourceId: any)
+	return BoostService.use(player, resourceId)
+end
+Remotes.ShopAction.OnServerInvoke = function(player: Player, action: any, offerId: any, quantity: any)
+	return ShopService.handle(player, action, offerId, quantity)
 end
 
 -- Owner administration. Authorization (the owner's UserId) and every argument

@@ -94,6 +94,23 @@ return function(T)
 		T.eq({ a.Math.reserveCap(95), a.Math.stage(0), a.Math.stage(21), a.Math.stage(100) }, { 0, "Apprentice", "Adept", "Grandmaster" })
 	end)
 
+	T.test("Phase 3: the Mastery bonus (GainModifiers) multiplies natural MXP of a real Fireball, not admin grants", function()
+		local a = arena()
+		a.env.server("Economy.GainModifiers").setSource(a.player, "Potion", "Mastery", 0.35)
+		a.fireball()
+		a.env.advance(a.def.castTime + 1 + a.def.status.duration + 0.2)
+		local expected = 0
+		for _, hit in a.of("DamageDealt") do
+			expected += 50 * hit.normalized * a.config.CategoryMult.Standard * 1.35
+		end
+		T.ok(expected > 1)
+		T.near(a.total("Fire"), math.floor(expected + 1e-9), 1, "natural MXP x 1.35")
+		local before = a.total("Water")
+		local admin = a.env.server("AdminService")
+		admin.handle(a.player, "AddMasteryXpWater", 1, 50)
+		T.eq(a.total("Water") - before, 50, "an admin grant is never multiplied")
+	end)
+
 	T.test("real Dash dodge gives no Wind MXP; a SIMULATED Wind hit within the window credits it once, in the same encounter", function()
 		local a = arena()
 		local env, player = a.env, a.player

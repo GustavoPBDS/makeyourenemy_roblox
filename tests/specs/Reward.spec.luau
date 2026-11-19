@@ -4,6 +4,7 @@ return function(T)
 	-- RewardService needs (a defeated boss is only its config + who was paid).
 	local function setup()
 		local env = T.env()
+		env.shared("Config.Daily").DevPool = {} -- only boss rewards here (no provisional daily missions)
 		env.boot({ ai = false })
 		local player = env.addPlayer(1)
 		local Builder = env.server("BossBuilder")
@@ -31,7 +32,7 @@ return function(T)
 		s.env.random.force = 0.999 -- no drop
 		local boss = s.boss({ "EmberCore", "TideOrb" })
 		local coins = s.rules.Coins
-		local expected = math.floor(coins.Base + boss.config.maxHealth * coins.PerHealth + 2 * coins.PerItemRarity.Common)
+		local expected = math.floor((coins.Base + boss.config.maxHealth * coins.PerHealth + 2 * coins.PerItemRarity.Common) * coins.Scale * coins.CategoryMult.Standard)
 		s.Reward.grantBossDefeat(s.player, boss)
 		local reward = lastReward(s)
 		T.eq({ reward.coins, reward.totalCoins, reward.itemId }, { expected, expected, nil })
@@ -145,5 +146,69 @@ return function(T)
 		local ids = s.Inventory.getItemIds(s.player)
 		T.eq(#ids, #s.env.GameConfig.StarterItems + 1)
 		T.ok(table.find(ids, "MagmaHeart"))
+	end)
+
+	T.test("Phase 3 coins: half the original formula times the category; XP and drop chances unchanged", function()
+		local s = setup()
+		s.env.random.force = 0.999
+		local coins = s.rules.Coins
+		T.eq({ coins.Scale, coins.CategoryMult }, { 0.5, { Standard = 1, Enhanced = 10, Ascended = 30, Guardian = 45 } })
+		T.eq(s.rules.Xp.CategoryMult, { Standard = 1, Enhanced = 3, Ascended = 7, Guardian = 10 }, "XP untouched")
+		local raw = function(boss)
+			return coins.Base + boss.config.maxHealth * coins.PerHealth + coins.PerItemRarity.Common
+		end
+		for _, category in { "Standard", "Enhanced", "Ascended", "Guardian" } do
+			local boss = s.boss({ "TideOrb" })
+			boss.config.category = category
+			s.Reward.grantBossDefeat(s.player, boss)
+			local reward = lastReward(s)
+			T.eq(reward.coins, math.floor(raw(boss) * 0.5 * coins.CategoryMult[category]), category)
+			T.eq(reward.xp, math.floor(s.rules.Xp.Base * s.rules.Xp.CategoryMult[category]), `{category}: XP as before`)
+		end
+	end)
+
+	T.test("reward bonuses (GainModifiers): Wealth and Experience on combat, Fortune relative without touching pity", function()
+		local s = setup()
+		local Gain = s.env.server("Economy.GainModifiers")
+		s.env.random.force = 0.999
+		local base = s.boss({ "TideOrb" })
+		s.Reward.grantBossDefeat(s.player, base)
+		local plainCoins, plainXp = lastReward(s).coins, lastReward(s).xp
+		T.eq(Gain.multiplier(s.player, "Coins"), 1, "no source = 1")
+		T.ok(Gain.setSource(s.player, "Potion", "Coins", 0.5))
+		T.ok(Gain.setSource(s.player, "Blessing", "Coins", 0.2))
+		T.ok(Gain.setSource(s.player, "Potion", "Xp", 0.25))
+		T.eq(Gain.multiplier(s.player, "Coins"), 1.7, "origins add up")
+		s.Reward.grantBossDefeat(s.player, s.boss({ "TideOrb" }))
+		local raw = s.rules.Coins.Base + base.config.maxHealth * s.rules.Coins.PerHealth + s.rules.Coins.PerItemRarity.Common
+		T.eq(lastReward(s).coins, math.floor(raw * 0.5 * 1.7))
+		T.ok(lastReward(s).coins > plainCoins)
+		T.eq(lastReward(s).xp, math.floor(s.rules.Xp.Base * 1.25))
+		T.ok(lastReward(s).xp > plainXp)
+		-- invalid inputs are refused; removing a source restores the base
+		T.eq(Gain.setSource(s.player, "Potion", "Damage", 0.1), false, "not a reward kind")
+		T.eq(Gain.setSource(s.player, "Potion", "Coins", -1), false)
+		T.eq(Gain.setSource(s.player, "Potion", "Coins", 0 / 0), false)
+		Gain.clearSource(s.player, "Potion")
+		Gain.setSource(s.player, "Blessing", "Coins", nil)
+		T.eq({ Gain.multiplier(s.player, "Coins"), Gain.multiplier(s.player, "Xp") }, { 1, 1 })
+
+		-- Fortune: a roll just over the base chance drops with +25%, capped at 1
+		local chance = s.rules.DropChance[s.Items.ShadowFang.rarity]
+		Gain.setSource(s.player, "Potion", "DropChance", 0.25)
+		s.env.random.force = nil
+		s.env.random.queue = { chance * 1.2 }
+		s.Reward.grantBossDefeat(s.player, s.boss({ "GlowShard" }))
+		T.eq(lastReward(s).itemId, "ShadowFang")
+		-- pity is not changed by Fortune: the counter still counts misses one by one
+		local other = s.env.addPlayer(2)
+		Gain.setSource(other, "Potion", "DropChance", 10)
+		s.env.random.force = 1 -- a roll of 1 never drops, even at chance 1 (min(., 1))
+		s.Reward.grantBossDefeat(other, s.boss({ "GlowShard" }))
+		T.no(lastReward({ env = s.env, player = other }).itemId)
+		T.eq(s.Data.getDropMisses(other, "ShadowFang"), 1)
+		-- sources are dropped when the player leaves
+		s.env.removePlayer(other)
+		T.eq(Gain.multiplier(other, "DropChance"), 1)
 	end)
 end

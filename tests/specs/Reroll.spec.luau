@@ -164,13 +164,13 @@ return function(T)
 	end
 
 	---------------------------------------------------------------- config
-	T.test("config: D3 prices per rarity, exactly one crystal, a cooldown, quality range kept", function()
+	T.test("config: Phase 3 (B5) prices per rarity, exactly one crystal, a cooldown, quality range kept", function()
 		local env = T.env()
 		local config, schema = env.shared("Config.Substats"), env.server("Data.ProfileSchema")
 		T.eq(config.Reroll, {
 			Resource = "ReforgeCrystal",
 			Crystals = 1,
-			Coins = { Common = 100, Uncommon = 200, Rare = 350, Epic = 600, Legendary = 1000, Mythic = 1500 },
+			Coins = { Common = 100, Uncommon = 250, Rare = 500, Epic = 1250, Legendary = 5000, Mythic = 15000 },
 		})
 		for rarity in config.Rarities do
 			T.ok(config.Reroll.Coins[rarity], `{rarity} has a price`)
@@ -189,7 +189,7 @@ return function(T)
 		local result = start(g, player, "SynRare")
 		g.env.random.force = nil
 		T.eq({ result.ok, result.reason }, { true, nil })
-		T.eq(wallet(g, player), { 650, 2 }, "Rare: 350 coins + 1 crystal")
+		T.eq(wallet(g, player), { 500, 2 }, "Rare: 500 coins + 1 crystal")
 		local pending = g.Data.getSection(player, "abilities").pendingReroll
 		T.eq({ pending.abilityId, pending.txn, result.pending.txn }, { "SynRare", pending.txn, pending.txn })
 		T.ok(g.Schema.validatePending(pending) ~= nil, "a valid pending")
@@ -197,12 +197,12 @@ return function(T)
 		T.eq(result.pending.candidate, statsOnly(pending), "candidate = exactly what was paid for")
 		T.eq(rollOf(g, player, "SynRare"), before, "the current roll stays until accepted")
 		local saved = g.env.dataStore().data[KEY]
-		T.eq({ saved.currencies.coins, saved.resources[CRYSTAL], saved.abilities.pendingReroll.txn }, { 650, 2, pending.txn }, "confirmed before answering")
+		T.eq({ saved.currencies.coins, saved.resources[CRYSTAL], saved.abilities.pendingReroll.txn }, { 500, 2, pending.txn }, "confirmed before answering")
 		T.eq(#g.env.logs("REROLL_STARTED"), 1)
 	end)
 
 	T.test("start: not enough coins or no crystal changes nothing", function()
-		for _, case in { { 349, 1, "InsufficientCoins" }, { 1000, 0, "InsufficientResource" }, { 0, 0, "InsufficientCoins" } } do
+		for _, case in { { 499, 1, "InsufficientCoins" }, { 1000, 0, "InsufficientResource" }, { 0, 0, "InsufficientCoins" } } do
 			local g = game(case[1], case[2])
 			local player = g.p[1]
 			local result = start(g, player, "SynRare")
@@ -286,11 +286,11 @@ return function(T)
 		g.env.removePlayer(player)
 		g.env.advance(10)
 		local saved = g.env.dataStore().data[KEY]
-		T.eq({ saved.abilities.pendingReroll.txn, saved.currencies.coins, saved.resources[CRYSTAL] }, { result.pending.txn, 650, 1 })
+		T.eq({ saved.abilities.pendingReroll.txn, saved.currencies.coins, saved.resources[CRYSTAL] }, { result.pending.txn, 500, 1 })
 		player = g.env.addPlayer(1)
 		g.env.advance(2)
 		T.eq(get(g, player), { ok = true, pending = result.pending }, "exactly the saved candidate")
-		T.eq(wallet(g, player), { 650, 1 }, "no refund")
+		T.eq(wallet(g, player), { 500, 1 }, "no refund")
 		T.eq(start(g, player, "SynRare").pending, result.pending, "no new draw")
 		T.eq(accept(g, player, result.pending.txn), { ok = true, confirmed = true })
 		T.eq(statsOnly(saveNow(g).abilities.rolls.SynRare), result.pending.candidate)
@@ -365,7 +365,7 @@ return function(T)
 
 	---------------------------------------------------------------- eligibility
 	T.test("eligibility: not owned, starter, Energy Blast, test skills only in DevMode once granted; bad ids", function()
-		local g = game(5000, 5)
+		local g = game(20000, 5)
 		local player = g.p[1]
 		for _, case in {
 			{ "SynMythic", "NotOwned" },
@@ -380,13 +380,13 @@ return function(T)
 		} do
 			T.eq(start(g, player, case[1]), { ok = false, reason = case[2] }, tostring(case[1]))
 		end
-		T.eq(wallet(g, player), { 5000, 5 }, "no refusal spends anything")
+		T.eq(wallet(g, player), { 20000, 5 }, "no refusal spends anything")
 		T.eq(g.Progression.grantTestSkillsAsAdmin(player), 6)
 		local test = start(g, player, "TestMythic")
 		T.eq(test.ok, true, "a granted test skill in DevMode")
 		local section = g.Data.getSection(player, "abilities")
 		T.eq({ section.pendingReroll, section.testPendingReroll.abilityId }, { nil, "TestMythic" }, "kept apart from the official pending")
-		T.eq(wallet(g, player), { 3500, 4 }, "Mythic price")
+		T.eq(wallet(g, player), { 5000, 4 }, "Mythic price")
 		T.eq(start(g, player, "SynCommon").reason, "Pending", "one reroll at a time among the visible pendings")
 		local before = rollOf(g, player, "TestMythic", "testRolls")
 		T.eq(accept(g, player, test.pending.txn), { ok = true, confirmed = true })
@@ -645,7 +645,7 @@ return function(T)
 		end
 		T.eq(details.milestones[1].rarity, "Common")
 		T.eq({ details.slots.level, details.slots.activeOpen, details.slots.passiveOpen, #details.slots.passiveLevels }, { 1, 2, 5, 20 })
-		T.eq({ details.reroll.crystals, details.reroll.coins, details.reroll.saved, details.reroll.rev, details.reroll.costs.Rare, details.reroll.crystalCost }, { 3, 1234, true, 0, 350, 1 })
+		T.eq({ details.reroll.crystals, details.reroll.coins, details.reroll.saved, details.reroll.rev, details.reroll.costs.Rare, details.reroll.crystalCost }, { 3, 1234, true, 0, 500, 1 })
 		local result = start(g, player, "SynRare", 0)
 		local after = Details.describe(player)
 		T.eq({ after.reroll.pending, after.reroll.rev, after.reroll.crystals }, { result.pending, 1, 2 }, "the pending of RerollService.get")

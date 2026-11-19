@@ -6,6 +6,7 @@ local Config = ReplicatedStorage.Shared.Config
 local Items = require(Config.Items)
 local Rarities = require(Config.Rarities)
 local Log = require(ReplicatedStorage.Shared.Log)
+local GainModifiers = require(script.Parent.Economy.GainModifiers)
 local GameEvents = require(script.Parent.GameEvents)
 local InventoryService = require(script.Parent.InventoryService)
 local PlayerDataService = require(script.Parent.PlayerDataService)
@@ -19,23 +20,27 @@ local rng = Random.new()
 
 local RewardService = {}
 
-local function computeCoins(bossConfig): number
+-- Coins of a win (Phase 3 B1): half the original formula times the category,
+-- times the player's Wealth bonus (combat coins only, B6). One floor at the end.
+local function computeCoins(player: Player, bossConfig): number
 	local rules = RewardConfig.Coins
 	local coins = rules.Base + bossConfig.maxHealth * rules.PerHealth
 	for _, itemId in bossConfig.itemIds do
 		local item = Items[itemId]
 		coins += (item and rules.PerItemRarity[item.rarity]) or 0
 	end
-	return math.floor(coins)
+	local categoryMult = rules.CategoryMult[bossConfig.category or "Standard"] or 1
+	return math.floor(coins * rules.Scale * categoryMult * GainModifiers.multiplier(player, "Coins"))
 end
 
 -- XP for defeating this boss. `category` and `xpMultiplier` are optional fields
 -- of the boss configuration, reserved for future boss tiers and modifiers.
-local function computeXp(bossConfig): number
+-- The player's Experience bonus applies (combat XP only, Phase 3 B6).
+local function computeXp(player: Player, bossConfig): number
 	local rules = RewardConfig.Xp
 	local categoryMult = rules.CategoryMult[bossConfig.category or "Standard"] or 1
 	local modifierMult = if type(bossConfig.xpMultiplier) == "number" then bossConfig.xpMultiplier else 1
-	return math.floor(rules.Base * categoryMult * modifierMult)
+	return math.floor(rules.Base * categoryMult * modifierMult * GainModifiers.multiplier(player, "Xp"))
 end
 
 -- Unowned items this boss composition can drop, lowest rarity first.
@@ -70,11 +75,14 @@ local function getCandidates(player: Player, bossConfig): { string }
 end
 
 -- At most one item per defeat. Misses are counted so the pity rule can guarantee the drop.
+-- Fortune (Phase 3 B6) raises the random chance relatively, capped at 1; the
+-- guaranteed (pity) drop and eligibility do not change.
 local function rollItem(player: Player, bossConfig): string?
+	local fortune = GainModifiers.multiplier(player, "DropChance")
 	for _, itemId in getCandidates(player, bossConfig) do
 		local rarity = Items[itemId].rarity
 		local attempts = PlayerDataService.getDropMisses(player, itemId) + 1
-		if attempts >= RewardConfig.Pity[rarity] or rng:NextNumber() < RewardConfig.DropChance[rarity] then
+		if attempts >= RewardConfig.Pity[rarity] or rng:NextNumber() < math.min(RewardConfig.DropChance[rarity] * fortune, 1) then
 			PlayerDataService.setDropMisses(player, itemId, nil)
 			return itemId
 		end
@@ -103,7 +111,7 @@ function RewardService.grantBossDefeat(player: Player, boss)
 
 	-- No yields below: coins, XP, pity counters and the item change together,
 	-- under the same once-per-boss guard above.
-	local coins = computeCoins(boss.config)
+	local coins = computeCoins(player, boss.config)
 	local totalCoins = PlayerDataService.addCoins(player, coins)
 	local itemId = rollItem(player, boss.config)
 	if itemId and not InventoryService.addItem(player, itemId) then
@@ -114,7 +122,7 @@ function RewardService.grantBossDefeat(player: Player, boss)
 	if itemId then
 		Log.info("REWARD_ITEM_UNLOCKED", MODULE, { userId = player.UserId, itemId = itemId })
 	end
-	local progress = ProgressionService.grantXp(player, computeXp(boss.config))
+	local progress = ProgressionService.grantXp(player, computeXp(player, boss.config))
 	RewardRemote:FireClient(player, {
 		coins = coins,
 		totalCoins = totalCoins or PlayerDataService.getCoins(player) or 0,

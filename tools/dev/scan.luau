@@ -247,6 +247,11 @@ local function runRemotes()
 	-- Remotes whose client side belongs to another stage or session: a note, not a
 	-- problem, until the client uses them (then the entry must be removed).
 	local AWAITING_CLIENT = {
+		GetDaily = "Phase 3 U-A (Desktop): daily window",
+		DailyUpdate = "Phase 3 U-A (Desktop): daily window",
+		UseConsumable = "Phase 3 U-A (Desktop): potions",
+		ShopAction = "Phase 3 U-A (Desktop): merchant window",
+		EconomyEvent = "Phase 3 U-A (Desktop): potion timers and merchant notice",
 	}
 	local names = {}
 	for name in declared do
