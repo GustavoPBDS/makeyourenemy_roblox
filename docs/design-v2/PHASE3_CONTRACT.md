@@ -535,4 +535,5 @@ relativa (não aprovada). Não haverá trading no lançamento.
 |---|---|
 | 2026-11-19 | Rascunho do CLI |
 | 2026-11-19 | **Congelado:** B1–B6 aprovadas; teto de ganho removido; conversão e overflow definidos; ciclo exato; tabela de recompensas; divisão CLI × Desktop com fundação do CLI e esqueletos para o Desktop |
-| 2026-11-19 | F-CLI e D-A implementadas na `content` (502 testes no harness); aguardam integração |
+| 2026-11-19 | F-CLI e D-A implementadas e integradas na `main` (`b593131`) |
+| 2026-11-19 | X-A: `Admin/DailyActions` (perfil real + sandbox isolado com relógio próprio) e `Admin/EconomyActions` (leitura) na `content` |

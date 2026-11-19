@@ -201,6 +201,7 @@ Fila e reserva não fazem yield: cada checar-e-mudar é atômico. Os únicos yie
 | Bônus de ganho (moedas, XP, chance de drop, Mastery XP) | `Economy/GainModifiers.setSource(player, fonte, tipo, bônus)`; aplicado só em `RewardService` (moedas/XP/drop de combate) e `MasteryService.mxpOf` (MXP natural). Missões, diárias e admin nunca passam pelo multiplicador |
 | Troca paga com ganho (compra, recompensa idempotente) | `PlayerDataService.exchange` (veto pela função) |
 | Missão diária | só dados em `Config/Daily.Pool` (tipos Counter de `Quests/ObjectiveTypes`); sorteio em `Daily/DailyGenerator`, ciclo em `Daily/DailyCycle`, regras em `Daily/DailyService` |
+| Ação de painel da Fase 3 | `Admin/DailyActions` (perfil real e sandbox: cópia em memória do `daily` com relógio próprio, nada salvo nem concedido) e `Admin/EconomyActions` (leitura; calendário por aritmética, nunca mexe no relógio) |
 | Poções e mercadores | `Economy/BoostService` e `Economy/ShopService` (esqueletos do CLI; regras pelo Desktop, contrato da Fase 3 seções 5 e 6) |
 | Novo item | `Config/Items` (+ `RewardConfig.Drops`, `Config/Accessories`) |
 | Novo objeto interativo (NPC, altar, inscrição, fragmento, mecanismo) | No mapa: Model ou BasePart com a tag `QuestObject` e o atributo `QuestObjectId` (seção 12). Nenhum script por objeto. Para algo que não seja missão reagir à interação, ouvir `GameEvents.on("WorldInteraction", ...)` |
