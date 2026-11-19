@@ -61,6 +61,8 @@ return {
 	},
 	WindDodgeWindow = 3, -- seconds
 
+	ReadCooldown = 0.5, -- seconds between two GetMastery reads of one player
+
 	-- Permanent bonus per milestone (every Step levels), as stat modifiers
 	-- (Config/PlayerStats). Damage Reduction belongs to no Mastery.
 	Buffs = {
@@ -86,7 +88,13 @@ return {
 
 	-- Official proofs (owner content): Proofs[element][milestone] = {
 	--   id, name, description?, objectives = { { id, type, scope, ... } },
-	--   requires = { contentTag }?, solo = false (with `soloReason`)?, supreme = true (milestone 100) }
+	--   requires = { contentTag | capability }?   off = unavailable for everyone
+	--   requirements = { level?, abilities?, equipped?, quests?, mastery = { [element] = level }? }?
+	--                                              the player's conditions (Quests/Requirements)
+	--   solo = false (with `soloReason`)?, supreme = true (milestone 100) }
+	-- Capabilities are those of server/Combat/CombatFacts.Capabilities (Heal, Absorb...).
+	-- No cycle between proofs and the Mastery a skill asks for (contract 6.3):
+	-- a proof of milestone G of E may ask for a skill whose Mastery of E is < G.
 	-- Objective types are those of server/Quests/ObjectiveTypes (not Live).
 	-- scope: "cumulative" (counts since the activation of the track),
 	-- "open" (only while the proof is open), "encounter" (within one encounter).

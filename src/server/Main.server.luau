@@ -6,6 +6,7 @@ local AdminService = require(script.Parent.AdminService)
 local ArenaService = require(script.Parent.ArenaService)
 local CombatService = require(script.Parent.CombatService)
 local InventoryService = require(script.Parent.InventoryService)
+local MasteryService = require(script.Parent.MasteryService)
 local PlayerDataService = require(script.Parent.PlayerDataService)
 local PlayerStatsService = require(script.Parent.PlayerStatsService)
 local ProgressionService = require(script.Parent.ProgressionService)
@@ -31,6 +32,7 @@ WorldInteractionService.start()
 ResourceService.start()
 RerollService.init()
 SkillDetailsService.init()
+MasteryService.start()
 
 Remotes.GetInventory.OnServerInvoke = function(player: Player)
 	local ready = PlayerDataService.waitUntilReady(player) -- yields until data is loaded
@@ -92,6 +94,12 @@ end
 -- slots, reroll cost and pending), all computed on the server. Own rate limit.
 Remotes.GetSkillDetails.OnServerInvoke = function(player: Player)
 	return SkillDetailsService.request(player)
+end
+
+-- Read only: the Elemental Mastery of the running track (levels, reserve, open
+-- proof and why it is unavailable). No argument is read. Own rate limit.
+Remotes.GetMastery.OnServerInvoke = function(player: Player)
+	return MasteryService.request(player)
 end
 
 -- Quests the player may see (secret ones are left out by the server).

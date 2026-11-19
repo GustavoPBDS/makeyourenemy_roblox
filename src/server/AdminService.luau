@@ -34,6 +34,7 @@ local Log = require(ReplicatedStorage.Shared.Log)
 local AdminConfig = require(script.Parent.Admin.AdminConfig)
 local ArenaService = require(script.Parent.ArenaService)
 local InventoryService = require(script.Parent.InventoryService)
+local MasteryService = require(script.Parent.MasteryService)
 local PlayerDataService = require(script.Parent.PlayerDataService)
 local PlayerStatsService = require(script.Parent.PlayerStatsService)
 local ProgressionService = require(script.Parent.ProgressionService)
@@ -43,7 +44,7 @@ local SkillService = require(script.Parent.SkillService)
 local RerollService = require(script.Parent.RerollService)
 
 local MODULE = "AdminService"
-local ACTION_MODULES = { "ProgressionActions", "SkillActions", "InventoryActions", "ResourceActions", "QuestActions", "PlayerActions", "ArenaActions" }
+local ACTION_MODULES = { "ProgressionActions", "SkillActions", "InventoryActions", "ResourceActions", "QuestActions", "PlayerActions", "ArenaActions", "MasteryActions" }
 local REFRESH = "Refresh" -- built in: only returns the current picture
 local MAX_ID_LENGTH = 100
 
@@ -173,6 +174,7 @@ local function describePlayer(player: Player)
 	info.items = InventoryService.getItemIds(player)
 	info.resources = PlayerDataService.getResources(player)
 	info.quests = quests
+	info.mastery = MasteryService.describe(player) -- running track, or nil
 	return info
 end
 

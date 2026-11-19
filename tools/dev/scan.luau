@@ -244,6 +244,11 @@ local function runRemotes()
 		eachMatch(file, "Remotes%.([%w_]+)", use)
 	end
 
+	-- Remotes whose client side belongs to another stage or session: a note, not a
+	-- problem, until the client uses them (then the entry must be removed).
+	local AWAITING_CLIENT = {
+		GetMastery = "Mastery UI, Desktop (docs/design-v2/PROMPT_DESKTOP_MASTERY_UI.md)",
+	}
 	local names = {}
 	for name in declared do
 		table.insert(names, name)
@@ -255,7 +260,13 @@ local function runRemotes()
 		if #where.server == 0 then
 			problem(`remote {name} is declared but never used by the server`)
 		end
-		if #where.client == 0 then
+		if AWAITING_CLIENT[name] then
+			if #where.client > 0 then
+				problem(`remote {name} is used by the client now: remove it from AWAITING_CLIENT in tools/dev/scan`)
+			else
+				note(`remote {name} awaits its client: {AWAITING_CLIENT[name]}`)
+			end
+		elseif #where.client == 0 then
 			problem(`remote {name} is declared but never used by the client`)
 		end
 	end

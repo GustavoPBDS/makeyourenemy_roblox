@@ -10,11 +10,24 @@
 --               encounter latches the objective into entry.trial
 -- Objective ids inside those states are "<proofId>/<objectiveId>".
 -- Nothing here completes a proof that is unavailable.
+--
+-- A proof has two kinds of condition:
+--   requires      { tag }: content tags of Config/Mastery.Content or combat
+--                 capabilities of Combat/CombatFacts.Capabilities. One that is
+--                 off makes the proof UNAVAILABLE for everyone (contract 6.4).
+--   requirements  a Quests/Requirements table (level, abilities, equipped,
+--                 quests, mastery): conditions of the player, checked when the
+--                 proof would complete. The validator refuses cycles between
+--                 proofs and the Mastery a skill asks for (contract 6.3).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Mastery = require(ReplicatedStorage.Shared.Config.Mastery)
+local Config = ReplicatedStorage.Shared.Config
+local Abilities = require(Config.Abilities)
+local Mastery = require(Config.Mastery)
 local ObjectiveTypes = require(script.Parent.Parent.Quests.ObjectiveTypes)
 local QuestLogic = require(script.Parent.Parent.Quests.QuestLogic)
+local Requirements = require(script.Parent.Parent.Quests.Requirements)
+local CombatFacts = require(script.Parent.Parent.Combat.CombatFacts)
 local GameEvents = require(script.Parent.Parent.GameEvents)
 
 local Types = ObjectiveTypes.Types
@@ -23,12 +36,56 @@ local MasteryProofs = {}
 
 local SCOPES = { cumulative = true, open = true, encounter = true }
 
+---------------------------------------------------------------- requirement "mastery"
+-- requirements.mastery = { [element] = level }: the player's level in each
+-- element (running track) is at least that. The level comes from MasteryService
+-- (setLevelReader); without it every level reads 0.
+local levelReader: ((player: Player, element: string) -> number)? = nil
+function MasteryProofs.setLevelReader(reader: (player: Player, element: string) -> number)
+	levelReader = reader
+end
+
+local function validateMasteryLevels(value: any): string?
+	if type(value) ~= "table" or next(value) == nil then
+		return "must be { [element] = level }"
+	end
+	for element, level in value do
+		if not table.find(Mastery.Elements, element) then
+			return `unknown element {tostring(element)}`
+		elseif type(level) ~= "number" or level % 1 ~= 0 or level < 1 or level > Mastery.MaxLevel then
+			return `{element} must be a whole level from 1 to {Mastery.MaxLevel}`
+		end
+	end
+	return nil
+end
+
+Requirements.register("mastery", {
+	validate = validateMasteryLevels,
+	list = function(player, value)
+		local elements = {}
+		for element in value do
+			table.insert(elements, element)
+		end
+		table.sort(elements)
+		local items = {}
+		for _, element in elements do
+			local level = if levelReader then levelReader(player, element) else 0
+			table.insert(items, { text = `Reach {element} Mastery {value[element]}`, met = level >= value[element] })
+		end
+		return items
+	end,
+})
+
+local function isTag(tag: any): boolean
+	return Mastery.Content[tag] ~= nil or CombatFacts.Capabilities[tag] ~= nil
+end
+
 local function objectivesOf(proof: any): { any }
 	return if type(proof) == "table" and type(proof.objectives) == "table" then proof.objectives else {}
 end
 
 -- Problems of a catalog ({ [element] = { [milestone] = proof } }), as text.
-function MasteryProofs.validate(catalog: any): { string }
+function MasteryProofs.validate(catalog: any, abilities: any?): { string }
 	local problems = {}
 	local function bad(text: string)
 		table.insert(problems, text)
@@ -70,9 +127,13 @@ function MasteryProofs.validate(catalog: any): { string }
 				bad(`{where}: a proof that cannot be done alone needs soloReason`)
 			end
 			for _, tag in proof.requires or {} do
-				if Mastery.Content[tag] == nil then
-					bad(`{where}: unknown content {tostring(tag)}`)
+				if not isTag(tag) then
+					bad(`{where}: unknown content or capability {tostring(tag)}`)
 				end
+			end
+			local problem = Requirements.validate(proof.requirements, "requirements")
+			if problem then
+				bad(`{where}: {problem}`)
 			end
 			local objectives = objectivesOf(proof)
 			if #objectives == 0 then
@@ -97,6 +158,86 @@ function MasteryProofs.validate(catalog: any): { string }
 					end
 				end
 			end
+		end
+	end
+	if #problems == 0 then
+		for _, problem in MasteryProofs.cycles(catalog, abilities or Abilities) do
+			bad(problem)
+		end
+	end
+	return problems
+end
+
+-- Cycles between proofs and the Mastery that skills ask for (contract 6.3).
+-- Node "E[G]" = the proof of milestone G of element E. It depends on:
+--   E[G - Step]                  (it only opens after the previous one);
+--   E2[m] for requirements.mastery { E2 = L }, m = the last milestone <= L
+--                                (reaching L needs every proof up to m);
+--   the same for the requirements.mastery of each skill in
+--   requirements.abilities or requirements.equipped (Abilities[id]).
+-- So a proof of milestone G of E may ask for a skill whose Mastery of E is < G.
+function MasteryProofs.cycles(catalog: any, abilities: any): { string }
+	local function node(element: string, milestone: number): string
+		return `{element}[{milestone}]`
+	end
+	local function addMastery(out: { string }, levels: any)
+		if type(levels) ~= "table" then
+			return
+		end
+		for element, level in levels do
+			if type(level) == "number" and level >= Mastery.Step then
+				table.insert(out, node(element, level - level % Mastery.Step))
+			end
+		end
+	end
+	local function depsOf(element: string, milestone: number): { string }
+		local out = {}
+		if milestone > Mastery.Step then
+			table.insert(out, node(element, milestone - Mastery.Step))
+		end
+		local proof = catalog[element] and catalog[element][milestone]
+		local requirements = type(proof) == "table" and proof.requirements
+		if type(requirements) == "table" then
+			addMastery(out, requirements.mastery)
+			for _, key in { "abilities", "equipped" } do
+				for _, abilityId in (type(requirements[key]) == "table" and requirements[key]) or {} do
+					local definition = abilities[abilityId]
+					addMastery(out, definition and definition.requirements and definition.requirements.mastery)
+				end
+			end
+		end
+		table.sort(out)
+		return out
+	end
+	local problems, color, path = {}, {}, {}
+	local function visit(id: string, element: string, milestone: number)
+		color[id] = 1 -- on the current path
+		table.insert(path, id)
+		for _, dep in depsOf(element, milestone) do
+			if color[dep] == 1 then
+				local from = table.find(path, dep) :: number
+				table.insert(problems, `cycle: {table.concat(path, " -> ", from)} -> {dep}`)
+			elseif color[dep] == nil then
+				local depElement, depMilestone = string.match(dep, "^(.-)%[(%d+)%]$")
+				visit(dep, depElement :: string, tonumber(depMilestone) :: number)
+			end
+		end
+		table.remove(path)
+		color[id] = 2 -- done
+	end
+	local roots = {}
+	for element, proofs in catalog do
+		for milestone in proofs do
+			table.insert(roots, { element, milestone })
+		end
+	end
+	table.sort(roots, function(a, b)
+		return if a[1] == b[1] then a[2] < b[2] else a[1] < b[1]
+	end)
+	for _, root in roots do
+		local id = node(root[1], root[2])
+		if color[id] == nil then
+			visit(id, root[1], root[2])
 		end
 	end
 	return problems
@@ -131,14 +272,19 @@ function MasteryProofs.index(catalog: any): Index
 	return index
 end
 
--- (true) or (false, reason): "NotDefined", "Content:<tag>", "Event:<name>".
+-- (true) or (false, reason): "NotDefined", "Content:<tag>", "Capability:<name>",
+-- "Event:<name>". The player's `requirements` are not part of it.
 function MasteryProofs.availability(proof: any?): (boolean, string?)
 	if not proof then
 		return false, "NotDefined"
 	end
 	for _, tag in proof.requires or {} do
-		if Mastery.Content[tag] ~= true then
-			return false, `Content:{tag}`
+		if Mastery.Content[tag] ~= nil then
+			if Mastery.Content[tag] ~= true then
+				return false, `Content:{tag}`
+			end
+		elseif CombatFacts.Capabilities[tag] ~= true then
+			return false, `Capability:{tag}`
 		end
 	end
 	for _, objective in proof.objectives do

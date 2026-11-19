@@ -203,7 +203,7 @@ return function(T)
 			Plasma = {},
 		}
 		local problems = table.concat(P.validate(bad), "\n")
-		for _, expected in { "milestone must be a multiple", "Live types", "repeated", "scope must be", "only milestone 100", "unknown content Moon", "soloReason", "needs objectives", "unknown element Plasma" } do
+		for _, expected in { "milestone must be a multiple", "Live types", "repeated", "scope must be", "only milestone 100", "unknown content or capability Moon", "soloReason", "needs objectives", "unknown element Plasma" } do
 			T.ok(string.find(problems, expected, 1, true) ~= nil, `reports: {expected}`)
 		end
 		local index = P.index(config.TestProofs)
