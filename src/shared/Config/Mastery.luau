@@ -63,6 +63,16 @@ return {
 
 	ReadCooldown = 0.5, -- seconds between two GetMastery reads of one player
 
+	-- Mastery stages by level (Game Design V2 §22 / contract 6.1): a level belongs
+	-- to the first stage whose `upTo` is >= it. Display only (GetMastery `stage`).
+	Stages = {
+		{ upTo = 20, name = "Apprentice" },
+		{ upTo = 40, name = "Adept" },
+		{ upTo = 60, name = "Expert" },
+		{ upTo = 80, name = "Master" },
+		{ upTo = 100, name = "Grandmaster" },
+	},
+
 	-- Permanent bonus per milestone (every Step levels), as stat modifiers
 	-- (Config/PlayerStats). Damage Reduction belongs to no Mastery.
 	Buffs = {

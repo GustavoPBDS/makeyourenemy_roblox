@@ -89,6 +89,9 @@ return function(T)
 		T.eq(a.entry("Fire", "official"), nil, "DevMode: the official track receives nothing")
 		local view = a.Mastery.describe(a.player)
 		T.eq({ view.track, view.elements.Fire.open.id, view.elements.Fire.open.available }, { "test", "TestFire05", true })
+		-- display fields of the Mastery UI: the reserve limit is B -> B + Step, the stage comes from the level
+		T.eq({ view.elements.Fire.reserveCap, view.elements.Fire.stage }, { a.Math.cum(10) - a.Math.cum(5), "Apprentice" })
+		T.eq({ a.Math.reserveCap(95), a.Math.stage(0), a.Math.stage(21), a.Math.stage(100) }, { 0, "Apprentice", "Adept", "Grandmaster" })
 	end)
 
 	T.test("real Dash dodge gives no Wind MXP; a SIMULATED Wind hit within the window credits it once, in the same encounter", function()
