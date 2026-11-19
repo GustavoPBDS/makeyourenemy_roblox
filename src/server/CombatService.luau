@@ -8,9 +8,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Geometry = require(ReplicatedStorage.Shared.Geometry)
 local Log = require(ReplicatedStorage.Shared.Log)
-local GameEvents = require(script.Parent.GameEvents)
 local PlayerStatsService = require(script.Parent.PlayerStatsService)
 local StatFormulas = require(script.Parent.Progression.StatFormulas)
+local CombatFacts = require(script.Parent.Combat.CombatFacts)
 
 local CombatFx = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CombatFx")
 
@@ -70,37 +70,56 @@ end
 -- CritDamage are applied here, once. `exceptions` is the ability definition (or
 -- nil): it may declare ignoreDamageBonus / canCrit = false. `ability` is given
 -- only when the rules of the hit are not the skill's own (a status effect): it
--- is the definition of the skill the damage is credited to.
+-- is the definition of the skill the damage is credited to. `delivery` says how
+-- it landed: "Hit" (default), "Area" (one target of an area) or "Status" (a tick
+-- of a status, whose id is `exceptions.id`).
+-- Every call that removes health is ONE DamageDealt fact (CombatFacts), with the
+-- health actually removed (no overkill) and `killing` on the hit that ends the boss.
 -- Returns true if damage was applied.
-function CombatService.damageBoss(player: Player, boss, baseDamage: number, exceptions: any?, ability: any?): boolean
+function CombatService.damageBoss(player: Player, boss, baseDamage: number, exceptions: any?, ability: any?, delivery: string?): boolean
 	if not boss or not boss:IsAlive() then
 		return false
 	end
+	local modifiers = CombatFacts.modifiersFor(player, boss) -- authored modifiers active on this hit (none yet)
 	local damage, critical = StatFormulas.outgoingDamage(baseDamage, PlayerStatsService.get(player), rng:NextNumber(), exceptions)
 	local before = boss.humanoid.Health
 	boss:TakeDamage(damage, player)
 	CombatService.sendFx(player, "BossHit", boss.model, display(damage), critical)
 	local removed = before - boss.humanoid.Health -- no overkill
 	if removed > 0 then
-		GameEvents.fire("DamageDealt", player, { amount = removed, ability = ability or exceptions })
+		local kind = delivery or "Hit"
+		CombatFacts.damageDealt(player, boss, ability or exceptions, removed, {
+			delivery = kind,
+			statusId = if kind == "Status" and exceptions then exceptions.id else nil,
+			critical = critical,
+			killing = boss.humanoid.Health <= 0,
+			modifiers = modifiers,
+		})
 	end
 	return true
 end
 
 -- `boss` (optional) is the boss that caused the damage: what each player took
 -- from it is kept on the boss (`damageTaken`), for facts such as "won without
--- being hit".
-function CombatService.damagePlayer(player: Player, amount: number, boss: any?): boolean
+-- being hit", and announced as a PlayerDamaged fact with the health actually
+-- removed. `bossAbilityId` is the boss ability that hit (nil: basic attack).
+function CombatService.damagePlayer(player: Player, amount: number, boss: any?, bossAbilityId: string?): boolean
 	local root = CombatService.getAliveRoot(player)
 	if not root then
 		return false
 	end
 	local humanoid = (root.Parent :: Instance):FindFirstChildOfClass("Humanoid") :: Humanoid
 	local damage = StatFormulas.incomingDamage(amount, PlayerStatsService.get(player)) -- DamageReduction
+	local before = humanoid.Health
 	humanoid:TakeDamage(damage)
 	if boss and damage > 0 then
 		boss.damageTaken = boss.damageTaken or {}
 		boss.damageTaken[player.UserId] = (boss.damageTaken[player.UserId] or 0) + damage
+	end
+	local removed = before - math.max(humanoid.Health, 0) -- no overkill; nothing through a ForceField
+	if boss and removed > 0 then
+		local prevented = if type(amount) == "number" and amount == amount then math.max(0, amount - damage) else 0
+		CombatFacts.playerDamaged(player, boss, removed, bossAbilityId, prevented, humanoid.MaxHealth)
 	end
 	CombatService.sendFx(player, "PlayerHit", display(damage))
 	return true

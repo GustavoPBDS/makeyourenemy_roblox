@@ -40,4 +40,13 @@ function EncounterScaling.compute(totalPower: number): (number, number)
 	return healthMult, damageMult
 end
 
+-- Health this boss would have against `player` alone: the same formula as the
+-- arena (compute on that player's power), applied to the base health the same
+-- way Boss:SetScale does. Normalises contribution facts (Phase 2 contract 4.4):
+-- killing a boss alone is worth about 1.0 at any power.
+function EncounterScaling.soloHealth(baseHealth: number, player: Player?): number
+	local healthMult = EncounterScaling.compute(EncounterScaling.getPlayerPower(player))
+	return math.max(1, math.floor(baseHealth * healthMult))
+end
+
 return EncounterScaling

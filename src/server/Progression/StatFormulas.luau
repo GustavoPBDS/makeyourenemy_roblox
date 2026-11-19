@@ -112,4 +112,51 @@ function StatFormulas.effectiveHealth(stats: Stats): number
 	return stats.MaxHealth / (1 - stats.DamageReduction)
 end
 
+
+-- Damage a hit owes to temporary modifiers that someone applied (buffs on the
+-- attacker, debuffs on the target). `removed` is the health the hit actually
+-- removed; `modifiers` = { { userId, kind = "buff" | "debuff", mult } }, where
+-- `mult` is the EXPECTED damage multiplier of that modifier (a crit modifier
+-- counts by its expectation, never by whether this hit was critical).
+--   attributable = removed * (1 - 1 / M),  M = product of every valid mult
+--   each author's part is proportional to ln(mult)
+-- The total never exceeds `removed`. Modifiers the attacker applied to
+-- themselves count in M (they did raise the hit) but earn no support credit.
+-- Invalid or non-increasing multipliers (not finite, <= 1) are ignored.
+-- Returns { { userId, kind, amount } }, one entry per (author, kind).
+function StatFormulas.attributeDamage(removed: number, modifiers: { any }?, attackerUserId: number?): { { userId: number, kind: string, amount: number } }
+	local result = {}
+	if not isFinite(removed) or removed <= 0 or type(modifiers) ~= "table" then
+		return result
+	end
+	local valid, logSum = {}, 0
+	for _, modifier in modifiers do
+		if type(modifier) == "table" and isFinite(modifier.mult) and modifier.mult > 1
+			and type(modifier.userId) == "number" and (modifier.kind == "buff" or modifier.kind == "debuff")
+		then
+			local weight = math.log(modifier.mult)
+			logSum += weight
+			table.insert(valid, { userId = modifier.userId, kind = modifier.kind, weight = weight })
+		end
+	end
+	if logSum <= 0 then
+		return result
+	end
+	local attributable = removed * (1 - math.exp(-logSum)) -- 1 - 1/M
+	local index: { [string]: any } = {}
+	for _, entry in valid do
+		if entry.userId ~= attackerUserId then
+			local key = `{entry.userId}:{entry.kind}`
+			local slot = index[key]
+			if not slot then
+				slot = { userId = entry.userId, kind = entry.kind, amount = 0 }
+				index[key] = slot
+				table.insert(result, slot)
+			end
+			slot.amount += attributable * entry.weight / logSum
+		end
+	end
+	return result
+end
+
 return StatFormulas

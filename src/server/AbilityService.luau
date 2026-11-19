@@ -15,6 +15,7 @@ local Abilities = require(Config.Abilities)
 local Log = require(ReplicatedStorage.Shared.Log)
 local CombatService = require(script.Parent.CombatService)
 local GameEvents = require(script.Parent.GameEvents)
+local CombatFacts = require(script.Parent.Combat.CombatFacts)
 local SkillService = require(script.Parent.SkillService)
 
 local MODULE = "AbilityService"
@@ -93,6 +94,9 @@ function AbilityService.use(player: Player, boss, action: any, direction: any): 
 
 	playerCooldowns[cooldownKey] = now
 	GameEvents.fire("SkillUsed", player, { abilityId = cooldownKey, ability = def })
+	if CombatFacts.isMovement(def) then -- the server's record of a dash, for dodges
+		CombatFacts.noteMovement(player, cooldownKey, def)
+	end
 	behaviour(player, boss, def, root.Position, flat.Unit, cooldownKey)
 	return true, nil
 end
