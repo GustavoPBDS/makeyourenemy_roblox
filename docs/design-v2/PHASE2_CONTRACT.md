@@ -1,6 +1,7 @@
 # Contrato da Fase 2: Mastery elemental, eventos de combate e nova curva de XP
 
-Rascunho do CLI, 2026-11-19, base `main@d872e98`. **Aguarda a aprovação do dono.** Nada daqui está implementado.
+**CONGELADO em 2026-11-19**: direção aprovada pelo dono, com as decisões A1–A4 e as condições do V4 (seção 11).
+Base `main@d872e98`. Mudança daqui em diante: nova linha na seção 12, aprovada pelo dono.
 Regras de design: `GAME_DESIGN_V2.md` §22 (decisões do dono de 2026-11-19), §2 e §7. Fase 1 intacta (`PHASE1_COMPLETION.md`).
 
 Marcas:
@@ -48,6 +49,7 @@ Regra: um dono por arquivo em cada etapa; a outra sessão pede a mudança, não 
 | `server/CombatService`, `StatusEffects`, `Skills/*`, `AbilityService`, `BossAbilityService`, `BossAI` | **dono** | — |
 | `server/ArenaService`, `server/EncounterScaling` | **dono** | — |
 | `server/Progression/StatFormulas` (fórmula de atribuição) | **dono** | — |
+| `Config/GameConfig` | **dono** (se precisar de config de combate) | não toca na fase (a chave da Mastery fica em `Config/Mastery`) |
 | `server/Combat/*` (novo: `EncounterLedger`, `CombatFacts`) | **dono** | só leitura pela API |
 | `tests/harness/Fake.luau` | **dono** | pede mudança |
 | `tests/specs/CombatEvents.spec` (novo), `Combat.spec`, `Arena.spec`, `Boss.spec`, `Fireball.spec` | **dono** | — |
@@ -102,7 +104,7 @@ O jogador do `GameEvents.fire(name, player, payload)` é sempre o **autor**.
 | `DamageDealt` (existe; estendido) | vida realmente removida do boss | `amount` (sem overkill), `ability` (compatível), `delivery` = `"Hit"`/`"Area"`/`"Status"`, `statusId`, `critical`, `killing`, `normalized` = `amount / soloHealth`, `attributed = { { userId, kind = "buff"/"debuff", amount } }` | **implementar** (`attributed` vazio em produção) |
 | `PlayerDamaged` | dano recebido do boss, depois da redução | `amount`, `bossAbilityId`, `prevented` (só informativo) | **implementar** |
 | `StatusApplied` | efeito aplicado a um alvo vivo, não imune | `statusId`, `kind` (`"DoT"`, …), `duration` | **implementar** (Burn) |
-| `Dodged` | ataque de área do boss evitado (regra abaixo) | `bossAbilityId`, `viaDash`, `windup` | **implementar** |
+| `Dodged` | ataque de área do boss evitado (regra abaixo) | `bossAbilityId`, `windup`, `viaAbilityId` (`"Dash"` ou a skill de movimento usada), `element`/`derived` dessa skill (`nil` para o Dash); o `factId` identifica a esquiva | **implementar** |
 | `EncounterEnded` | fim do encontro, uma vez por participante | `result` = `"Victory"`/`"Wipe"`/`"Ended"`, `duration`, resumo do ledger do jogador (seção 3.4) | **implementar** |
 | `HealDone` | cura efetiva em um jogador | `beneficiary`, `amount` = `min(cura, vida faltante, poço curável)`, `normalized` = `amount / MaxHealth do beneficiário` | só contrato (não há cura) |
 | `DamageAbsorbed` | escudo absorve dano que chegaria | `beneficiary`, `amount`, `normalized` | só contrato |
@@ -112,11 +114,12 @@ O jogador do `GameEvents.fire(name, player, payload)` é sempre o **autor**.
 Regras:
 - **Esquiva válida** (`Dodged`), tudo checado no servidor:
   - o jogador estava dentro da área quando o telegraph começou;
-  - usou o Dash, registrado pelo servidor, durante o windup;
+  - usou o Dash ou uma skill de movimento, registrados pelo servidor, durante o windup;
   - a área resolveu sem acertá-lo;
   - conta no máximo uma vez por cast e por jogador.
 
-  Teleportar não ganha mais do que o cooldown do Dash permite. Alimentar a Mastery de Wind depende de ABERTO A2.
+  Teleportar não ganha mais do que o cooldown do Dash permite. Sem ataque real do boss não há `Dodged`, então
+  movimentação sem ameaça nunca gera fato. O crédito para Wind é regra da Mastery (4.3, A2).
 - **Poço curável:**
   - cura só conta até o dano hostil que o beneficiário recebeu **neste encontro** e que ainda não foi curado;
   - regeneração do atributo HealthRegen não é cura de skill;
@@ -222,13 +225,21 @@ contribuição atribuída, não 50%. A fórmula futura poderá usar a soma dos i
 - O elemento vem de `element`/`derived` do fato, com reserva `ability.element`. Sem elemento (M1, Energy Blast, skills de
   teste), não há MXP.
 - Cast sem efeito não gera fato, logo não gera MXP. `SkillUsed` nunca é fonte.
+- **Esquiva e Wind (A2, REGRA):** o Dash universal sozinho não dá MXP de Wind. Uma esquiva credita Wind uma única vez
+  quando:
+  - `Dodged.element` (ou o principal do `derived`) é Wind, porque a esquiva veio de uma skill de Wind; ou
+  - o mesmo autor causa um `DamageDealt` efetivo de Wind até `Config/Mastery.WindDodgeWindow` segundos depois
+    (inicialmente 3).
+
+  Esse primeiro acerto consome a esquiva: um acerto credita no máximo uma esquiva, e uma esquiva nunca credita duas vezes.
+  Esquivas pendentes são só memória, expiram na janela e somem no fim do encontro.
 
 | Elemento | Fontes com fato existente após E-A | Fontes que esperam mecânica (indisponíveis) |
 |---|---|---|
 | Todos | dano efetivo da skill do elemento (`DamageDealt`, normalizado) | — |
 | Fire | Burn (`Status`/`Burn`), explosão (`Area`), golpe final | combos ofensivos (bônus futuro) |
 | Water | — | cura efetiva/autocura (`HealDone`), congelamento, recuperação crítica, sobrevivência |
-| Wind | esquiva (`Dodged`, ver A2), ataque após esquiva | mobilidade, reposicionamento, ataque em movimento |
+| Wind | esquiva (`Dodged`) com a regra A2 abaixo; dano de Wind | mobilidade, reposicionamento, ataque em movimento |
 | Earth | — | absorção (`DamageAbsorbed`), barreiras, proteção, interrupção, controle de posição |
 | Light | — | dano atribuído por buff, precisão, suporte, janelas de vulnerabilidade |
 | Darkness | — | dano atribuído por debuff, redução de defesa/dano, controle |
@@ -241,7 +252,10 @@ contribuição atribuída, não 50%. A fórmula futura poderá usar a soma dos i
   - num grupo equilibrado, cada um faz cerca de 1,0 do seu `soloHealth`;
   - o grupo não divide a MXP, e um jogador forte não infla a XP dos fracos.
 - Cura e absorção usam a vida máxima do beneficiário.
-- Multiplicador de categoria na MXP: ABERTO A4 (até lá, 1 para todos).
+- **Multiplicador de categoria na MXP (A4, PROVISÓRIO):** `Config/Mastery.CategoryMult = { Standard = 1,
+  Enhanced = 1.5, Ascended = 2.5, Guardian = 3 }`. Aplica-se à MXP de contribuição efetiva em encontro e é independente
+  do `RewardConfig.Xp.CategoryMult` do personagem. Categoria desconhecida conta como 1. A simulação compara, mas nunca
+  altera esses valores sozinha (seção 8).
 
 ### 4.5 Buffs (REGRA; valores PROVISÓRIOS)
 - `marcos = floor(level / 5)`. Uma fonte `"Mastery"` em `PlayerStatsService.setSource`, com os seis elementos somados.
@@ -262,12 +276,21 @@ contribuição atribuída, não 50%. A fórmula futura poderá usar a soma dos i
 ## 5. Persistência (X-A + M-A, CLI): perfil V4
 - `VERSION` 3 → 4. Migração `[3]`: só a conversão de XP do personagem (seção 7.3). A Mastery usa a seção já reservada;
   campos novos não pedem versão, mas entram no mesmo V4.
-- Um servidor antigo recusa um documento V4 (regra atual `version > VERSION`). A publicação exige trocar todos os
-  servidores; isso vai para `docs/PERSISTENCE.md` quando for implementado.
+- Um servidor antigo recusa um documento V4 (`NewerVersion`, regra atual) e não carrega nem salva o perfil. Assim, ele
+  nunca sobrescreve um V4. A publicação exige trocar todos os servidores; isso entra em `docs/PERSISTENCE.md` na
+  implementação.
+- **Condições do dono para o V4:**
+  - migração segura;
+  - nível e porcentagem preservados (arredondamento para baixo);
+  - conversão única;
+  - todos os dados da Fase 1 intactos (`abilities`, `resources`, rolagens, pendências, `rerollRev`);
+  - constantes da curva antiga preservadas na migração;
+  - migrações sequenciais V1→V4 testadas;
+  - idempotência: ler e salvar um V4 de novo não reconverte.
 - Formato:
 ```
 mastery = {
-  activatedAt = <unix s>,              -- primeira carga com o sistema ligado; início da retroatividade
+  activatedAt = <unix s>,              -- primeira carga com a trilha oficial ligada; início da retroatividade
   elements = {
     [Element] = {                      -- ausente = nível 0
       level = 0..100,                  -- inteiro
@@ -277,6 +300,7 @@ mastery = {
       counters = { [key] = número >= 0 },  -- cumulativos desde activatedAt; só chaves usadas por alguma prova
     },
   },
+  test = { activatedAt, elements },    -- trilha de teste (DevMode, 6.5); mesmo formato, nunca lida sem DevMode
 }
 ```
 - **Leitura defensiva** (`normalize`, com `repairs`):
@@ -306,7 +330,8 @@ mastery = {
   - Darkness: Trial of Corruption.
 
   Todas pedem a tag de conteúdo `SupremeTrial`.
-- `test = true`: prova de teste, só em DevMode (como as skills de teste), nunca oficial (ABERTO A3).
+- **Provas de teste (A3, REGRA):** catálogo à parte, `Config/Mastery.TestProofs`, usado só em DevMode. Isolamento total
+  (seção 6.5).
 
 ### 6.2 Objetivos
 - Reusam os comportamentos de `Quests/ObjectiveTypes` (Counter/Unique/Sequence/Live), com um campo novo, `scope`:
@@ -342,12 +367,27 @@ mastery = {
   motivo.
 - Consequência: sem catálogo, toda Mastery para no nível 4 com a reserva cheia. Isso é esperado e honesto.
 
-### 6.5 Chave e ativação
-- `GameConfig.Mastery.Enabled` liga o sistema; no início, só em DevMode, como o sistema de substats.
-- Com o sistema desligado:
-  - não há MXP, contadores nem `activatedAt`;
-  - os buffs saem da fonte;
+### 6.5 Chave, trilhas e ativação
+- `Config/Mastery.Enabled` (oficial; `false` por enquanto) e `Config/Mastery.DevTrack` (`true`). Ficam em
+  `Config/Mastery` para não tocar no `GameConfig`.
+- **Duas trilhas isoladas (A3):**
+  - **Com DevMode**, a Mastery usa só a trilha de teste:
+    - estado em `mastery.test` (mesmo formato de `mastery`, com `activatedAt` e `elements` próprios);
+    - provas de `TestProofs`;
+    - buffs pela fonte `"MasteryTest"`.
+
+    A trilha oficial não recebe nada.
+  - **Sem DevMode**, só a trilha oficial (`mastery.activatedAt` / `mastery.elements`, provas oficiais, fonte
+    `"Mastery"`), e só se `Enabled`.
+
+    A trilha de teste fica salva, invisível, sem efeito e sem buff. Desligar o DevMode nunca dá benefício de produção
+    vindo dela.
+- Com a trilha desligada:
+  - não há MXP, contadores nem `activatedAt` nela;
+  - a fonte de buff dela é zerada;
   - os dados salvos ficam intactos.
+- Habilidades oficiais novas não são criadas para validar a Mastery. O harness usa catálogos e fatos sintéticos para os
+  seis elementos; o Studio usa a Fireball e os fatos reais.
 
 ## 7. Nova curva de XP do personagem (X-A, CLI)
 ### 7.1 Regras (REGRA, §22)
@@ -370,7 +410,13 @@ mastery = {
 | XP acumulada (ilustr.) | 1.200 | 3.600 | 7.200 | 43.200 | 103.200 | 199.200 | 319.200 | 487.200 | 727.200 | 1.063.200 |
 | XP por nível (ilustr.) | 133 | 240 | 360 | 3.600 | 6.000 | 9.600 | 12.000 | 16.800 | 24.000 | 33.600 |
 
-- Com **só Standard** (o conteúdo de hoje), essa mesma curva daria cerca de 166 h até o 60 e 886 h até o 100 (ABERTO A1).
+- Com **só Standard** (o conteúdo de hoje), essa mesma curva daria cerca de 166 h até o 60 e 886 h até o 100.
+- **A1 (REGRA):** a curva é calibrada pelo conteúdo planejado:
+  - Early: Standard predominante;
+  - Mid: Standard e Enhanced;
+  - End: Enhanced, Ascended e Guardiões.
+
+  Até esse conteúdo existir, Mid e End ficam mais lentos que a meta; isso é esperado e documentado.
 - Multiplicadores (REGRA, PROVISÓRIOS) em `RewardConfig.Xp.CategoryMult = { Standard = 1, Enhanced = 3, Ascended = 7,
   Guardian = 10 }`.
   - Só Standard existe; as outras categorias ficam inertes até existirem.
@@ -389,7 +435,9 @@ mastery = {
   - nível e loadout intactos;
   - uma segunda leitura não reconverte;
   - V4 recusado por `VERSION` 3;
-  - XP corrompida tratada pela leitura defensiva atual.
+  - XP corrompida tratada pela leitura defensiva atual;
+  - migração sequencial V1→V4;
+  - todos os campos da Fase 1 iguais depois da migração.
 
 ## 8. Plano de simulação (CLI, `tools/sim`; hipóteses até haver telemetria)
 - **XP do personagem:**
@@ -418,6 +466,18 @@ mastery = {
   - MXP/h por elemento, contra `RefRate`;
   - calibra as constantes K de 4.3;
   - verifica as metas da §22 por elemento e o tamanho da reserva em horas.
+- **Comparação por categoria (A4):** XP e MXP por hora de Standard, Enhanced, Ascended e Guardian considerando:
+  - duração da luta;
+  - contribuição individual;
+  - dificuldade;
+  - taxa de vitória.
+
+  Verificar se derrotar inimigos muito fracos (poder do jogador ≫ boss) fica desproporcionalmente eficiente. A
+  normalização por `soloHealth` e a escala do boss pelo poder do jogador são as defesas atuais; a simulação mede quanto
+  sobra.
+- **Perfis de jogador:** casual, eficiente e altamente otimizado (tempo fixo, taxa de vitória, poder e fração de uso do
+  elemento).
+- Nada é ajustado sozinho a partir dos resultados: valores mudam só com decisão do dono.
 - Usa os módulos reais (curva, `MasteryMath`, `EncounterScaling`) via `Model.withConfig`. `Simulation.spec` confere a
   correspondência.
 - Os resultados são **hipótese**: nenhuma meta de duração vira resultado confirmado sem conteúdo e dados reais.
@@ -468,24 +528,28 @@ mastery = {
   - escopos cumulativo, aberto e encontro;
   - ciclos recusados;
   - buffs via `setSource` sem duplicar;
-  - chave desligada.
+  - chave desligada;
+  - esquiva e Wind (A2): Dash sozinho = 0, skill de Wind, acerto de Wind em ≤ 3 s, consumo único, expiração;
+  - multiplicador de categoria;
+  - trilha de teste isolada: DevMode usa só `mastery.test`, sem DevMode ela fica invisível e sem buff, a oficial nunca
+    recebe nada dela.
 - **M-B:** remote `GetMastery` (argumentos hostis, rate limit, só leitura), ações do painel com confirmação, validação MCP.
 
-## 11. Decisões em aberto (bloqueantes)
-- **A1, calibração da curva de XP** (bloqueia o fechamento de X-A):
-  - (a) RECOMENDADO: calibrar pelo conteúdo planejado (Enhanced no Mid, Ascended no End). As metas valem quando esse
-    conteúdo existir; até lá, Mid e End ficam mais lentos que a meta;
-  - (b) calibrar pelo conteúdo atual (só Standard). Ficaria rápido demais quando o conteúdo chegar e exigiria outra
-    conversão.
-- **A2, esquiva e Wind:** o Dash é universal. Opções:
-  - RECOMENDADO: a esquiva dá MXP de Wind só se uma skill de Wind acertar dentro de N s depois dela, ou se a esquiva vier
-    de uma skill de movimento de Wind;
-  - toda esquiva conta para Wind.
-- **A3, provas para validar:** o catálogo oficial é do dono. Opções:
-  - definir as provas de Fire 5–20;
-  - aprovar provas de teste (`test = true`, só em DevMode) para validar o motor no Studio.
+## 11. Decisões do dono (2026-11-19)
+- **A1:** curva de XP calibrada pelo conteúdo planejado: Standard no Early, Standard + Enhanced no Mid, Enhanced +
+  Ascended + Guardiões no End (seção 7.2).
+- **A2:** o Dash sozinho não dá MXP de Wind. Uma esquiva credita Wind se veio de skill de Wind ou se foi seguida de acerto
+  efetivo de Wind em até 3 s (configurável). Sem contagem dupla e sem progresso sem ameaça real (seção 4.3).
+- **A3:** provas temporárias só em DevMode, com isolamento total da trilha oficial (seção 6.5). Harness com catálogos
+  sintéticos para os seis elementos; Studio com Fireball e fatos reais. Sem skill oficial nova.
+- **A4:** MXP por categoria: Standard 1, Enhanced 1,5, Ascended 2,5, Guardian 3. Independente da XP do personagem;
+  configurável; a simulação não altera os valores (seção 4.4).
+- **V4:** aprovado com as condições da seção 5.
+- **Contribuição:** impacto efetivo, autoria e contexto do encontro. A regra de 5% do dano não muda.
+- **A5 (futuro):** fórmula de elegibilidade por contribuição híbrida, fora desta fase.
 
-  Sem uma das duas, M-B só valida a reserva e o bloqueio.
-- **A4, MXP por categoria:** se Enhanced/Ascended dão mais MXP por encontro. Até decidir, 1 para todos. Não bloqueia
-  E-A, X-A nem M-A.
-- **A5, não bloqueia:** a fórmula futura de elegibilidade por contribuição híbrida, fora desta fase.
+## 12. Histórico
+| Data | Mudança | Quem |
+|---|---|---|
+| 2026-11-19 | Rascunho | CLI |
+| 2026-11-19 | Congelado com A1–A4 e as condições do V4 | dono |

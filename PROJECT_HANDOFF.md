@@ -170,7 +170,7 @@ Servidores VIP usam o recurso nativo do Roblox (nenhuma lógica própria).
 ## 10. Próximas prioridades recomendadas
 
 **Desde 2026-11-18 (Game Design V2):** gameplay funcional primeiro; mapa, modelos, HUD, animações e arte ficam para depois.
-1. **Fase 1 do V2 concluída em 2026-11-18** (perfil V3, recursos empilháveis, substats, Passive Loadout, marcos decrescentes, reroll com C1/C2/S2, janela Skills provisória): `docs/design-v2/PHASE1_COMPLETION.md`. Contrato: `docs/design-v2/PHASE1_CONTRACT.md`. Próxima: Fase 2 (Mastery elemental, fatos de combate e curva de XP). Decisões do dono em `GAME_DESIGN_V2.md` §22; contrato em rascunho, aguardando aprovação e as decisões A1–A3 (`docs/design-v2/PHASE2_CONTRACT.md` seção 11). Etapas paralelas: E-A (Desktop, prompt `docs/design-v2/PROMPT_DESKTOP_COMBAT_EVENTS.md`), X-A e M-A (CLI).
+1. **Fase 1 do V2 concluída em 2026-11-18** (perfil V3, recursos empilháveis, substats, Passive Loadout, marcos decrescentes, reroll com C1/C2/S2, janela Skills provisória): `docs/design-v2/PHASE1_COMPLETION.md`. Contrato: `docs/design-v2/PHASE1_CONTRACT.md`. Próxima: Fase 2 (Mastery elemental, fatos de combate e curva de XP). Decisões do dono em `GAME_DESIGN_V2.md` §22; contrato **congelado** em 2026-11-19 com A1–A4 (`docs/design-v2/PHASE2_CONTRACT.md` seção 11). Etapas paralelas: E-A (Desktop, prompt `docs/design-v2/PROMPT_DESKTOP_COMBAT_EVENTS.md`), X-A e M-A (CLI).
 2. Continuam pendentes da validação de 2026-11-18: multiplayer, migração real, lock entre servidores, dados corrompidos, mobile (`docs/DEV_STATUS.md`).
 
 Lista anterior (histórico; os itens de arte e de skills seguem a ordem do V2 §18):

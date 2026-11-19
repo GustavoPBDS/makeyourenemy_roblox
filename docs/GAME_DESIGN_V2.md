@@ -356,7 +356,7 @@ Decisões tomadas sobre as simulações de `docs/design-v2/` (`SIMULATION_RUNTIM
 
 ## 22. Mastery elemental e nova progressão de XP (dono, 19/11/2026; Fase 2)
 
-Contrato técnico (rascunho, aguarda o dono): `docs/design-v2/PHASE2_CONTRACT.md`. Substitui o que §2 e §7 deixavam aberto sobre estes pontos.
+Contrato técnico congelado em 19/11/2026: `docs/design-v2/PHASE2_CONTRACT.md`. Substitui o que §2 e §7 deixavam aberto sobre estes pontos.
 
 - **REGRA, Mastery:** seis Masteries independentes, 0 a 100, sem limite ligado ao nível do personagem. Progressão híbrida: ações elementais efetivas dão Mastery XP; a cada 5 níveis há uma prova de domínio obrigatória, e o nível do marco exige a XP e a prova. Progresso automático, sem aceitar nem resgatar. Cada marco dá um buff permanente. Provas avançadas podem exigir conteúdo ligado à progressão geral.
 - **REGRA, derivados:** Lightning e Blue Fire → Fire; Ice e Healing → Water; Lava → Earth.
@@ -383,4 +383,9 @@ Contrato técnico (rascunho, aguarda o dono): `docs/design-v2/PHASE2_CONTRACT.md
 - **REGRA, XP do personagem:** máximo 100; Early 1–29, Mid 30–59, End 60–100. Sem perda de XP ao morrer, sem limite diário, sem gate de missão, nenhum atributo pelo nível. Slots ativos e passivos preservados. Na troca de curva, o nível e a porcentagem até o próximo nível dos perfis existentes são preservados, numa conversão única.
 - **PROVISÓRIO, metas acumuladas de XP:** 10 → 1 h; 20 → 3 h; 30 → 6 h; 40 → 21 h; 50 → 46 h; 60 → 86 h; 70 → 111 h; 80 → 146 h; 90 → 196 h; 100 → 266 h. Não são resultado confirmado enquanto não houver conteúdo e dados.
 - **PROVISÓRIO, multiplicadores de XP:** Standard 1×, Enhanced 3×, Ascended 7×, Guardian 10×. Contratos semanais e diárias têm recompensas próprias; modificadores dão bônus a definir.
-- **ABERTO:** contrato, seção 11 (calibração da curva, esquiva e Wind, provas para validar, Mastery XP por categoria).
+- **A1 (REGRA):** a curva de XP é calibrada pelo conteúdo planejado: Standard predominante no Early; Standard e Enhanced no Mid; Enhanced, Ascended e Guardiões no End. Não balancear toda a progressão só pelos Standard atuais.
+- **A2 (REGRA):** o Dash universal sozinho não dá Mastery XP de Wind. Uma esquiva válida dá progresso de Wind se foi feita com uma habilidade de Wind ou seguida de ataque efetivo de Wind dentro de uma janela configurável (inicialmente 3 s). A mesma esquiva nunca conta duas vezes; sem ameaça real, nada conta.
+- **A3 (REGRA):** provas temporárias só em DevMode para validar o motor, com progresso, provas e recompensas de teste totalmente isolados dos dados oficiais. Desligar o DevMode não concede benefício de produção vindo delas. Nenhuma habilidade oficial nova para validar a Mastery.
+- **A4 (PROVISÓRIO):** Mastery XP por categoria: Standard 1×, Enhanced 1,5×, Ascended 2,5×, Guardian 3×, sobre a Mastery XP de contribuição efetiva no encontro, independente da XP do personagem. Comparar a eficiência por hora por categoria (duração, contribuição, dificuldade, vitória) e evitar que farmar inimigos fracos seja desproporcional. Valores configuráveis, nunca alterados automaticamente pelas simulações.
+- **REGRA, perfil V4:** migração segura; nível e porcentagem preservados com o arredondamento necessário; conversão única; dados da Fase 1 intactos; constantes da curva antiga preservadas; servidores antigos não sobrescrevem V4; migrações sequenciais e idempotência validadas.
+- **REGRA, contribuição:** o suporte conta pelo impacto efetivo. Um iniciante não recebe crédito desproporcional por curar ou fortalecer um jogador de End Game. A regra de 5% do dano para recompensas não muda nesta fase.

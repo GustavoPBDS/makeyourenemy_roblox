@@ -1,7 +1,7 @@
 # Prompt para o Desktop: etapa E-A (fatos de combate com autoria e ledger do encontro)
 
-> Usar só depois que o dono aprovar `docs/design-v2/PHASE2_CONTRACT.md`. Se a decisão A2 (esquiva e Wind) mudar o
-> evento `Dodged`, seguir a versão aprovada do contrato.
+> Contrato **congelado** em 2026-11-19 (`docs/design-v2/PHASE2_CONTRACT.md`, decisões A1–A4 na seção 11). O CLI
+> trabalha ao mesmo tempo na curva de XP, no V4 e no núcleo da Mastery, sem arquivo em comum.
 
 ---
 
@@ -22,8 +22,18 @@ Implementar:
    - continua com `amount` (sem overkill) e `ability`;
    - novos: `delivery` (`Hit`/`Area`/`Status`), `statusId`, `critical`, `killing` (no mesmo fato do golpe final),
      `normalized`, `attributed`.
-3. Eventos novos em `GameEvents.Names`, documentados no cabeçalho: `PlayerDamaged`, `StatusApplied` (Burn), `Dodged`
-   (regra exata de 3.3, toda no servidor) e `EncounterEnded` (uma vez por participante, com o resumo do ledger).
+3. Eventos novos em `GameEvents.Names`, documentados no cabeçalho:
+   - `PlayerDamaged`;
+   - `StatusApplied` (Burn);
+   - `Dodged`, com a regra exata de 3.3, toda no servidor:
+     - payload com `viaAbilityId` (`"Dash"` ou a skill de movimento) e `element`/`derived` dessa skill (`nil` para o
+       Dash);
+     - uma vez por cast e por jogador;
+     - nenhum `Dodged` sem ataque real do boss.
+
+     O crédito de Wind (A2: skill de Wind ou acerto de Wind em 3 s) é regra da Mastery, do CLI: **não** implementar no
+     combate;
+   - `EncounterEnded`, uma vez por participante, com o resumo do ledger.
    **Não** declarar `HealDone`, `DamageAbsorbed`, `Interrupted`, `BuffApplied` nem `DebuffApplied`: não há mecânica que
    os produza.
 4. `server/Combat/EncounterLedger` (3.4), só em memória, limpo no fim do encontro, e `server/Combat/CombatFacts` com
@@ -46,10 +56,11 @@ Implementar:
 - `Main.server`, `default.project.json`, `Remotes.spec`, `server/Admin/*`;
 - `tools/sim/*`, `Simulation.spec`.
 
-Se precisar de mudança em algum deles, relatar ao CLI.
+Se precisar de mudança em algum deles, relatar ao CLI. `GameConfig` é do Desktop nesta fase (o CLI não o toca): usar
+para config de combate, se precisar.
 
 **Fora do escopo:**
-- Mastery;
+- Mastery, incluindo a regra de Wind da esquiva e os multiplicadores de categoria da MXP;
 - mecânicas novas: cura, escudo, buff, debuff, congelamento, interrupção;
 - mudança na elegibilidade de drops (o `share` de 5% e o `RewardService` não mudam);
 - balanceamento, HUD, VFX, assets;
