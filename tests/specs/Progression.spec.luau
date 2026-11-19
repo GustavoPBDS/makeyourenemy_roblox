@@ -359,12 +359,13 @@ return function(T)
 		T.ok(not string.find(loading.title, "Lv"), "no level while loading")
 
 		env.advance(30)
+		local first = env.server("Progression.LevelMath").xpToNext(1)
 		local fresh = view(player)
-		T.eq({ fresh.loaded, fresh.title, fresh.label, fresh.fill }, { true, "Lv 1  ·  Early Game", "0 / 100 XP", 0 })
+		T.eq({ fresh.loaded, fresh.title, fresh.label, fresh.fill }, { true, "Lv 1  ·  Early Game", `0 / {first} XP`, 0 })
 
 		Progression.grantXp(player, 25)
 		local some = view(player)
-		T.eq({ some.label, some.fill }, { "25 / 100 XP", 0.25 }, "updated after gaining XP")
+		T.eq({ some.label, some.fill }, { `25 / {first} XP`, 25 / first }, "updated after gaining XP")
 
 		local maxLevel = env.shared("Config.Progression").MaxLevel
 		Progression.grantXp(player, 10 ^ 9)
@@ -389,7 +390,7 @@ return function(T)
 		env.takeErrors() -- the entry script is expected to raise at the missing remote
 		local player = env.addPlayer(1)
 		env.advance(5)
-		T.eq({ player:GetAttribute("Level"), player:GetAttribute("XpNeeded"), player:GetAttribute("Stage") }, { 1, 100, "Early Game" })
+		T.eq({ player:GetAttribute("Level"), player:GetAttribute("XpNeeded"), player:GetAttribute("Stage") }, { 1, env.server("Progression.LevelMath").xpToNext(1), "Early Game" })
 		T.eq(player:GetAttribute("StatMaxHealth"), 100)
 		env.takeErrors()
 	end)

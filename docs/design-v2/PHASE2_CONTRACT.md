@@ -54,7 +54,7 @@ Regra: um dono por arquivo em cada etapa; a outra sessão pede a mudança, não 
 | `tests/harness/Fake.luau` | **dono** | pede mudança |
 | `tests/specs/CombatEvents.spec` (novo), `Combat.spec`, `Arena.spec`, `Boss.spec`, `Fireball.spec` | **dono** | — |
 | `server/Data/ProfileSchema`, `PlayerDataService`, `tests/specs/PlayerData.spec` | — | **dono** |
-| `Config/Progression`, `Progression/LevelMath`, `ProgressionService`, `tests/specs/Progression.spec` | — | **dono** |
+| `Config/Progression`, `Progression/LevelMath`, `Progression/StepCurve` (novo), `ProgressionService`, `tests/specs/Progression.spec` | — | **dono** |
 | `server/RewardConfig` (só `Xp`) | — | **dono** |
 | `Config/Mastery`, `Config/DerivedElements` (novos), campo `derivedElement` em `Config/Abilities` (documentação e validação) | — | **dono** |
 | `server/MasteryService`, `server/Mastery/*` (novos), `tests/specs/Mastery.spec` (novo), `Config.spec` | — | **dono** |
@@ -297,7 +297,7 @@ mastery = {
       xp = inteiro >= 0,               -- acima de cum(level), com a reserva (4.2)
       gate = 0, 5, ..., 100,           -- maior marco com prova concluída
       trial = { id, progress, openedAt }?, -- só objetivos situacionais da prova aberta
-      counters = { [key] = número >= 0 },  -- cumulativos desde activatedAt; só chaves usadas por alguma prova
+      counters = { progress, found },  -- estado QuestLogic dos objetivos cumulativos ("<proofId>/<objId>"), desde activatedAt
     },
   },
   test = { activatedAt, elements },    -- trilha de teste (DevMode, 6.5); mesmo formato, nunca lida sem DevMode
@@ -553,3 +553,4 @@ mastery = {
 |---|---|---|
 | 2026-11-19 | Rascunho | CLI |
 | 2026-11-19 | Congelado com A1–A4 e as condições do V4 | dono |
+| 2026-11-19 | Esclarecimentos de implementação (X-A, M-A), sem mudar regra: `Progression/StepCurve` comum às duas curvas; `counters` e `trial` guardam estados `QuestLogic`; `DealDamage` ganha `normalized`/`delivery`/`status` e há o tipo `FinalBlow`; `requires` das provas só com tags de conteúdo nesta etapa, e o validador de ciclos entra em M-B junto com a chave `mastery` dos requisitos (antes disso nenhuma skill pode exigir Mastery, logo não há ciclo possível); `MasteryService` só é ligado no `Main.server` em M-B | CLI |
