@@ -59,7 +59,7 @@ return function(T)
 	end
 
 	---------------------------------------------------------------- format and round trip
-	T.test("a new player gets an empty V3 document, locked while playing and released on leave", function()
+	T.test("a new player gets an empty V4 document, locked while playing and released on leave", function()
 		local s = setup()
 		local player = s.env.addPlayer(1)
 		local inventory = s.env.invoke("GetInventory", player)
@@ -68,7 +68,7 @@ return function(T)
 		T.eq(inventory.itemIds, s.env.GameConfig.StarterItems)
 
 		local stored = s.store.data[KEY]
-		T.eq(stored.version, 3)
+		T.eq(stored.version, 4)
 		for _, section in { "currencies", "items", "resources", "dropMisses", "progression", "abilities", "relics", "mastery", "awakening", "receipts", "meta" } do
 			T.eq(type(stored[section]), "table", "section " .. section)
 		end
@@ -93,7 +93,7 @@ return function(T)
 	end)
 
 	---------------------------------------------------------------- migration
-	T.test("V1 data is migrated to V3 keeping coins, items, pity and unknown fields", function()
+	T.test("V1 data is migrated to V4 keeping coins, items, pity and unknown fields", function()
 		local old = v1(1234, { "MagmaHeart", "ShadowFang" }, { dropMisses = { StormCrown = 7 }, somethingElse = { keep = "me" } })
 		local s = setup(function(store)
 			store.data[KEY] = old
@@ -105,7 +105,7 @@ return function(T)
 		T.eq(#s.env.logs("DATA_MIGRATED"), 1)
 
 		local stored = s.store.data[KEY]
-		T.eq(stored.version, 3, "migrated (V1 -> V2 -> V3) in the same write that took the lock")
+		T.eq(stored.version, 4, "migrated (V1 -> V2 -> V3 -> V4) in the same write that took the lock")
 		T.eq(stored.resources, {}, "V3 adds the empty resources")
 		T.eq(stored.currencies.coins, 1234)
 		T.eq(stored.items, { MagmaHeart = true, ShadowFang = true })
@@ -556,7 +556,7 @@ return function(T)
 		local stored = s.store.data[KEY]
 		T.eq(stored.currencies.coins, 120)
 		T.eq(stored.items, { MagmaHeart = true })
-		T.eq(stored.version, 3)
+		T.eq(stored.version, 4)
 		T.no(stored.session)
 	end)
 
@@ -694,7 +694,7 @@ return function(T)
 		return { v = 1, stats = stats }
 	end
 
-	T.test("V2 data is migrated to V3: everything kept, empty resources added, no roll invented", function()
+	T.test("V2 data is migrated to V4 (through V3): everything kept, empty resources added, no roll invented", function()
 		local s = setup(function(store)
 			local document = v2(300, { ShadowFang = true })
 			document.abilities = { unlocked = { Old = true }, loadout = { s1 = "Old" }, rolls = { Old = roll({ { stat = "Damage", q = 10100 } }) } }
@@ -708,7 +708,7 @@ return function(T)
 		T.eq(s.Data.getResources(player), {})
 		T.eq(#s.env.logs("DATA_MIGRATED"), 1)
 		local stored = s.store.data[KEY]
-		T.eq(stored.version, 3)
+		T.eq(stored.version, 4)
 		T.eq(stored.resources, {})
 		T.eq(stored.abilities, { unlocked = { Old = true }, loadout = { s1 = "Old" }, rolls = { Old = roll({ { stat = "Damage", q = 10100 } }) } })
 		T.eq(stored.quests, { states = { Q = { claimed = true } } })
@@ -945,7 +945,7 @@ return function(T)
 		end)
 		s.env.removePlayer(player)
 		T.eq({ s.store.data[KEY].abilities.pendingReroll, s.store.data[KEY].abilities.testPendingReroll }, { official, test }, "another change to the section keeps both")
-		T.eq(s.store.data[KEY].version, 3, "still V3")
+		T.eq(s.store.data[KEY].version, 4, "read as V4 (migrated from V3), pendings untouched")
 
 		-- an unusable choice already cost something: it is kept as saved and reported, never repaired
 		local document, _, info = Schema.read({ version = 3, currencies = { coins = 0 }, items = {}, abilities = { pendingReroll = table.clone(broken), testPendingReroll = 7 } }, 1)
@@ -991,7 +991,112 @@ return function(T)
 		end)
 		s.env.removePlayer(player)
 		local saved = s.store.data[KEY]
-		T.eq({ saved.version, saved.abilities.rerollRev, saved.abilities.testPendingReroll }, { 3, 41, unusable })
+		T.eq({ saved.version, saved.abilities.rerollRev, saved.abilities.testPendingReroll }, { 4, 41, unusable })
+	end)
+
+	T.test("V4 (Phase 2): the XP curve conversion keeps level and share, runs once, keeps Phase 1 data; old servers refuse V4", function()
+		local Schema = T.env().server("Data.ProfileSchema")
+		local LevelMath = T.env().server("Progression.LevelMath")
+		local function old(level)
+			return math.max(1, math.floor(100 + 20 * (level - 1)))
+		end
+		local function v3(progression, extra)
+			local document = { version = 3, currencies = { coins = 7 }, items = {}, resources = {}, progression = progression }
+			for key, value in extra or {} do
+				document[key] = value
+			end
+			return document
+		end
+		-- level kept; share of the way to the next level kept, rounded down, below the new need
+		for _, case in { { 1, 0 }, { 1, 50 }, { 15, 120 }, { 29, 659 }, { 30, 0 }, { 59, 1259 }, { 99, 2059 }, { 42, 10 ^ 6 } } do
+			local level, xp = case[1], case[2]
+			local document = Schema.read(v3({ level = level, xp = xp }), 1)
+			local need = LevelMath.xpToNext(level)
+			local expected = math.clamp(math.floor(xp * need / old(level)), 0, need - 1)
+			T.eq({ document.version, document.progression.level, document.progression.xp }, { 4, level, expected }, `level {level} xp {xp}`)
+			T.ok(document.progression.xp / need <= math.min(xp / old(level), 1), "the share never grows")
+		end
+		T.eq(Schema.read(v3({ level = 100, xp = 999 }), 1).progression, { level = 100, xp = 0 }, "level 100: no XP")
+		-- unusable values are left to the reading rules (LevelMath.sanitize), never invented
+		for index, broken in { { level = "x", xp = 5 }, { level = 3.5, xp = 5 }, { level = 3, xp = -1 }, { level = 0, xp = 5 } } do
+			T.eq(Schema.read(v3(table.clone(broken)), 1).progression, broken, `broken {index} left as stored`)
+		end
+		T.eq(Schema.read(v3(nil), 1).progression, {}, "no progression: nothing to convert")
+
+		-- runs once: a V4 document read again keeps its XP (no second conversion)
+		local converted = Schema.read(v3({ level = 15, xp = 120 }), 1)
+		local again = Schema.read(Schema.deepCopy(converted), 2)
+		T.eq(again.progression, converted.progression, "idempotent")
+
+		-- sequential migration V1 -> V4 and V2 -> V4
+		local fromV1 = Schema.read({ version = 1, coins = 30, items = { "MagmaHeart" }, dropMisses = {} }, 1)
+		T.eq({ fromV1.version, fromV1.currencies.coins, fromV1.items }, { 4, 30, { MagmaHeart = true } })
+		local fromV2 = v2(5)
+		fromV2.progression = { level = 15, xp = 120 }
+		local readV2 = Schema.read(fromV2, 1)
+		T.eq({ readV2.version, readV2.progression.level, readV2.progression.xp }, { 4, 15, converted.progression.xp }, "V2 -> V3 -> V4")
+
+		-- every Phase 1 field is kept exactly
+		local abilities = {
+			unlocked = { A = true },
+			loadout = { s1 = "A" },
+			passives = { p1 = "B" },
+			rolls = { A = { v = 1, stats = { { stat = "Damage", q = 10123 } } } },
+			testRolls = { TestRare = { v = 1, stats = { { stat = "Speed", q = 9600 } } } },
+			pendingReroll = { abilityId = "A", txn = "t-1", v = 1, at = 1, stats = { { stat = "Damage", q = 9900 } } },
+			testPendingReroll = { abilityId = "TestRare", txn = "t-2", v = 1, at = 1, stats = { { stat = "Nope", q = 1 } } },
+			rerollRev = 9,
+		}
+		local document = Schema.read(v3({ level = 12, xp = 30 }, { abilities = Schema.deepCopy(abilities), resources = { ReforgeCrystal = 3 }, quests = { states = { Q = { completed = true } } } }), 1)
+		T.eq({ document.abilities, document.resources, document.quests, document.currencies.coins }, { abilities, { ReforgeCrystal = 3 }, { states = { Q = { completed = true } } }, 7 })
+
+		-- an older server (VERSION 3) refuses a V4 document instead of writing it
+		local version = Schema.VERSION
+		Schema.VERSION = 3
+		local refused, reason = Schema.read(Schema.deepCopy(converted), 1)
+		Schema.VERSION = version
+		T.eq({ refused, reason }, { nil, "NewerVersion" })
+
+		-- the game: a V3 player is converted in the load and saved as V4; a second session changes nothing
+		local s = setup(function(store)
+			store.data[KEY] = v3({ level = 15, xp = 120 })
+		end)
+		local player = s.env.addPlayer(1)
+		T.eq(s.Data.getSection(player, "progression"), converted.progression)
+		s.env.removePlayer(player)
+		local saved = s.store.data[KEY]
+		T.eq({ saved.version, saved.progression.xp, saved.meta.migratedFrom }, { 4, converted.progression.xp, 3 })
+		local second = s.env.addPlayer(1)
+		T.eq(s.Data.getSection(second, "progression"), converted.progression, "loaded again: not converted twice")
+	end)
+
+	T.test("V4 mastery section: both tracks read defensively, levels never lowered by a bad gate, unknown elements kept", function()
+		local Schema = T.env().server("Data.ProfileSchema")
+		local MasteryMath = T.env().server("Mastery.MasteryMath")
+		local function read(mastery)
+			local document, _, info = Schema.read({ version = 4, currencies = { coins = 0 }, items = {}, mastery = mastery }, 1)
+			return document.mastery, info
+		end
+		local good = { activatedAt = 10, elements = { Fire = { level = 7, xp = 20, gate = 5 } }, test = { activatedAt = 11, elements = { Wind = { level = 4, xp = 100, gate = 0 } } } }
+		local mastery, info = read(Schema.deepCopy(good))
+		T.eq(mastery, good)
+		T.eq(#info.repairs, 0)
+		-- bad gate under the level is raised (the level proves the proofs below it); impossible gate lowered
+		T.eq(read({ elements = { Fire = { level = 12, xp = 0, gate = 5 } } }).elements.Fire.gate, 10)
+		T.eq(read({ elements = { Fire = { level = 12, xp = 0, gate = 40 } } }).elements.Fire.gate, 15)
+		T.eq(read({ elements = { Fire = { level = 12, xp = 0, gate = 7 } } }).elements.Fire.gate, 10)
+		-- level clamped, XP capped to bar + reserve, broken XP -> 0
+		local fire = read({ elements = { Fire = { level = 4, xp = 10 ^ 9, gate = 0 } } }).elements.Fire
+		T.eq({ fire.level, fire.xp }, { 4, MasteryMath.capXp(4, 0) })
+		T.eq(read({ elements = { Fire = { level = 250, xp = 5, gate = 100 } } }).elements.Fire, { level = 100, xp = 0, gate = 100 })
+		T.eq(read({ elements = { Fire = { level = 3, xp = 0 / 0 } } }).elements.Fire, { level = 3, xp = 0, gate = 0 })
+		T.eq(read({ elements = { Fire = "x" } }).elements.Fire, { level = 0, xp = 0, gate = 0 })
+		-- unknown elements and fields kept; broken test track dropped and reported
+		local kept = read({ elements = { Plasma = { level = 999 } }, future = 1 })
+		T.eq({ kept.elements.Plasma, kept.future }, { { level = 999 }, 1 })
+		local dropped, report = read({ test = 5 })
+		T.eq(dropped.test, nil)
+		T.ok(#report.repairs >= 1)
 	end)
 
 	T.test("transact: coins, resources and a section change happen together or not at all", function()

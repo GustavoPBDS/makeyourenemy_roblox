@@ -52,7 +52,7 @@ local function burst(player: Player, boss, def, abilityId: string, castId: numbe
 	if outcome == "Expired" or not CombatService.isFighting(player, boss) then
 		return
 	end
-	if CombatService.pathHitsBoss(boss, position, position, def.blastRadius) and CombatService.damageBoss(player, boss, def.damage, def) and def.status then
+	if CombatService.pathHitsBoss(boss, position, position, def.blastRadius) and CombatService.damageBoss(player, boss, def.damage, def, nil, "Area") and def.status then
 		StatusEffects.apply(boss, player, def.status, def)
 	end
 end

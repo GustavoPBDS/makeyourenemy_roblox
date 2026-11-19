@@ -152,7 +152,7 @@ return function(T)
 		for _, action in picture.data.actions do
 			categories[action.category] = true
 		end
-		T.eq(categories, { Progression = true, Skills = true, Inventory = true, Resources = true, Quests = true, Player = true, Arena = true })
+		T.eq(categories, { Progression = true, Skills = true, Inventory = true, Resources = true, Quests = true, Player = true, Arena = true, Mastery = true })
 
 		for _, bad in { "DoAnything", "loadstring", "", 5, {}, true, string.rep("A", 5000) } do
 			T.eq(admin(g, owner, bad, other, 5, true), { false, "UnknownAction" })

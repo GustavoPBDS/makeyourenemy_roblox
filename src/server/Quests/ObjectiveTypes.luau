@@ -139,19 +139,62 @@ Types.DefeatBoss = {
 
 -- `count` is the total damage. Health actually removed from the boss, after the
 -- player's stats; overkill is not counted.
+-- Optional (combat facts, Phase 2 contract section 3): `normalized = true` counts
+-- the hit's `normalized` share (1.0 = the health the boss would have against the
+-- author alone; `count` may then be a fraction > 0); `delivery` ("Hit", "Area",
+-- "Status") and `status` (status id, e.g. "Burn") filter the hit. A hit without
+-- those fields (before the facts exist) does not match them.
+local DELIVERIES = { Hit = true, Area = true, Status = true }
+
 Types.DealDamage = {
 	kind = "Counter",
 	events = { "DamageDealt" },
 	amount = function(objective, hit): number
 		if objective.basic and hit.ability ~= nil then
 			return 0
+		elseif objective.delivery and hit.delivery ~= objective.delivery then
+			return 0
+		elseif objective.status and hit.statusId ~= objective.status then
+			return 0
+		elseif not skillMatches(objective, hit.ability) then
+			return 0
 		end
-		return if skillMatches(objective, hit.ability) then hit.amount else 0
+		if objective.normalized then
+			local share = hit.normalized
+			return if type(share) == "number" and share > 0 and share ~= math.huge then share else 0
+		end
+		return hit.amount
 	end,
 	validate = function(objective): string?
 		if objective.basic and (objective.skills or objective.element) then
 			return "basic cannot be combined with skills or element"
+		elseif objective.delivery ~= nil and not DELIVERIES[objective.delivery] then
+			return `unknown delivery {tostring(objective.delivery)}`
+		elseif objective.status ~= nil and (type(objective.status) ~= "string" or objective.status == "") then
+			return "status must be a status id"
+		elseif objective.normalized ~= nil and objective.normalized ~= true then
+			return "normalized must be true or absent"
 		end
+		if objective.normalized then
+			local count = objective.count
+			if count ~= nil and not (type(count) == "number" and count > 0 and count ~= math.huge) then
+				return "count must be a share > 0"
+			end
+			return optionalSkills(objective) or optionalElement(objective)
+		end
+		return optionalSkills(objective) or optionalElement(objective) or optionalCount(objective)
+	end,
+}
+
+-- Killing blows: the hit that brought the boss down (`killing` in DamageDealt,
+-- Phase 2 contract section 3). Filters: `skills`, `element`.
+Types.FinalBlow = {
+	kind = "Counter",
+	events = { "DamageDealt" },
+	amount = function(objective, hit): number
+		return if hit.killing == true and skillMatches(objective, hit.ability) then 1 else 0
+	end,
+	validate = function(objective): string?
 		return optionalSkills(objective) or optionalElement(objective) or optionalCount(objective)
 	end,
 }

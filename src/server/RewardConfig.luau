@@ -7,10 +7,12 @@ return {
 	},
 
 	-- XP per boss defeat (PROVISIONAL): floor(Base * CategoryMult[category] * boss xpMultiplier).
-	-- Bosses have no category or modifiers yet, so every boss is "Standard" x 1.
+	-- Multipliers of Game Design V2 §22 (player XP; Mastery XP has its own in
+	-- Config/Mastery). Only Standard bosses exist yet; the other categories take
+	-- effect when they do. Daily quests and weekly contracts have their own rewards.
 	Xp = {
 		Base = 50,
-		CategoryMult = { Standard = 1 },
+		CategoryMult = { Standard = 1, Enhanced = 3, Ascended = 7, Guardian = 10 },
 	},
 
 	-- Chance per eligible boss defeat, by the rarity of the dropping item.

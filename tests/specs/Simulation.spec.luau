@@ -12,6 +12,8 @@ return function(T)
 	local EPSILON = 1e-9
 	local Model = luau.load(fs.readFile("tools/sim/model.luau"), { debugName = "tools/sim/model.luau" })()
 	local Params = luau.load(fs.readFile("tools/sim/params.luau"), { debugName = "tools/sim/params.luau" })()
+	local PModel = luau.load(fs.readFile("tools/sim/progression_model.luau"), { debugName = "tools/sim/progression_model.luau" })()
+	local H = luau.load(fs.readFile("tools/sim/progression_params.luau"), { debugName = "tools/sim/progression_params.luau" })()
 
 	local function runtime(env)
 		return {
@@ -242,5 +244,39 @@ return function(T)
 		end
 		T.ok(low < rt.Config.Quality.Min and high > rt.Config.Quality.Max, "rolls outside 9500-10500 only on the hypothetical copy")
 		T.eq({ rt.Config.Quality.Min, rt.Config.Quality.Max }, { 9500, 10500 }, "the runtime range stays 9500-10500")
+	end)
+	T.test("progression simulation (Phase 2): hypotheses only; XP, curve, MXP and scaling read from the runtime", function()
+		for _, key in { "Anchors", "Xp", "CategoryMult", "RefRate", "Sources", "Buffs", "Base", "Scaling", "WindDodgeWindow" } do
+			T.eq(H[key], nil, `tools/sim/progression_params.luau must not define {key}: read the runtime`)
+		end
+		local env = T.env()
+		env.buildWorld()
+		local rt = {
+			LevelMath = env.server("Progression.LevelMath"),
+			MasteryMath = env.server("Mastery.MasteryMath"),
+			MasterySources = env.server("Mastery.MasterySources"),
+			Mastery = env.shared("Config.Mastery"),
+			Progression = env.shared("Config.Progression"),
+			Reward = env.server("RewardConfig"),
+			scale = env.server("EncounterScaling").compute,
+		}
+		-- XP of a win = the RewardService inputs; a change in the runtime config shows up
+		T.eq(PModel.xpPerWin(rt, "Ascended"), math.floor(rt.Reward.Xp.Base * rt.Reward.Xp.CategoryMult.Ascended))
+		rt.Reward.Xp.CategoryMult.Ascended = 2
+		T.eq(PModel.xpPerWin(rt, "Ascended"), rt.Reward.Xp.Base * 2)
+		-- hours at a constant rate = the runtime curve / rate
+		local total = 0
+		for level = 1, 59 do
+			total += rt.LevelMath.xpToNext(level)
+		end
+		T.ok(math.abs(PModel.hoursToLevel(rt, 60, function()
+			return 1000
+		end) - total / 1000) < 1e-9)
+		T.eq(PModel.masteryHours(rt, 50, 1000), rt.MasteryMath.cum(50) / 1000)
+		-- MXP of a fight = the runtime source rules on the same fact
+		local _, direct = rt.MasterySources.fromDamage({ element = "Fire", amount = 1, normalized = H.ElementShare, category = "Enhanced" }, {}, 0)
+		T.eq(PModel.mxpPerFight(rt, { ElementShare = H.ElementShare, FinalBlowShare = 0, LossDamage = H.LossDamage }, "Enhanced", true, "Fire"), direct)
+		-- relative strength uses the real boss scaling
+		T.eq(PModel.strength(rt, 5), 5 / (rt.scale(5)))
 	end)
 end

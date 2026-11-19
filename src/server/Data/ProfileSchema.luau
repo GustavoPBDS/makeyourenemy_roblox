@@ -2,7 +2,8 @@
 -- a stored value is checked. Pure functions (no services, no yields), so every
 -- one of them is safe to call inside an UpdateAsync callback.
 --
--- Document, version 3 (contract: docs/design-v2/PHASE1_CONTRACT.md section 2):
+-- Document, version 4 (contracts: docs/design-v2/PHASE1_CONTRACT.md section 2,
+-- docs/design-v2/PHASE2_CONTRACT.md section 5):
 --   version     number
 --   session     { id, at }?  session lock; owned by Data/SessionStore, absent in memory
 --   currencies  { coins = number }
@@ -18,13 +19,16 @@
 --               passives = { p1..p20 = abilityId } (Passive Loadout; absent = none chosen).
 --               rerollRev = whole number >= 0 (absent = 0): revision of the reroll state,
 --               raised by every reroll change, so an old Start can be recognised.
+--               mastery (since v4, owned by MasteryService): official track
+--               { activatedAt?, elements = { [element] = { level, xp, gate, trial?, counters? } } }
+--               and the DevMode test track `test` with the same shape (Mastery/MasteryMath).
 --   quests      { states = { [questId] = ... } }   quest progress; owned by QuestService
 --   receipts    { [receiptId] = unix time }    purchases already granted
 --   meta        { createdAt?, updatedAt, migratedFrom?, migratedAt?, saveToken? }
 -- Fields this version does not know are kept as they are.
 local ProfileSchema = {}
 
-ProfileSchema.VERSION = 3
+ProfileSchema.VERSION = 4
 -- Rolled quality of a substat, in ten-thousandths (Game Design V2, D2: 95% to 105%).
 ProfileSchema.ROLL_QUALITY_MIN = 9500
 ProfileSchema.ROLL_QUALITY_MAX = 10500
@@ -39,6 +43,12 @@ ProfileSchema.RESERVED_SECTIONS = { "progression", "abilities", "relics", "maste
 local MAX_DEPTH = 16
 local MAX_ID_LENGTH = 100 -- resource and ability ids
 local STAT_NAMES = require(game:GetService("ReplicatedStorage").Shared.Config.PlayerStats).Order
+local LevelMath = require(script.Parent.Parent.Progression.LevelMath)
+local MasteryMath = require(script.Parent.Parent.Mastery.MasteryMath)
+-- The player XP curve of versions 1 to 3, frozen for the v3 -> v4 conversion:
+-- XP from level L to L + 1 = max(1, floor(BASE + GROWTH * (L - 1))). Never read
+-- from Config, which holds the current curve.
+local V3_XP_BASE, V3_XP_GROWTH = 100, 20
 
 local function isFinite(value: any): boolean
 	return type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge
@@ -148,6 +158,27 @@ local MIGRATIONS: { [number]: (doc: any, now: number) -> string? } = {
 			doc.resources = {}
 		end
 		doc.version = 3
+		return nil
+	end,
+	-- v3 -> v4 (Phase 2 contract 7.3): new player XP curve. The level stays; the
+	-- share of the way to the next level stays, rounded down. Runs once: the
+	-- document leaves it as version 4. Values that are not a usable (level, xp)
+	-- are left for the reading rules (LevelMath.sanitize). Nothing else changes.
+	[3] = function(doc, now)
+		local progression = doc.progression
+		if type(progression) == "table" then
+			local level, xp = progression.level, progression.xp
+			if isFinite(level) and level % 1 == 0 and level >= 1 and isFinite(xp) and xp >= 0 then
+				local newNeed = LevelMath.xpToNext(level)
+				if newNeed <= 0 then
+					progression.xp = 0
+				else
+					local oldNeed = math.max(1, math.floor(V3_XP_BASE + V3_XP_GROWTH * (level - 1)))
+					progression.xp = math.clamp(math.floor(xp * newNeed / oldNeed), 0, newNeed - 1)
+				end
+			end
+		end
+		doc.version = 4
 		return nil
 	end,
 }
@@ -406,6 +437,15 @@ local function normalize(doc: any, now: number, repairs: { string }): string?
 	end
 	normalizeRolls(doc.abilities, repairs)
 	normalizePassives(doc.abilities, repairs)
+	MasteryMath.normalizeTrack(doc.mastery, "mastery", repairs)
+	if doc.mastery.test ~= nil then
+		if type(doc.mastery.test) == "table" then
+			MasteryMath.normalizeTrack(doc.mastery.test, "mastery.test", repairs)
+		else
+			table.insert(repairs, "mastery.test dropped")
+			doc.mastery.test = nil
+		end
+	end
 
 	local session = doc.session
 	if session ~= nil and (type(session) ~= "table" or type(session.id) ~= "string" or not isFinite(session.at)) then

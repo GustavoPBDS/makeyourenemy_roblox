@@ -14,6 +14,7 @@
         "SetPassive": { "$className": "RemoteFunction" },
         "Reroll": { "$className": "RemoteFunction" },
         "GetSkillDetails": { "$className": "RemoteFunction" },
+        "GetMastery": { "$className": "RemoteFunction" },
         "GetQuests": { "$className": "RemoteFunction" },
         "QuestAction": { "$className": "RemoteFunction" },
         "QuestUpdate": { "$className": "RemoteEvent" },

@@ -15,7 +15,10 @@ local CombatService = require(script.Parent.CombatService)
 local EncounterScaling = require(script.Parent.EncounterScaling)
 local InventoryService = require(script.Parent.InventoryService)
 local PlayerDataService = require(script.Parent.PlayerDataService)
+local ProgressionService = require(script.Parent.ProgressionService)
 local RewardService = require(script.Parent.RewardService)
+local CombatFacts = require(script.Parent.Combat.CombatFacts)
+local EncounterLedger = require(script.Parent.Combat.EncounterLedger)
 
 local ArenaEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("ArenaEvent")
 
@@ -187,11 +190,13 @@ end
 local function applyScaling(current)
 	local scaling = Rules.Scaling
 	local now = os.clock()
+	local joined = {}
 	for _, player in participants do
 		local entry = current.presence[player.UserId]
 		if not entry then
 			entry = { lastActive = now }
 			current.presence[player.UserId] = entry
+			table.insert(joined, player)
 		end
 		entry.power = EncounterScaling.getPlayerPower(player)
 		entry.lastSeen = now
@@ -205,6 +210,16 @@ local function applyScaling(current)
 		end
 	end
 	current.boss:SetScale(EncounterScaling.compute(total))
+	-- Ledger snapshot of who joined (only the first one per player is kept).
+	local info = current.boss.encounter
+	for _, player in joined do
+		EncounterLedger.join(info.key, player.UserId, {
+			power = current.presence[player.UserId].power,
+			level = ProgressionService.getLevel(player),
+			totalPower = total,
+			category = info.category,
+		})
+	end
 end
 
 local function refreshParticipants()
@@ -336,6 +351,26 @@ function ArenaService.cancelReservation(player: Player)
 end
 
 ---------------------------------------------------------------- encounter
+-- After the encounter ends: closes its ledger and announces EncounterEnded once
+-- to every participant still on the server, with their summary. Deferred so the
+-- killing hit's own fact (announced right after the boss dies) is in the ledger.
+local function closeLedger(target, result: string, endedAt: number)
+	local boss = target.boss
+	local key = boss and boss.encounter and boss.encounter.key
+	if not key then
+		return
+	end
+	local ids = EncounterLedger.participants(key)
+	local entries = EncounterLedger.close(key)
+	local duration = endedAt - (boss.encounterStartedAt or endedAt)
+	for _, userId in ids do
+		local player = Players:GetPlayerByUserId(userId)
+		if player then
+			CombatFacts.encounterEnded(player, boss, result, duration, entries[userId])
+		end
+	end
+end
+
 -- Ends the current encounter exactly once. `defeated` = killed by validated damage.
 -- `reason` (optional) explains an ending without victory, e.g. "Wipe".
 local function finishEncounter(target, defeated: boolean, reason: string?)
@@ -374,6 +409,8 @@ local function finishEncounter(target, defeated: boolean, reason: string?)
 		reason = reason or (if defeated then "Victory" else "Cancelled"),
 		rewarded = rewarded,
 	})
+	local result = if defeated then "Victory" elseif reason == "Wipe" then "Wipe" else "Ended"
+	task.defer(closeLedger, target, result, os.clock())
 
 	task.delay(Rules.CleanupDelay, function()
 		if encounter == target then
@@ -449,6 +486,9 @@ function ArenaService.summon(player: Player, familyId: any, itemIds: any)
 	current.boss = boss
 	boss.encounterStartedAt = os.clock() -- facts of this fight, read when it is won (RewardService)
 	boss.deaths = {}
+	-- Identity of this fight for combat facts and the ledger (server/Combat).
+	boss.encounter = { id = current.id, key = CombatFacts.encounterKey(current.id), kind = current.kind, category = config.category or "Standard" }
+	EncounterLedger.open(boss.encounter.key)
 	boss.model:SetAttribute("EncounterId", current.id)
 	boss.onDamaged = function(attacker: Player?, amount: number)
 		-- `amount` is the health actually removed (no overkill). It is measured against
@@ -632,6 +672,7 @@ local function onCharacterDied(player: Player, character: Model)
 	arenaAccess[player.UserId] = nil
 	if current.boss then
 		current.boss.deaths[player.UserId] = true
+		EncounterLedger.noteDeath(current.boss.encounter.key, player.UserId)
 	end
 	returnLocks[player.UserId] = { encounterId = current.id, untilTime = os.clock() + Rules.DeathReturnCooldown }
 	pendingGateRespawn[player] = true
