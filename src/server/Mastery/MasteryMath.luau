@@ -72,6 +72,26 @@ function MasteryMath.openMilestone(entry: Entry): number?
 	return if blocking and entry.level >= blocking - STEP then blocking else nil
 end
 
+-- Most MXP the reserve may hold while the proof of the blocking milestone B is
+-- missing: what goes from B to B + Step (0 at the last milestone or with no gate).
+function MasteryMath.reserveCap(gate: number): number
+	local blocking = MasteryMath.blocking(gate)
+	if not blocking then
+		return 0
+	end
+	return MasteryMath.cum(math.min(blocking + STEP, MAX)) - MasteryMath.cum(blocking)
+end
+
+-- Stage name of a level (Config/Mastery.Stages).
+function MasteryMath.stage(level: number): string
+	for _, stage in Mastery.Stages do
+		if level <= stage.upTo then
+			return stage.name
+		end
+	end
+	return Mastery.Stages[#Mastery.Stages].name
+end
+
 -- Milestones reached (each gives the element's bonus once).
 function MasteryMath.milestones(level: number): number
 	return math.floor(level / STEP)

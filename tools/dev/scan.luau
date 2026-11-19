@@ -247,7 +247,6 @@ local function runRemotes()
 	-- Remotes whose client side belongs to another stage or session: a note, not a
 	-- problem, until the client uses them (then the entry must be removed).
 	local AWAITING_CLIENT = {
-		GetMastery = "Mastery UI, Desktop (docs/design-v2/PROMPT_DESKTOP_MASTERY_UI.md)",
 	}
 	local names = {}
 	for name in declared do

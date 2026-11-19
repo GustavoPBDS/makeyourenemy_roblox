@@ -218,7 +218,8 @@ custos sem mudança).
 
 ## 5. Fase 2: Mastery elemental, fatos de combate e curva de XP (2026-11-19)
 
-Decisões do dono: `GAME_DESIGN_V2.md` §22. Contrato técnico (rascunho do CLI, aguarda aprovação):
+**Concluída e integrada em 2026-11-19:** `PHASE2_COMPLETION.md` (decisões, entregas, evidências, limitações, pendências e
+dependências das próximas fases). Decisões do dono: `GAME_DESIGN_V2.md` §22 e §23. Contrato técnico (congelado com A1–A4):
 `docs/design-v2/PHASE2_CONTRACT.md`. Ele traz o inventário do que existe, os donos de arquivos por etapa, os fatos de
 combate, o ledger, a Mastery (curva, reserva, fontes, buffs), o perfil V4, as provas, a curva de XP com conversão única,
 o plano de simulação, o que pode ser testado e as decisões abertas A1–A5.
@@ -230,4 +231,7 @@ Etapas:
 
 As três rodam em paralelo sem arquivo comum. Depois vêm M-B (CLI: ligação aos fatos reais, remote de leitura, painel,
 MCP) e M-C (Desktop: aba provisória). O catálogo das 120 provas é conteúdo do dono.
+
+Próxima pela ordem do §2: Fase 3 (F5 serviço temporal, economia básica e diárias). Ainda não iniciada; depende de
+decisões do dono sobre custos, recompensas e diárias.
 

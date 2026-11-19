@@ -254,8 +254,8 @@ contribuição atribuída, não 50%. A fórmula futura poderá usar a soma dos i
   - num grupo equilibrado, cada um faz cerca de 1,0 do seu `soloHealth`;
   - o grupo não divide a MXP, e um jogador forte não infla a XP dos fracos.
 - Cura e absorção usam a vida máxima do beneficiário.
-- **Multiplicador de categoria na MXP (A4, PROVISÓRIO):** `Config/Mastery.CategoryMult = { Standard = 1,
-  Enhanced = 1.5, Ascended = 2.5, Guardian = 3 }`. Aplica-se à MXP de contribuição efetiva em encontro e é independente
+- **Multiplicador de categoria na MXP (A4; valores da Proposta A, aprovados em 2026-11-19 depois da simulação F2):**
+  `Config/Mastery.CategoryMult = { Standard = 1, Enhanced = 2, Ascended = 3.5, Guardian = 5 }`. Aplica-se à MXP de contribuição efetiva em encontro e é independente
   do `RewardConfig.Xp.CategoryMult` do personagem. Categoria desconhecida conta como 1. A simulação compara, mas nunca
   altera esses valores sozinha (seção 8).
 
@@ -357,6 +357,15 @@ mastery = {
 
   Uma prova do marco G de E só pode exigir uma skill cujos requisitos de Mastery em E sejam < G. Ciclos entre elementos
   são checados no grafo.
+- **Mastery como requisito de skill (REGRA, 2026-11-19):** é seletivo e nunca derivado da raridade. O formato é
+  `Abilities[id].requirements.mastery = { [elemento] = nível }`. Intervalos de referência (exemplos, não regras):
+  - starters e convencionais: nenhum;
+  - elementais especializadas: 10–30;
+  - secretas: 30–60;
+  - avançadas: 60–90;
+  - supremas: possivelmente 100.
+
+  A exigência no desbloqueio entra com a primeira skill que a usar.
 - Viável em solo sempre que possível: `solo = false` exige motivo no config.
 
 ### 6.4 Disponibilidade, sem conclusão falsa
@@ -413,6 +422,10 @@ mastery = {
 | XP por nível (ilustr.) | 133 | 240 | 360 | 3.600 | 6.000 | 9.600 | 12.000 | 16.800 | 24.000 | 33.600 |
 
 - Com **só Standard** (o conteúdo de hoje), essa mesma curva daria cerca de 166 h até o 60 e 886 h até o 100.
+- **Suavização aprovada (2026-11-19):** uma âncora pode ter `slope`, e então o trecho que termina nela vira uma rampa
+  linear com o mesmo total. 50–60 e 60–70 usam −51 por nível (5.230 → 4.260), no lugar do degrau de −10% no 60. As âncoras e
+  os tempos acumulados não mudam. Comparação e avaliação de persistência em `PHASE2_APPROVED_TUNING_2026-11-19.md`:
+  nenhuma migração é necessária, porque nenhum perfil salvo está entre 50 e 69. A fórmula congelada de 7.3 não muda.
 - **A1 (REGRA):** a curva é calibrada pelo conteúdo planejado:
   - Early: Standard predominante;
   - Mid: Standard e Enhanced;
@@ -544,8 +557,16 @@ mastery = {
   efetivo de Wind em até 3 s (configurável). Sem contagem dupla e sem progresso sem ameaça real (seção 4.3).
 - **A3:** provas temporárias só em DevMode, com isolamento total da trilha oficial (seção 6.5). Harness com catálogos
   sintéticos para os seis elementos; Studio com Fireball e fatos reais. Sem skill oficial nova.
-- **A4:** MXP por categoria: Standard 1, Enhanced 1,5, Ascended 2,5, Guardian 3. Independente da XP do personagem;
-  configurável; a simulação não altera os valores (seção 4.4).
+- **A4:** MXP por categoria, independente da XP do personagem e configurável; a simulação não altera os valores (seção
+  4.4). Valores iniciais: Standard 1, Enhanced 1,5, Ascended 2,5, Guardian 3.
+  - **F2 (2026-11-19):** Proposta A: 1 / 2 / 3,5 / 5. Mastery 100 em cerca de 271 h no End (efficient), aceito; a curva
+    da Mastery não foi aumentada para voltar às 320 h.
+- **F3 (2026-11-19):** escolhida a F3-a, ainda não implementada: a vida teórica do boss sem o teto de escala serve de
+  referência para reduzir a XP e a MXP de quem está muito acima do poder esperado.
+  - Ela depende da revisão da avaliação de poder no `EncounterScaling` (Desktop). Requisitos dessa revisão em
+    `PHASE2_APPROVED_TUNING_2026-11-19.md` seção 3.
+  - Nunca usar o nível isolado, não punir quem joga bem nem o iniciante que contribui, e nunca mexer nas chances de drop.
+- **Curva de XP (2026-11-19):** suavização 50–70 aprovada (seção 7.2).
 - **V4:** aprovado com as condições da seção 5.
 - **Contribuição:** impacto efetivo, autoria e contexto do encontro. A regra de 5% do dano não muda.
 - **A5 (futuro):** fórmula de elegibilidade por contribuição híbrida, fora desta fase.
@@ -557,3 +578,4 @@ mastery = {
 | 2026-11-19 | Congelado com A1–A4 e as condições do V4 | dono |
 | 2026-11-19 | Esclarecimentos de implementação (X-A, M-A), sem mudar regra: `Progression/StepCurve` comum às duas curvas; `counters` e `trial` guardam estados `QuestLogic`; `DealDamage` ganha `normalized`/`delivery`/`status` e há o tipo `FinalBlow`; `requires` das provas só com tags de conteúdo nesta etapa, e o validador de ciclos entra em M-B junto com a chave `mastery` dos requisitos (antes disso nenhuma skill pode exigir Mastery, logo não há ciclo possível); `MasteryService` só é ligado no `Main.server` em M-B | CLI |
 | 2026-11-19 | Integração E-A + M-B: `kind` × `encounterKind` resolvido no consumidor (seção 3); `requires` aceita tags de conteúdo **e** capacidades de `CombatFacts.Capabilities` (motivo `Capability:<nome>`); condições do jogador vão em `requirements` (chaves de `Quests/Requirements` + `mastery`) e são checadas na conclusão; validador de ciclos em `MasteryProofs.cycles` (lê `Abilities[id].requirements.mastery`; a exigência no desbloqueio da skill fica para quando a primeira skill a usar); memória de encontro zerada em `EncounterEnded`; remote `GetMastery` e ações `AddMasteryXp<E>`/`CompleteMasteryProof<E>`/`ResetMastery`; contrato de leitura em `PROMPT_DESKTOP_MASTERY_UI.md` | CLI |
+| 2026-11-19 | Decisões do dono depois da simulação F2/F3: `CategoryMult` da Mastery = Proposta A; F3-a escolhida e adiada, com requisitos para a revisão do poder; suavização 50–70 da curva por `slope` no `StepCurve`, sem migração (`PHASE2_APPROVED_TUNING_2026-11-19.md`); Mastery como requisito seletivo de skills | dono / CLI |

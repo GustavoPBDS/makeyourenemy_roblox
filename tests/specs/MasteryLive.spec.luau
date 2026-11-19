@@ -89,6 +89,9 @@ return function(T)
 		T.eq(a.entry("Fire", "official"), nil, "DevMode: the official track receives nothing")
 		local view = a.Mastery.describe(a.player)
 		T.eq({ view.track, view.elements.Fire.open.id, view.elements.Fire.open.available }, { "test", "TestFire05", true })
+		-- display fields of the Mastery UI: the reserve limit is B -> B + Step, the stage comes from the level
+		T.eq({ view.elements.Fire.reserveCap, view.elements.Fire.stage }, { a.Math.cum(10) - a.Math.cum(5), "Apprentice" })
+		T.eq({ a.Math.reserveCap(95), a.Math.stage(0), a.Math.stage(21), a.Math.stage(100) }, { 0, "Apprentice", "Adept", "Grandmaster" })
 	end)
 
 	T.test("real Dash dodge gives no Wind MXP; a SIMULATED Wind hit within the window credits it once, in the same encounter", function()
@@ -146,6 +149,21 @@ return function(T)
 		a.env.server("GameEvents").fire("PlayerDamaged", a.player, { amount = 5, normalized = 0.05, category = "Standard", encounterKind = "Public", encounterKey = "run:1" })
 		a.env.advance(0.01)
 		T.eq(a.Data.getSnapshot(a.player), before)
+	end)
+
+	T.test("progress format comes from the server: normalized damage = percent at zero, fraction and complete; counts = count", function()
+		local env = T.env()
+		local P = env.server("Mastery.MasteryProofs")
+		local index = P.index(env.shared("Config.Mastery").TestProofs)
+		local five, ten = index.byElement.Fire[5], index.byElement.Fire[10]
+		local function at(value: number?)
+			return { level = 0, xp = 0, gate = 0, counters = value and { progress = { ["TestFire05/damage"] = value } } }
+		end
+		T.eq(P.progress(five, at(nil)).damage, { value = 0, target = 1, format = "percent" }, "zero is 0% / 100%, not 0 / 1")
+		T.eq(P.progress(five, at(0.4)).damage, { value = 0.4, target = 1, format = "percent" }, "fraction")
+		T.eq(P.progress(five, at(1)).damage.format, "percent", "complete (a whole value) is still a percentage")
+		T.eq(P.progress(five, at(1)).damage.value, 1)
+		T.eq(P.progress(ten, { level = 5, xp = 0, gate = 5 }).blows, { value = 0, target = 2, format = "count" }, "final blows are counted")
 	end)
 
 	T.test("GetMastery: read only, ignores hostile arguments, rate limited, off when no track runs", function()
