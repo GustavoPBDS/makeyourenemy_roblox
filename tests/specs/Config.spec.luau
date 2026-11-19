@@ -203,6 +203,34 @@ return function(T)
 		T.eq(c.Reward.Xp.CategoryMult, { Standard = 1, Enhanced = 3, Ascended = 7, Guardian = 10 }, "§22 player XP multipliers")
 	end)
 
+	T.test("XP curve smoothing (2026-11-19): anchors exact, only 50-69 change, no jump inside the ramp", function()
+		local env = T.env()
+		local StepCurve = env.server("Progression.StepCurve")
+		local anchors = env.shared("Config.Progression").Xp.Anchors
+		local smooth = StepCurve.build(anchors)
+		local flatAnchors = {}
+		for index, anchor in anchors do
+			flatAnchors[index] = { level = anchor.level, total = anchor.total }
+		end
+		local flat = StepCurve.build(flatAnchors)
+		for _, anchor in anchors do
+			T.eq(StepCurve.cum(smooth, anchor.level), anchor.total, `anchor {anchor.level} kept`)
+		end
+		for level = 1, 99 do
+			if level < 50 or level >= 70 then
+				T.eq(StepCurve.need(smooth, level), StepCurve.need(flat, level), `level {level} unchanged`)
+			end
+			T.ok(StepCurve.need(smooth, level) >= 1, `level {level} costs at least 1`)
+		end
+		for level = 51, 69 do
+			local change = StepCurve.need(smooth, level) - StepCurve.need(smooth, level - 1)
+			T.ok(math.abs(change) <= 52, `level {level}: change {change} stays within the ramp`)
+		end
+		T.ok(StepCurve.validate({ { level = 1, total = 0, slope = 1 }, { level = 3, total = 10 } }) ~= nil, "no slope on the first anchor")
+		T.ok(StepCurve.validate({ { level = 1, total = 0 }, { level = 11, total = 100, slope = -3 } }) ~= nil, "too steep: a level would cost < 1")
+		T.eq(StepCurve.validate({ { level = 1, total = 0 }, { level = 11, total = 100, slope = -1 } }), nil)
+	end)
+
 	T.test("passive slots: one level per saved slot, ascending, reachable, the first open at level 1", function()
 		local c = load()
 		local levels = c.Game.Skills.PassiveSlotLevels

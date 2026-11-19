@@ -4,6 +4,11 @@
 -- Mastery XP: Config/Mastery). Between two anchors every level costs the same,
 -- floor(segment / levels), and the remainder goes to the last level of the
 -- segment, so every anchor total is met exactly ("Step" shape). Pure.
+--
+-- Optional ramp: an anchor with `slope = s` makes the segment that ENDS at it
+-- linear instead of flat: each level costs s more than the previous one (s < 0:
+-- less), around the same mean, so the anchor totals stay exact. Used to soften
+-- a drop between two segments (Config/Progression, 50-60 and 60-70).
 local StepCurve = {}
 
 export type Curve = {
@@ -34,6 +39,17 @@ function StepCurve.validate(anchors: any): string?
 		elseif previous and anchor.total - previous.total < anchor.level - previous.level then
 			return `segment before anchor {index} must cost at least 1 per level`
 		end
+		if anchor.slope ~= nil then
+			local slope = anchor.slope
+			if index == 1 or type(slope) ~= "number" or slope ~= slope or math.abs(slope) == math.huge then
+				return `anchor {index}: slope must be a finite number (not on the first anchor)`
+			end
+			local levels = anchor.level - previous.level
+			local mean = (anchor.total - previous.total) / levels
+			if math.abs(slope) * (levels - 1) / 2 > mean - 1 then
+				return `anchor {index}: slope too steep, a level would cost less than 1`
+			end
+		end
 	end
 	return nil
 end
@@ -47,10 +63,19 @@ function StepCurve.build(anchors: any): Curve
 	for index = 2, #anchors do
 		local a, b = anchors[index - 1], anchors[index]
 		local levels, segment = b.level - a.level, b.total - a.total
-		local each = math.floor(segment / levels)
-		for level = a.level, b.level - 1 do
-			need[level] = if level == b.level - 1 then segment - each * (levels - 1) else each
-			cum[level + 1] = cum[level] + need[level]
+		if b.slope then
+			-- partial sums of the linear sequence, rounded; the last one is exact
+			local mean, base = segment / levels, cum[a.level]
+			for k = 1, levels do
+				cum[a.level + k] = if k == levels then base + segment else base + math.floor(k * mean + b.slope * k * (k - levels) / 2 + 0.5)
+				need[a.level + k - 1] = cum[a.level + k] - cum[a.level + k - 1]
+			end
+		else
+			local each = math.floor(segment / levels)
+			for level = a.level, b.level - 1 do
+				need[level] = if level == b.level - 1 then segment - each * (levels - 1) else each
+				cum[level + 1] = cum[level] + need[level]
+			end
 		end
 	end
 	need[last] = 0

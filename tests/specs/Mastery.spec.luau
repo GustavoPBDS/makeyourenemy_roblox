@@ -79,7 +79,7 @@ return function(T)
 		for derived, official in env.shared("Config.DerivedElements") do
 			T.ok(table.find(config.Elements, official) ~= nil and Elements[derived] == nil, derived)
 		end
-		T.eq(config.CategoryMult, { Standard = 1, Enhanced = 1.5, Ascended = 2.5, Guardian = 3 })
+		T.eq(config.CategoryMult, { Standard = 1, Enhanced = 2, Ascended = 3.5, Guardian = 5 }, "Proposal A (F2, approved 2026-11-19)")
 		T.eq({ config.WindDodgeWindow, config.Enabled, config.MaxLevel, config.Step }, { 3, false, 100, 5 })
 		for tag, available in config.Content do
 			T.eq(available, false, `{tag}: no such content yet`)
@@ -157,8 +157,8 @@ return function(T)
 		local memory = {}
 		T.eq({ S.fromDamage({ element = "Fire", amount = 10, normalized = 0.2 }, memory, 0) }, { "Fire", 10 })
 		T.eq({ S.fromDamage({ element = "Fire", amount = 10, normalized = 0.2, killing = true }, memory, 0) }, { "Fire", 15 })
-		T.eq({ S.fromDamage({ element = "Fire", amount = 10, normalized = 0.2, category = "Enhanced" }, memory, 0) }, { "Fire", 15 })
-		T.eq({ S.fromDamage({ element = "Fire", amount = 10, normalized = 0.2, category = "Guardian" }, memory, 0) }, { "Fire", 30 })
+		T.eq({ S.fromDamage({ element = "Fire", amount = 10, normalized = 0.2, category = "Enhanced" }, memory, 0) }, { "Fire", 20 })
+		T.eq({ S.fromDamage({ element = "Fire", amount = 10, normalized = 0.2, category = "Guardian" }, memory, 0) }, { "Fire", 50 })
 		T.eq({ S.fromDamage({ element = "Fire", amount = 10, normalized = 0.2, category = "Mystery" }, memory, 0) }, { "Fire", 10 }, "unknown category counts as 1")
 		T.eq({ S.fromDamage({ element = "Fire", amount = 10 }, memory, 0) }, { "Fire", 0 }, "no normalized share: nothing")
 		T.eq({ S.fromDamage({ element = "Fire", amount = 0, normalized = 1 }, memory, 0) }, { nil, 0 }, "no effective damage: nothing")
@@ -181,7 +181,7 @@ return function(T)
 		S.fromDodge({ viaAbilityId = "Dash", encounterKey = "e3" }, memory, 30.5)
 		T.eq(select(2, S.fromDamage({ element = "Wind", amount = 5, normalized = 0.1, encounterKey = "e3" }, memory, 31)), 5 + dodge, "one hit credits one dodge")
 		T.eq({ S.fromDodge({ viaAbilityId = "Gust", element = "Wind", encounterKey = "e4" }, memory, 40) }, { "Wind", dodge }, "a Wind skill dodge: credited at once")
-		T.eq({ S.fromDodge({ viaAbilityId = "Gust", element = "Wind", category = "Ascended" }, memory, 41) }, { "Wind", dodge * 2.5 })
+		T.eq({ S.fromDodge({ viaAbilityId = "Gust", element = "Wind", category = "Ascended" }, memory, 41) }, { "Wind", dodge * 3.5 })
 		T.eq({ S.fromDamage({ element = "Wind", amount = 0, encounterKey = "e3" }, memory, 30.6) }, { nil, 0 }, "no effective hit takes nothing")
 	end)
 

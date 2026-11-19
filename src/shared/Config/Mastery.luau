@@ -37,10 +37,11 @@ return {
 		},
 	},
 
-	-- MXP multiplier by boss category (decision A4), on the MXP of effective
-	-- contributions in an encounter. Independent of RewardConfig.Xp.CategoryMult
-	-- (player XP). An unknown or missing category counts as 1.
-	CategoryMult = { Standard = 1, Enhanced = 1.5, Ascended = 2.5, Guardian = 3 },
+	-- MXP multiplier by boss category (decision A4; values of Proposal A, approved
+	-- 2026-11-19 after docs/design-v2/SIMULATION_F2_F3_2026-11-19.md), on the MXP of
+	-- effective contributions in an encounter. Independent of
+	-- RewardConfig.Xp.CategoryMult (player XP). An unknown or missing category counts as 1.
+	CategoryMult = { Standard = 1, Enhanced = 2, Ascended = 3.5, Guardian = 5 },
 
 	-- Sources of MXP (contract 4.3). A fact without an element (basic attack,
 	-- Energy Blast, test skills) gives nothing; a cast without effect is no fact.
