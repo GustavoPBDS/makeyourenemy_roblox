@@ -48,7 +48,7 @@ Resposta:
 | `id`, `name`, `description` | podem faltar quando a prova não existe |
 | `available` | `false` = indisponível: nunca será concluída até a causa mudar |
 | `reason` | motivo, quando indisponível (ver abaixo) |
-| `progress[objetivo]` | `{ value, target }`; `value` pode ser fração (dano normalizado: mostrar em %) |
+| `progress[objetivo]` | `{ value, target, format }`. `format = "percent"` (dano normalizado; 1 = 100%) ou `"count"`. A UI usa `format` e nunca deduz a unidade pelo valor (correção de 2026-11-19: um 0 inteiro aparecia como "0 / 1") |
 | `requirements` | lista `{ text, met }` de condições do jogador (ex.: "Reach Water Mastery 10"); a prova só conclui com todas cumpridas |
 
 Textos de `reason`:
@@ -74,3 +74,7 @@ Textos de `reason`:
 - TESTE MANUAL (Studio), com DevMode: trilha `test`, selo TESTE, Fire avançando com Fireball, motivo `Content:Enhanced` no marco 20
   (prova de teste `TestFire20`), demais elementos em "Prova ainda não definida" no marco 5.
 - Harness: nada novo (a resposta do remote já é testada em `tests/specs/MasteryLive.spec.luau`).
+
+## Pendente para a revisão da interface (não resolver agora)
+- A janela de inventário e a da Mastery se sobrepõem quando as duas estão abertas (achado do Desktop em 2026-11-19).
+  Entra na revisão geral das janelas provisórias.

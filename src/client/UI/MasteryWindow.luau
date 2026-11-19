@@ -107,12 +107,13 @@ local function stateOf(view: any, maxLevel: number): string
 	return "Running"
 end
 
--- `value`/`target` of one objective; fractions (normalised damage) as percentages.
+-- `value`/`target` of one objective in the unit the server names (`format`):
+-- "percent" (normalised damage) or "count"; never guessed from the numbers.
 local function progressText(entry: any): string
 	local value, target = entry.value, entry.target
 	if not isNumber(value) or not isNumber(target) then
 		return "-"
-	elseif value % 1 ~= 0 or target % 1 ~= 0 then
+	elseif entry.format == "percent" then
 		return `{percent(math.min(value, target))} / {percent(target)}`
 	end
 	return `{whole(math.min(value, target))} / {whole(target)}`

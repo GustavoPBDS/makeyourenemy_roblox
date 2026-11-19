@@ -366,15 +366,18 @@ function MasteryProofs.isComplete(proof: any?, entry: any): boolean
 	return true
 end
 
--- Progress of one proof for display: { [objectiveId] = { value, target } }.
-function MasteryProofs.progress(proof: any, entry: any): { [string]: { value: number, target: number } }
+-- Progress of one proof for display: { [objectiveId] = { value, target, format } }.
+-- `format` tells the client how to show the numbers, never inferred from them:
+-- "percent" (normalized damage: a share of the boss's solo health, 1 = 100%) or
+-- "count" (whole things: hits, final blows, bosses...).
+function MasteryProofs.progress(proof: any, entry: any): { [string]: { value: number, target: number, format: string } }
 	local counters = QuestLogic.readState(entry.counters)
 	local trial = QuestLogic.readState(if type(entry.trial) == "table" and entry.trial.id == proof.id then entry.trial else nil)
 	local out = {}
 	for _, objective in proof.objectives do
 		local state = if objective.scope == "cumulative" then counters else trial
 		local shortId = string.sub(objective.id, #proof.id + 2)
-		out[shortId] = { value = QuestLogic.value(objective, state), target = QuestLogic.target(objective) }
+		out[shortId] = { value = QuestLogic.value(objective, state), target = QuestLogic.target(objective), format = if objective.normalized == true then "percent" else "count" }
 	end
 	return out
 end

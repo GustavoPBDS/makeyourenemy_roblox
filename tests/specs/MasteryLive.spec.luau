@@ -151,6 +151,21 @@ return function(T)
 		T.eq(a.Data.getSnapshot(a.player), before)
 	end)
 
+	T.test("progress format comes from the server: normalized damage = percent at zero, fraction and complete; counts = count", function()
+		local env = T.env()
+		local P = env.server("Mastery.MasteryProofs")
+		local index = P.index(env.shared("Config.Mastery").TestProofs)
+		local five, ten = index.byElement.Fire[5], index.byElement.Fire[10]
+		local function at(value: number?)
+			return { level = 0, xp = 0, gate = 0, counters = value and { progress = { ["TestFire05/damage"] = value } } }
+		end
+		T.eq(P.progress(five, at(nil)).damage, { value = 0, target = 1, format = "percent" }, "zero is 0% / 100%, not 0 / 1")
+		T.eq(P.progress(five, at(0.4)).damage, { value = 0.4, target = 1, format = "percent" }, "fraction")
+		T.eq(P.progress(five, at(1)).damage.format, "percent", "complete (a whole value) is still a percentage")
+		T.eq(P.progress(five, at(1)).damage.value, 1)
+		T.eq(P.progress(ten, { level = 5, xp = 0, gate = 5 }).blows, { value = 0, target = 2, format = "count" }, "final blows are counted")
+	end)
+
 	T.test("GetMastery: read only, ignores hostile arguments, rate limited, off when no track runs", function()
 		local a = arena()
 		local env, player = a.env, a.player
