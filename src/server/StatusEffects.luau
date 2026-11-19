@@ -10,8 +10,11 @@
 --   * Every tick goes through CombatService.damageBoss (stats, contribution,
 --     quests) and only while the player is still fighting that boss: dying,
 --     leaving or the end of the encounter ends the effect.
+--   * Every application (first or restart) is one StatusApplied fact, and every
+--     tick one DamageDealt fact with delivery "Status" (server/Combat/CombatFacts).
 --   * Clients only draw it ("BossStatus": client/Vfx).
 local CombatService = require(script.Parent.CombatService)
+local CombatFacts = require(script.Parent.Combat.CombatFacts)
 
 local StatusEffects = {}
 -- active[boss][key] = { spec, ticksLeft }. Weak keys: a boss that is gone takes its effects along.
@@ -34,6 +37,7 @@ function StatusEffects.apply(boss, player: Player, spec, ability: any): boolean
 		active[boss] = effects
 	end
 	CombatService.sendFxAll("BossStatus", boss.model, spec.id, spec.duration)
+	CombatFacts.statusApplied(player, boss, ability, spec)
 
 	local key = `{player.UserId}:{spec.id}`
 	local entry = effects[key]
@@ -50,7 +54,7 @@ function StatusEffects.apply(boss, player: Player, spec, ability: any): boolean
 				break
 			end
 			entry.ticksLeft -= 1
-			CombatService.damageBoss(player, boss, entry.spec.damage, entry.spec, ability)
+			CombatService.damageBoss(player, boss, entry.spec.damage, entry.spec, ability, "Status")
 		end
 		effects[key] = nil
 	end)
