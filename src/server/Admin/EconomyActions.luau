@@ -105,14 +105,15 @@ return {
 			end,
 		},
 		{
-			-- The player's stock and the merchants at now + hours, from the saved
-			-- counts (a stock of an older period shows as renewed). Read only.
+			-- The player's stock and the merchants at now + minutes (the traveling
+			-- window lasts 30 min), from the saved counts (a stock of an older
+			-- period shows as renewed). Read only.
 			name = "ShowShop",
-			label = "Show shop now + hours",
-			arg = { kind = "number", min = 0, max = AdminConfig.CalendarMaxHours },
+			label = "Show shop now + minutes",
+			arg = { kind = "number", min = 0, max = AdminConfig.CalendarMaxHours * 60 },
 			run = function(context)
 				local now = TimeService.now()
-				return true, nil, shopAt(context.target, now), shopAt(context.target, now + context.value * 3600)
+				return true, nil, shopAt(context.target, now), shopAt(context.target, now + context.value * 60)
 			end,
 		},
 		{

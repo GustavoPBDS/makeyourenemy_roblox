@@ -256,3 +256,7 @@ Etapas (contrato seção 2):
   - U-A, interfaces provisórias.
 
   O Desktop começa pelos configs e pelo cliente; o servidor vem depois da integração da F-CLI.
+
+**Fase 3 concluída e integrada em 2026-11-19:** `PHASE3_COMPLETION.md` (validação final em
+`docs/studio-validation/2026-11-19-phase3-final-mcp.md`). Próxima pela ordem do §2: Fase 4 (Enhanced/Ascended e
+modificadores), que depende das decisões do dono (`PHASE3_COMPLETION.md` seção 7). Não iniciada.
