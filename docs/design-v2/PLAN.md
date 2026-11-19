@@ -51,7 +51,7 @@ Fundações (cada uma destrava várias fases):
 
 Ordem que respeita as dependências (igual ao roadmap do V2 §18):
 1. **Fase 1** (roadmap 2): F1 + F2 + F4 → substats, marcos, reroll.
-2. **Fase 2** (roadmap 3): F6 → Mastery e curva de XP.
+2. **Fase 2** (roadmap 3): F6 → Mastery e curva de XP. Decisões do dono em `GAME_DESIGN_V2.md` §22; contrato (rascunho) em `PHASE2_CONTRACT.md`.
 3. **Fase 3** (roadmap 4): F5 → economia básica e diárias.
 4. **Fase 4** (roadmap 5): F8 + F9 → Enhanced/Ascended e modificadores.
 5. **Fases 5 a 9** (roadmap 6 a 10): F10 + F11 → relíquias, Guardiões, contratos e bênção, Awakening e mercador, conteúdo.
@@ -215,3 +215,19 @@ decrescente por raridade 1–5 a 100% / 6–10 a 50% / 11+ a 25%, todos HIPÓTES
 `PHASE1_CONTRACT.md` seção 8. P-A (persistência estrutural, CLI) entregue; P-B com o Desktop
 (`docs/design-v2/PROMPT_DESKTOP_PASSIVE_LOADOUT.md`). Pendência futura: baixa eficiência marginal do reroll em coleções grandes (regras e
 custos sem mudança).
+
+## 5. Fase 2: Mastery elemental, fatos de combate e curva de XP (2026-11-19)
+
+Decisões do dono: `GAME_DESIGN_V2.md` §22. Contrato técnico (rascunho do CLI, aguarda aprovação):
+`docs/design-v2/PHASE2_CONTRACT.md`. Ele traz o inventário do que existe, os donos de arquivos por etapa, os fatos de
+combate, o ledger, a Mastery (curva, reserva, fontes, buffs), o perfil V4, as provas, a curva de XP com conversão única,
+o plano de simulação, o que pode ser testado e as decisões abertas A1–A5.
+
+Etapas:
+- E-A (Desktop): fatos de combate; prompt em `PROMPT_DESKTOP_COMBAT_EVENTS.md`.
+- X-A (CLI): curva de XP e V4.
+- M-A (CLI): núcleo da Mastery.
+
+As três rodam em paralelo sem arquivo comum. Depois vêm M-B (CLI: ligação aos fatos reais, remote de leitura, painel,
+MCP) e M-C (Desktop: aba provisória). O catálogo das 120 provas é conteúdo do dono.
+

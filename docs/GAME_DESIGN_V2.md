@@ -38,6 +38,8 @@ Vertentes não são elementos adicionais independentes para Mastery/relíquia. R
 
 ## 2. Progressão de nível, XP e acesso
 
+> Nova curva, metas acumuladas, multiplicadores e conversão única (19/11/2026): §22.
+
 **REGRA:** máximo 100. Early 1–29, Mid 30–59, End 60–100. Early deve ser rápido: alcançar 30 em aproximadamente 2–3 tardes jogando casualmente. Mid deve levar alguns meses de jogo casual para alcançar 60. Jogadores mais dedicados e eficientes progridem mais rápido; não impor espera artificial na XP. A duração específica do End Game ainda não foi escolhida.
 
 | Marco do nível do jogador | Conteúdo |
@@ -135,6 +137,8 @@ Fontes garantidas aprovadas: 1 cristal a cada ciclo de 7 dias diários completos
 Tabela ilustrativa dependente dos multiplicadores/DR aprovados no futuro. Recomenda-se recalcular a partir da posse em vez de somar recompensas repetidamente. Política de remoção administrativa, habilidade descontinuada ou mudança de raridade ainda aberta; não retirar bônus legítimos abruptamente sem decidir regra.
 
 ## 7. Elemental Mastery
+
+> Decisões de 19/11/2026 (progressão híbrida, provas, reserva, derivados, metas de duração): §22.
 
 **REGRA:** seis Masteries independentes de 0 a 100. Não evolui só por casts nem por quantidade de habilidades possuídas. Missões/conquistas elementais automáticas, que o jogador pode completar sem saber que existiam; a aba Mastery permite consultar objetivos e perceber progresso natural. Não precisa aceitar nem clicar para resgatar XP/buff de Mastery. Iniciais contribuem pelo uso válido. A cada cinco níveis, um buff cumulativo permanente no atributo do elemento; Damage Reduction não recebe Mastery. Todas as seis podem ser maximizadas e seus bônus globais continuam ativos independentemente do loadout/relíquia. Pode ser pré-requisito de missões e habilidades especiais.
 
@@ -349,3 +353,39 @@ Decisões tomadas sobre as simulações de `docs/design-v2/` (`SIMULATION_RUNTIM
 - **P4 (REGRA):** skills iniciais e Energy Blast não podem ser passivas nem receber reroll. Iniciais continuam contando para os marcos; Energy Blast continua fora.
 - Mantidos: Speed máximo 32; DR base Common 0,2 p.p.; D2; preços D3; exatamente 1 Reforge Crystal por tentativa.
 - **ABERTO / futuro:** seleção automática de passivas; baixa eficiência marginal do reroll em coleções grandes (simulação: ~+1,7% de dano com 100 tentativas em 24 skills com 1.000 skills) — regras e custos do reroll não mudam agora; `EncounterScaling` revisado com os bosses avançados; **hipótese de balanceamento futura (dono, 18/11/2026):** ampliar a qualidade dos substats de ±5% para ±10% (90–110%) — não decidida nem implementada, o runtime continua 9500–10500 (`tools/sim/params.QualityVariants` permite simulá-la).
+
+## 22. Mastery elemental e nova progressão de XP (dono, 19/11/2026; Fase 2)
+
+Contrato técnico congelado em 19/11/2026: `docs/design-v2/PHASE2_CONTRACT.md`. Substitui o que §2 e §7 deixavam aberto sobre estes pontos.
+
+- **REGRA, Mastery:** seis Masteries independentes, 0 a 100, sem limite ligado ao nível do personagem. Progressão híbrida: ações elementais efetivas dão Mastery XP; a cada 5 níveis há uma prova de domínio obrigatória, e o nível do marco exige a XP e a prova. Progresso automático, sem aceitar nem resgatar. Cada marco dá um buff permanente. Provas avançadas podem exigir conteúdo ligado à progressão geral.
+- **REGRA, derivados:** Lightning e Blue Fire → Fire; Ice e Healing → Water; Lava → Earth.
+- **REGRA, buffs** (valores PROVISÓRIOS), por marco de 5 níveis: Fire +2% Damage; Water +5% HP; Wind +0,25 Speed; Earth +0,5 p.p. Crit Chance; Light +0,02 p.p./s HP Regen; Darkness +3 p.p. Crit Damage. No 100: +40%, +100%, +5, +10 p.p., +0,4 p.p./s, +60 p.p. São globais, permanentes, independentes do loadout e da relíquia, entram pela fonte de atributos existente, sem duplicar. Damage Reduction fica fora.
+- **REGRA, fontes de XP:** todos os elementos evoluem por dano efetivo das suas skills, além das fontes especializadas.
+  - Fire: dano direto, Burn, eliminações, combos ofensivos, dano explosivo.
+  - Water: cura efetiva, autocura válida, congelamento e controle, recuperação em situação crítica, sobrevivência.
+  - Wind: esquivas efetivas, mobilidade em combate, ataques em movimento, reposicionamento, ataques após esquiva.
+  - Earth: dano bloqueado ou absorvido, barreiras, proteção própria e de aliados, interrupção, controle de posição.
+  - Light: fortalecimento efetivo, dano adicional por buffs, precisão, suporte, janelas de vulnerabilidade.
+  - Darkness: debuffs efetivos, redução de defesa e dano, dano adicional por enfraquecimento, controle, exploração de vulnerabilidades.
+
+  Nada de XP por lançar no vazio nem por efeito sem utilidade.
+- **REGRA, provas:** 20 por elemento (120). Estágios 1–20 Apprentice, 21–40 Adept, 41–60 Expert, 61–80 Master, 81–100 Grandmaster.
+  - Tipos: cumulativos, dentro de um encontro, combos, eliminações sob condição, sobrevivência, precisão, cura, proteção, esquivas, controle e enfraquecimento, categorias de boss, Guardiões, skills aprimoradas por relíquia, encontros simultâneos e modificadores.
+  - O 100 é uma prova suprema exclusiva: Fire Trial of Destruction (ofensiva, núcleos, combos, contra o tempo); Water Trial of Preservation (sobrevivência, cura, proteção de estruturas); Wind Trial of Freedom (mobilidade, plataformas, esquivas, inimigo veloz); Earth Trial of Fortitude (resistência, pontos estratégicos, barreiras); Light Trial of Radiance (precisão, mecanismos, fortalecimento); Darkness Trial of Corruption (enfraquecimento, vulnerabilidades, controle).
+  - Permanentes, sem calendário. Viáveis em solo sempre que possível. Sem ciclos entre requisitos de Mastery e aquisição de skills.
+  - Conteúdo que depende de Guardiões, relíquias, Ascended ou mecânicas inexistentes não é implementado agora: fica identificado como indisponível, sem conclusão automática falsa.
+- **REGRA, retroatividade parcial:** objetivos cumulativos contam ações válidas desde a ativação da Mastery; objetivos situacionais só contam com a prova disponível; nada é inventado para ações nunca registradas.
+- **REGRA, reserva:** com uma prova bloqueando, a XP excedente fica reservada até a quantidade necessária para o próximo marco de 5 níveis. Concluída a prova, a reserva é aplicada sozinha, respeitando o gate seguinte. Máximo 100. Funcionamento exato: contrato, seção 4.2.
+- **PROVISÓRIO, duração da Mastery** (horas acumuladas de uso frequente do elemento; metas, não tempo online): 5 → 0,5; 10 → 2; 20 → 5; 30 → 12; 40 → 25; 50 → 45; 60 → 75; 70 → 110; 80 → 160; 90 → 230; 100 → 320. Várias Masteries progridem ao mesmo tempo.
+- **REGRA, eventos de combate:** contrato compartilhado de fatos com autoria e impacto efetivo, produzidos só pelo servidor. Cobre autor, elemento principal e derivado, alvo e beneficiário, encontro, dano sem overkill, cura sem overheal, absorção real, dano adicional atribuível a buffs e debuffs, esquivas e interrupções válidas, sem contagem duplicada. Serve a Mastery, missões e recompensas futuras.
+- **Hipótese futura, sem fórmula nesta fase:** a elegibilidade de drops poderá considerar contribuição de suporte e híbrida, efetiva, mensurável e proporcional ao encontro: aplicar um buff ou cura insignificante num aliado forte não basta. A infraestrutura mede o impacto real; a regra atual de 5% do dano continua.
+- **REGRA, XP do personagem:** máximo 100; Early 1–29, Mid 30–59, End 60–100. Sem perda de XP ao morrer, sem limite diário, sem gate de missão, nenhum atributo pelo nível. Slots ativos e passivos preservados. Na troca de curva, o nível e a porcentagem até o próximo nível dos perfis existentes são preservados, numa conversão única.
+- **PROVISÓRIO, metas acumuladas de XP:** 10 → 1 h; 20 → 3 h; 30 → 6 h; 40 → 21 h; 50 → 46 h; 60 → 86 h; 70 → 111 h; 80 → 146 h; 90 → 196 h; 100 → 266 h. Não são resultado confirmado enquanto não houver conteúdo e dados.
+- **PROVISÓRIO, multiplicadores de XP:** Standard 1×, Enhanced 3×, Ascended 7×, Guardian 10×. Contratos semanais e diárias têm recompensas próprias; modificadores dão bônus a definir.
+- **A1 (REGRA):** a curva de XP é calibrada pelo conteúdo planejado: Standard predominante no Early; Standard e Enhanced no Mid; Enhanced, Ascended e Guardiões no End. Não balancear toda a progressão só pelos Standard atuais.
+- **A2 (REGRA):** o Dash universal sozinho não dá Mastery XP de Wind. Uma esquiva válida dá progresso de Wind se foi feita com uma habilidade de Wind ou seguida de ataque efetivo de Wind dentro de uma janela configurável (inicialmente 3 s). A mesma esquiva nunca conta duas vezes; sem ameaça real, nada conta.
+- **A3 (REGRA):** provas temporárias só em DevMode para validar o motor, com progresso, provas e recompensas de teste totalmente isolados dos dados oficiais. Desligar o DevMode não concede benefício de produção vindo delas. Nenhuma habilidade oficial nova para validar a Mastery.
+- **A4 (PROVISÓRIO):** Mastery XP por categoria: Standard 1×, Enhanced 1,5×, Ascended 2,5×, Guardian 3×, sobre a Mastery XP de contribuição efetiva no encontro, independente da XP do personagem. Comparar a eficiência por hora por categoria (duração, contribuição, dificuldade, vitória) e evitar que farmar inimigos fracos seja desproporcional. Valores configuráveis, nunca alterados automaticamente pelas simulações.
+- **REGRA, perfil V4:** migração segura; nível e porcentagem preservados com o arredondamento necessário; conversão única; dados da Fase 1 intactos; constantes da curva antiga preservadas; servidores antigos não sobrescrevem V4; migrações sequenciais e idempotência validadas.
+- **REGRA, contribuição:** o suporte conta pelo impacto efetivo. Um iniciante não recebe crédito desproporcional por curar ou fortalecer um jogador de End Game. A regra de 5% do dano para recompensas não muda nesta fase.
