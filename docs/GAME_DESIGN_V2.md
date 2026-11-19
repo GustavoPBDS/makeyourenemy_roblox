@@ -443,3 +443,83 @@ Detalhes numéricos em `docs/design-v2/PHASE2_APPROVED_TUNING_2026-11-19.md`.
     independentes.
   - Os multiplicadores de XP e de Mastery XP dos Guardiões seguirão a dificuldade de cada categoria, e não "Guardian =
     End Game" para todos. Os valores atuais de `Guardian` valem até essa divisão existir.
+
+## 24. Fase 3: economia básica, consumíveis, mercadores, diárias e calendário (dono, 19/11/2026)
+
+Contrato técnico: `docs/design-v2/PHASE3_CONTRACT.md`. Simulação: `docs/design-v2/SIMULATION_ECONOMY_2026-11-19.md`.
+Complementa §5, §9, §13, §14, §15 e §19. Valores **PROVISÓRIOS** salvo indicação.
+
+- **Metas de moedas por hora (PROVISÓRIO):**
+
+  | Estágio | Moedas/h |
+  |---|---|
+  | Early | 200–500 |
+  | Mid | 800–2.000 |
+  | End | 3.000–6.000 |
+  | End otimizado | 8.000–12.000 |
+
+- **Fontes planejadas:** bosses, Guardiões, missões comuns, diárias, contratos semanais e eventos.
+- **Gastos planejados:** rerolls, consumíveis, modificadores, rituais de invocação, informações e pistas, oferendas para
+  habilidades secretas.
+- **Reroll (proposta, não definitiva):** Common 100, Uncommon 250, Rare 500, Epic 1.250, Legendary 5.000, Mythic 15.000
+  moedas. Continua 1 Reforge Crystal por tentativa.
+- **Trading (REGRA):** não existe no lançamento. Só será reconsiderado no futuro.
+- **Farm AFK (REGRA):**
+  - a economia não é balanceada considerando bots como jogadores padrão;
+  - sem limite diário de moedas e sem penalidade baseada só no tempo jogado;
+  - um fator de dificuldade relativa para moedas, semelhante à F3-a, fica para o futuro e **não** é aprovado agora;
+  - a liberdade de farmar itens e habilidades de conteúdo antigo é preservada.
+- **Consumíveis (REGRA; bônus e duração PROVISÓRIOS):**
+  - três categorias: básica, avançada e superior;
+
+    | Tipo | Básica | Avançada | Superior |
+    |---|---|---|---|
+    | Experience | +10% XP | +25% | +50% |
+    | Fortune | +5% de chance relativa de drop | +15% | +25% |
+    | Wealth | +10% moedas | +25% | +50% |
+    | Mastery | +10% MXP | +20% | +35% |
+
+  - 30 minutos de duração;
+  - tipos diferentes funcionam juntos; o mesmo tipo não acumula intensidade;
+  - o tempo restante é preservado ao desconectar e diminui enquanto o jogador está online, inclusive no HUB;
+  - nunca concedem atributos diretos de combate.
+- **Mercador permanente:**
+  - poções básicas com estoque ilimitado;
+  - poções avançadas com estoque diário limitado.
+- **Mercador viajante:**
+  - poções superiores, com estoque rotativo e limitado por jogador;
+  - aparece a cada 4 horas (00h, 04h, 08h, 12h, 16h e 20h de Brasília), inicialmente por 30 minutos;
+  - localização variável;
+  - a chegada é notificada sem revelar o lugar;
+  - trocar de servidor não renova o estoque individual;
+  - no futuro poderá vender modificadores e pistas especiais;
+  - estoque, preços e disponibilidade ainda dependem de balanceamento.
+- **Missões diárias (REGRA; substitui o PROVISÓRIO de três missões da §13):**
+  - quatro missões por dia; concluir três conta um dia no ciclo; a quarta é opcional, com recompensa individual;
+  - objetivos podem avançar ao mesmo tempo;
+  - meta de 5–10 minutos no total, em todos os estágios;
+  - adaptadas às capacidades e ao conteúdo desbloqueado do jogador;
+  - viáveis em solo e para builds diferentes;
+  - não exigem gastar recursos, nem mecânica indisponível, nem progressão já maximizada.
+- **Ciclo diário (REGRA):**
+  - sete dias concluídos;
+  - até dois dias perdidos no ciclo, consecutivos ou não; o terceiro dia perdido reinicia o ciclo;
+  - recompensas já recebidas são preservadas;
+  - dias 1–6 dão moedas, XP e poções; o dia 7 dá 1 Reforge Crystal;
+  - ao completar, outro ciclo começa;
+  - sem recuperação de dias por Robux.
+- **Calendário (REGRA definitiva):**
+  - horário de Brasília (UTC−3) para os eventos; internamente, UTC e timestamps Unix;
+  - resets:
+
+    | O quê | Quando (Brasília) |
+    |---|---|
+    | Diárias e lojas | 00h |
+    | Contratos semanais | segunda-feira, 00h |
+    | Weekly Blessing | expira segunda-feira, 00h |
+    | Awakening | domingo inteiro |
+    | Mercador viajante | 00h, 04h, 08h, 12h, 16h e 20h |
+
+  - um `TimeService` central e autoritativo no servidor, sem depender do relógio do cliente;
+  - contagens regressivas e identificadores estáveis de períodos;
+  - relógio injetável nos testes.
