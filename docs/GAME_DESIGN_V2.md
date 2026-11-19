@@ -386,6 +386,60 @@ Contrato técnico congelado em 19/11/2026: `docs/design-v2/PHASE2_CONTRACT.md`. 
 - **A1 (REGRA):** a curva de XP é calibrada pelo conteúdo planejado: Standard predominante no Early; Standard e Enhanced no Mid; Enhanced, Ascended e Guardiões no End. Não balancear toda a progressão só pelos Standard atuais.
 - **A2 (REGRA):** o Dash universal sozinho não dá Mastery XP de Wind. Uma esquiva válida dá progresso de Wind se foi feita com uma habilidade de Wind ou seguida de ataque efetivo de Wind dentro de uma janela configurável (inicialmente 3 s). A mesma esquiva nunca conta duas vezes; sem ameaça real, nada conta.
 - **A3 (REGRA):** provas temporárias só em DevMode para validar o motor, com progresso, provas e recompensas de teste totalmente isolados dos dados oficiais. Desligar o DevMode não concede benefício de produção vindo delas. Nenhuma habilidade oficial nova para validar a Mastery.
-- **A4 (PROVISÓRIO):** Mastery XP por categoria: Standard 1×, Enhanced 1,5×, Ascended 2,5×, Guardian 3×, sobre a Mastery XP de contribuição efetiva no encontro, independente da XP do personagem. Comparar a eficiência por hora por categoria (duração, contribuição, dificuldade, vitória) e evitar que farmar inimigos fracos seja desproporcional. Valores configuráveis, nunca alterados automaticamente pelas simulações.
+- **A4 (PROVISÓRIO; valores revistos pela F2 em 19/11/2026: Standard 1×, Enhanced 2×, Ascended 3,5×, Guardian 5×, ver §23):** Mastery XP por categoria, inicialmente Standard 1×, Enhanced 1,5×, Ascended 2,5×, Guardian 3×, sobre a Mastery XP de contribuição efetiva no encontro, independente da XP do personagem. Comparar a eficiência por hora por categoria (duração, contribuição, dificuldade, vitória) e evitar que farmar inimigos fracos seja desproporcional. Valores configuráveis, nunca alterados automaticamente pelas simulações.
 - **REGRA, perfil V4:** migração segura; nível e porcentagem preservados com o arredondamento necessário; conversão única; dados da Fase 1 intactos; constantes da curva antiga preservadas; servidores antigos não sobrescrevem V4; migrações sequenciais e idempotência validadas.
 - **REGRA, contribuição:** o suporte conta pelo impacto efetivo. Um iniciante não recebe crédito desproporcional por curar ou fortalecer um jogador de End Game. A regra de 5% do dano para recompensas não muda nesta fase.
+
+## 23. Ajustes da Fase 2, requisitos de Mastery e direção de Guardiões/customização (dono, 19/11/2026)
+
+Detalhes numéricos em `docs/design-v2/PHASE2_APPROVED_TUNING_2026-11-19.md`.
+
+- **F2 (REGRA, valores PROVISÓRIOS):** Mastery XP por categoria: Standard 1×, Enhanced 2×, Ascended 3,5×, Guardian 5×. A
+  XP do personagem continua 1× / 3× / 7× / 10×. Mastery 100 em cerca de 271 h é aceitável agora; os requisitos não sobem
+  artificialmente para voltar às 320 h. Provas avançadas e conteúdo definitivo ainda podem mudar a duração real.
+- **F3-a (REGRA futura, não implementada):** reduzir a eficiência de XP de quem está muito acima do poder esperado, usando
+  como referência a vida teórica do boss sem o teto de escala.
+  - Antes, revisar a avaliação de poder no `EncounterScaling`, cobrindo:
+    - DPS das habilidades equipadas;
+    - dano direto, periódico e em área;
+    - cooldowns e tempo de execução;
+    - ataque e defesa;
+    - vida efetiva, regeneração, cura e proteção;
+    - buffs e debuffs;
+    - relíquias e Awakening;
+    - suporte;
+    - prevenção de manipulação por troca de equipamento, habilidade ou fonte de atributo;
+    - justiça entre solo e grupo.
+  - O nível nunca entra isolado.
+  - Não punir quem joga bem nem o iniciante que contribui legitimamente.
+  - Nunca penalizar chances de drop.
+- **Curva de XP (REGRA):** a transição 50–60 → 60–70 é suavizada (redução gradual, sem degrau). As âncoras e as metas
+  acumuladas ficam como estão; a curva não precisa ser estritamente crescente.
+- **Mastery como requisito de habilidades (REGRA):** uso seletivo, nunca ligado à raridade.
+  - Referências, não regras:
+    - starters: nenhum;
+    - convencionais: geralmente nenhum;
+    - elementais especializadas: 10–30;
+    - secretas: 30–60;
+    - avançadas: 60–90;
+    - supremas: possivelmente 100.
+  - Uma Mythic pode não exigir Mastery alta, e uma Rare pode exigir domínio avançado.
+  - Sem dependências circulares, inclusive entre elementos (validador da Fase 2).
+- **Customização do boss desde o Early (DIREÇÃO; nomes PROVISÓRIOS; nada implementado):**
+  - Early Game:
+    - modelos iniciais;
+    - cores;
+    - peças corporais básicas;
+    - **Lesser Guardians**, com dificuldade de Standard.
+  - Mid Game:
+    - **Guardians**, com dificuldade de Enhanced;
+    - drops de cabeças, braços, pernas, torsos, chifres, caudas, armaduras e acessórios.
+  - End Game:
+    - **Greater Guardians**, com dificuldade de Ascended;
+    - **Ancient Guardians**, com dificuldade superior;
+    - peças exclusivas, asas, auréolas, estruturas especiais, peças animadas e efeitos visuais.
+  - Guardiões distribuídos pelo mapa, com territórios, condições de invocação e drops próprios (complementa a §12).
+  - **Peças corporais são cosméticas; itens de poder** determinam atributos e habilidades do boss. Os dois sistemas são
+    independentes.
+  - Os multiplicadores de XP e de Mastery XP dos Guardiões seguirão a dificuldade de cada categoria, e não "Guardian =
+    End Game" para todos. Os valores atuais de `Guardian` valem até essa divisão existir.
