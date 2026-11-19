@@ -216,15 +216,19 @@ O arredondamento é `floor` no fim de cada concessão. O multiplicador é lido n
 ## 6. Mercadores (S-A, Desktop)
 
 ### 6.1 Permanente
-- **No HUB:** um objeto do mapa com tag `Merchant` e atributo `MerchantId = "Permanent"`. O lugar é do dono.
-- **Venda:** as 12 poções; básicas sem limite e avançadas pelo estoque diário (`shop.dayId`).
+- **No HUB:** um objeto do mapa com tag `Merchant` e atributo `MerchantId = "Permanent"`. O lugar é do dono. Até o mapa
+  definitivo, vale o NPC provisório perto do spawn do HUB (`Config/Shop.Placement`), aprovado pelo dono em 2026-11-19.
+- **Venda (esclarecido pelo dono em 2026-11-19):** as 8 poções básicas e avançadas; básicas sem limite e avançadas pelo
+  estoque diário (`shop.dayId`). **Superiores só no viajante** e, no futuro, por recompensas de outros conteúdos.
 
 ### 6.2 Viajante
 - **Janela:** abre nos slots `slotId(14400)` por 30 min (`TimeService.merchantWindow`).
 - **Ofertas:** 3, sorteadas com `seed(slotId)` de `Config/Shop.Traveling.Pool` (hoje as 4 superiores). Iguais em todos os
   servidores.
 - **Local:** sorteado com `seed(slotId)` entre as partes com tag `MerchantSpot`, o mesmo em todos os servidores. Sem
-  pontos no mapa, não aparece (log `MERCHANT_NO_SPOT`).
+  pontos no mapa, usa os pontos provisórios em volta do spawn do HUB (`Config/Shop.Placement.TravelingOffsets`,
+  aprovados pelo dono em 2026-11-19). Sem nenhum ponto, não aparece (log `MERCHANT_NO_SPOT`). Local definitivo depende
+  do mapa.
 - **Aviso:** ao abrir, `EconomyEvent { kind = "MerchantOpened", closesAt }` para todos, **sem o local**. Ao fechar,
   `MerchantClosed`.
 - **Estoque individual:** em `shop.traveling[offerId]` com `shop.slotId`. Ao mudar de slot, os registros antigos são
@@ -537,3 +541,4 @@ relativa (não aprovada). Não haverá trading no lançamento.
 | 2026-11-19 | **Congelado:** B1–B6 aprovadas; teto de ganho removido; conversão e overflow definidos; ciclo exato; tabela de recompensas; divisão CLI × Desktop com fundação do CLI e esqueletos para o Desktop |
 | 2026-11-19 | F-CLI e D-A implementadas e integradas na `main` (`b593131`) |
 | 2026-11-19 | X-A: `Admin/DailyActions` (perfil real + sandbox isolado com relógio próprio) e `Admin/EconomyActions` (leitura) na `content` |
+| 2026-11-19 | Integração final: B-A, S-A, U-A (Desktop) + X-A completa (prévia de poções e do mercador, `EndPotions` confirmada). Esclarecido: permanente vende básicas e avançadas; superiores só no viajante; NPCs provisórios. Tique das poções sem escrita quando não há poção ativa |

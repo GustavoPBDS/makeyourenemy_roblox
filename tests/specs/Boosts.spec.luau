@@ -205,6 +205,36 @@ return function(T)
 	end)
 
 	---------------------------------------------------------------- time
+	T.test("ticks write only with an active potion: none without one or after expiry; no save or remote per tick", function()
+		local g = game()
+		local writes = 0
+		local update = g.Data.update
+		g.Data.update = function(player, section, ...)
+			if section == "boosts" then
+				writes += 1
+			end
+			return update(player, section, ...)
+		end
+		g.env.advance(30)
+		T.eq(writes, 0, "no potion: nothing processed")
+		g.give("WealthBasic")
+		T.eq(g.use("WealthBasic").ok, true)
+		writes = 0
+		local store = g.env.dataStore()
+		local stored, pushes = store.writes, #g.env.sent("EconomyEvent", g.player)
+		g.env.advance(10)
+		T.ok(writes >= 9 and writes <= 11, `one in-memory discount per second while active, got {writes}`)
+		T.ok(store.writes - stored <= 1, `no DataStore write per tick (normal saves only), got {store.writes - stored} in 10 s`)
+		T.eq(#g.env.sent("EconomyEvent", g.player), pushes, "no remote per tick")
+		g.env.advance(1800)
+		T.eq(g.boosts(), {})
+		T.eq(g.mult("Coins"), 1, "the bonus ends with the potion")
+		writes = 0
+		g.env.advance(30)
+		T.eq(writes, 0, "expired: nothing processed")
+		g.Data.update = update
+	end)
+
 	T.test("time runs online (HUB included) and the bonus ends at zero", function()
 		local g = game()
 		g.give("WealthBasic")

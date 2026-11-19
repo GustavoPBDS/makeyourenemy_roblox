@@ -268,8 +268,8 @@ local function offerView(data: any, offerId: string, dayId: number, slotId: numb
 end
 
 ---------------------------------------------------------------- actions
-local function describe(player: Player): any
-	local now = TimeService.now()
+local function describe(player: Player, at: number?): any
+	local now = at or TimeService.now()
 	local dayId = TimeService.dayId(now)
 	local window = TimeService.merchantWindow(now)
 	local data = PlayerDataService.getSection(player, SECTION) or {}
@@ -281,7 +281,7 @@ local function describe(player: Player): any
 	end
 	local traveling: any = {
 		active = window.active,
-		present = window.active and npcs[Shop.Traveling.MerchantId] ~= nil,
+		present = at == nil and window.active and npcs[Shop.Traveling.MerchantId] ~= nil,
 		opensAt = window.opensAt,
 		closesAt = window.closesAt,
 		nextOpensAt = window.opensAt + Calendar.MerchantSlotSeconds,
@@ -298,7 +298,7 @@ local function describe(player: Player): any
 		coins = PlayerDataService.getCoins(player) or 0,
 		persistent = PlayerDataService.isPersistent(player),
 		permanent = permanent,
-		daily = { dayId = dayId, endsAt = (TimeService.period("Day") :: any).endsAt },
+		daily = { dayId = dayId, endsAt = (TimeService.period("Day", now) :: any).endsAt },
 		traveling = traveling,
 		boosts = BoostService.get(player),
 	}
@@ -385,6 +385,12 @@ local function buy(player: Player, offerId: any, quantity: any): any
 		granted = { resourceId = offer.resourceId, amount = amount },
 		offer = offerView(PlayerDataService.getSection(player, SECTION) or {}, offerId, dayId, window.slotId),
 	}
+end
+
+-- ADMINISTRATION ONLY (Owner Panel): what Get would answer at instant `at`, from
+-- the saved stock (a pure read: no clock, NPC or data changes).
+function ShopService.adminPreview(player: Player, at: number): any
+	return describe(player, at)
 end
 
 -- Handler of ShopAction("Get" | "Buy", offerId?, quantity?).

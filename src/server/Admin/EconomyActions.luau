@@ -1,8 +1,8 @@
--- Owner administration: economy of Phase 3 (X-A). Read-only views; potions are
--- given and taken by the per-resource actions of ResourceActions. Actions that
--- change active potions or stock wait for BoostService / ShopService (Desktop,
--- contract docs/design-v2/PHASE3_CONTRACT.md section 8.5), requested through
--- docs/WORK_IN_PROGRESS.md.
+-- Owner administration: economy of Phase 3 (X-A). Potions are given and taken
+-- by the per-resource actions of ResourceActions. Here: views of coins, potions,
+-- bonuses, stock and calendar; previews on copies (potions after N online
+-- minutes, the merchants at a future instant: nothing saved, no clock moved, no
+-- NPC placed); and ending the active potions (destructive, confirmed).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Resources = require(ReplicatedStorage.Shared.Config.Resources)
@@ -11,6 +11,8 @@ local ResourceService = require(script.Parent.Parent.ResourceService)
 local TimeService = require(script.Parent.Parent.TimeService)
 local BoostService = require(script.Parent.Parent.Economy.BoostService)
 local GainModifiers = require(script.Parent.Parent.Economy.GainModifiers)
+local ShopService = require(script.Parent.Parent.Economy.ShopService)
+local Consumables = require(ReplicatedStorage.Shared.Config.Consumables)
 local AdminConfig = require(script.Parent.AdminConfig)
 
 local function sorted(map: { [string]: any }): { string }
@@ -56,6 +58,35 @@ local function economy(player: Player): string
 		.. ` | shop {flat(PlayerDataService.getSection(player, "shop"))}`
 end
 
+local function potions(boosts: { [string]: any }): string
+	local parts = {}
+	for _, typeName in Consumables.TypeOrder do
+		local boost = boosts[typeName]
+		if boost then
+			table.insert(parts, `{typeName} t{boost.tier} {boost.remaining}s x{1 + Consumables.Bonus[typeName][boost.tier]}`)
+		end
+	end
+	return if #parts > 0 then table.concat(parts, ", ") else "none active"
+end
+
+local function shopAt(player: Player, t: number): string
+	local view = ShopService.adminPreview(player, t)
+	local permanent = {}
+	for _, offer in view.permanent do
+		if offer.limit then
+			table.insert(permanent, `{offer.id} {offer.left}/{offer.limit}`)
+		end
+	end
+	local traveling = view.traveling
+	local offers = {}
+	for _, offer in traveling.offers or {} do
+		table.insert(offers, `{offer.id} {offer.price}c {offer.left}/{offer.limit}`)
+	end
+	return `at {t} day {view.daily.dayId} | stock {table.concat(permanent, ", ")}`
+		.. ` | traveling {if traveling.active then "open" else "closed"} {traveling.opensAt}-{traveling.closesAt}`
+		.. (if #offers > 0 then ` offers {table.concat(offers, ", ")}` else "")
+end
+
 local function calendar(t: number): string
 	local window = TimeService.merchantWindow(t)
 	return `at {t} | day {TimeService.dayId(t)} weekday {TimeService.weekday(t)} week {TimeService.weekId(t)}`
@@ -71,6 +102,37 @@ return {
 			run = function(context)
 				local now = economy(context.target)
 				return true, nil, now, now
+			end,
+		},
+		{
+			-- The player's stock and the merchants at now + hours, from the saved
+			-- counts (a stock of an older period shows as renewed). Read only.
+			name = "ShowShop",
+			label = "Show shop now + hours",
+			arg = { kind = "number", min = 0, max = AdminConfig.CalendarMaxHours },
+			run = function(context)
+				local now = TimeService.now()
+				return true, nil, shopAt(context.target, now), shopAt(context.target, now + context.value * 3600)
+			end,
+		},
+		{
+			-- On a copy: which potions are left after N more online minutes.
+			name = "PreviewPotions",
+			label = "Preview potions after N online minutes",
+			arg = { kind = "number", min = 0, max = Consumables.MaxSeconds // 60 },
+			run = function(context)
+				return true, nil, potions(BoostService.get(context.target)), potions(BoostService.adminPreview(context.target, context.value * 60))
+			end,
+		},
+		{
+			name = "EndPotions",
+			label = "End all active potions",
+			destructive = true,
+			persistent = true,
+			run = function(context)
+				local before = potions(BoostService.get(context.target))
+				local ok, reason = BoostService.adminEnd(context.target)
+				return ok, reason, before, `{potions(BoostService.get(context.target))} | Coins x{GainModifiers.multiplier(context.target, "Coins")}`
 			end,
 		},
 		{

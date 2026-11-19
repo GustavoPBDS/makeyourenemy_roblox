@@ -37,8 +37,10 @@ local BoostService = {}
 
 local economyEvent: RemoteEvent? = nil
 local lastUse: { [Player]: number } = {}
--- Players whose potion time is running: Unix second of the last discount.
+-- Players whose potion clock runs: Unix second of the last discount. Without an
+-- active potion a tick only reads the section: no update, no save mark.
 local since: { [Player]: number } = {}
+local begun: { [Player]: boolean } = {}
 
 -- Whole basis points, so conversions are exact integer arithmetic.
 local function points(typeName: string, tier: number): number
@@ -84,6 +86,23 @@ local function stop(player: Player)
 	GainModifiers.clearSource(player, Consumables.SourceId)
 end
 
+-- Takes `seconds` of online time off every potion of a boosts table, in place;
+-- a potion at 0 is removed. True if one ended. Pure (also the admin sandbox).
+function BoostService.elapse(data: any, seconds: number): boolean
+	local expired = false
+	for typeName in Consumables.Types do
+		local entry = data[typeName]
+		if type(entry) == "table" then
+			entry.remaining -= seconds
+			if entry.remaining <= 0 then
+				data[typeName] = nil
+				expired = true
+			end
+		end
+	end
+	return expired
+end
+
 -- Takes the online seconds since the last discount off every active potion.
 -- Does not yield. A clock that goes back gives nothing back.
 local function settle(player: Player)
@@ -97,18 +116,21 @@ local function settle(player: Player)
 		since[player] = math.max(last, now)
 		return
 	end
+	local current = PlayerDataService.getSection(player, SECTION)
+	local active = false
+	for typeName in Consumables.Types do
+		if type(current) == "table" and type(current[typeName]) == "table" then
+			active = true
+			break
+		end
+	end
+	if not active then
+		since[player] = now -- nothing to discount: no write
+		return
+	end
 	local expired = false
 	local ok = PlayerDataService.update(player, SECTION, function(data)
-		for typeName in Consumables.Types do
-			local entry = data[typeName]
-			if type(entry) == "table" then
-				entry.remaining -= elapsed
-				if entry.remaining <= 0 then
-					data[typeName] = nil
-					expired = true
-				end
-			end
-		end
+		expired = BoostService.elapse(data, elapsed)
 	end, false)
 	if not ok then
 		stop(player) -- profile gone (left or lock lost): nothing more to count
@@ -125,9 +147,10 @@ end
 
 -- After the profile loaded: repairs the section, starts the clock, applies the bonuses.
 local function begin(player: Player)
-	if not PlayerDataService.isReady(player) or not PlayerDataService.isPersistent(player) or since[player] then
+	if not PlayerDataService.isReady(player) or not PlayerDataService.isPersistent(player) or begun[player] then
 		return
 	end
+	begun[player] = true
 	PlayerDataService.update(player, SECTION, function(data)
 		for key, entry in data do
 			local typeName = key :: string
@@ -222,6 +245,38 @@ function BoostService.get(player: Player): { [string]: any }
 	return view(player)
 end
 
+---------------------------------------------------------------- administration
+-- ADMINISTRATION ONLY (Owner Panel, Admin/EconomyActions).
+
+-- The active potions after `seconds` more online time, on a copy (nothing
+-- saved): shows when each one ends.
+function BoostService.adminPreview(player: Player, seconds: number): { [string]: any }
+	settle(player)
+	local copy = view(player)
+	BoostService.elapse(copy, seconds)
+	return copy
+end
+
+-- Ends every active potion of the player now (the panel asks for confirmation).
+function BoostService.adminEnd(player: Player): (boolean, string?)
+	if not PlayerDataService.isPersistent(player) then
+		return false, "NotPersistent"
+	end
+	settle(player)
+	local ok, why = PlayerDataService.update(player, SECTION, function(data)
+		for typeName in Consumables.Types do
+			data[typeName] = nil
+		end
+	end, true)
+	if not ok then
+		return false, why
+	end
+	local boosts = view(player)
+	applySources(player, boosts)
+	push(player, boosts)
+	return true
+end
+
 function BoostService.start()
 	economyEvent = ReplicatedStorage:WaitForChild("Remotes"):FindFirstChild("EconomyEvent") :: RemoteEvent?
 	Players.PlayerAdded:Connect(function(player)
@@ -239,6 +294,7 @@ function BoostService.start()
 	Players.PlayerRemoving:Connect(function(player)
 		lastUse[player] = nil
 		since[player] = nil
+		begun[player] = nil
 	end)
 	task.spawn(function()
 		while true do

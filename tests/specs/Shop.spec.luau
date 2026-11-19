@@ -314,4 +314,38 @@ return function(T)
 		T.eq(section.slotId, 124658)
 		T.eq(section.traveling, { [nextOffers[1]] = 1 }, "the old slot's records are gone")
 	end)
+
+	---------------------------------------------------------------- boundaries and saving (integration review)
+	T.test("purchases across the Brasília midnight: the old day's stock stays spent, the new day starts fresh", function()
+		local g = game(THU_19 + DAY - 3) -- 23:59:57
+		g.Data.addCoins(g.player, 1000)
+		T.eq(g.buy("WealthAdvanced", 2).ok, true)
+		T.eq(g.buy("WealthAdvanced").reason, "SoldOut")
+		g.env.jumpClock(3) -- crosses midnight
+		local coins = g.coins()
+		local after = g.buy("WealthAdvanced")
+		T.eq(after.ok, true, "a new day renews the advanced stock")
+		T.eq(after.offer.bought, 1)
+		T.eq(coins - g.coins(), g.Shop.Prices.Wealth[2])
+		T.eq(g.count("WealthAdvanced"), 3)
+	end)
+
+	T.test("a purchase and a potion used while a save is in flight are kept by the next save", function()
+		local g = game()
+		g.Data.addCoins(g.player, 1000)
+		local store = g.env.dataStore()
+		store.latency = 2
+		g.Data.requestSave(g.player)
+		g.env.advance(0.5) -- the save is running
+		T.eq(g.buy("FortuneBasic", 2).ok, true)
+		g.env.advance(0.6)
+		T.eq(g.env.invoke("UseConsumable", g.player, "FortuneBasic").ok, true)
+		store.latency = 0
+		T.eq(g.Data.flush(g.player, 10), true)
+		local saved = store.data.u_1
+		T.eq(saved.resources.FortuneBasic, 1, "bought 2, used 1")
+		T.eq(saved.currencies.coins, g.coins())
+		T.eq(saved.boosts.Fortune.tier, 1)
+		T.ok(saved.boosts.Fortune.remaining <= 1800 and saved.boosts.Fortune.remaining > 1790)
+	end)
 end
