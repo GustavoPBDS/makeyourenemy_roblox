@@ -443,3 +443,143 @@ Detalhes numéricos em `docs/design-v2/PHASE2_APPROVED_TUNING_2026-11-19.md`.
     independentes.
   - Os multiplicadores de XP e de Mastery XP dos Guardiões seguirão a dificuldade de cada categoria, e não "Guardian =
     End Game" para todos. Os valores atuais de `Guardian` valem até essa divisão existir.
+
+## 24. Fase 3: economia básica, consumíveis, mercadores, diárias e calendário (dono, 19/11/2026)
+
+Contrato técnico: `docs/design-v2/PHASE3_CONTRACT.md`. Simulação: `docs/design-v2/SIMULATION_ECONOMY_2026-11-19.md`.
+Complementa §5, §9, §13, §14, §15 e §19. Valores **PROVISÓRIOS** salvo indicação.
+
+- **Metas de moedas por hora (PROVISÓRIO):**
+
+  | Estágio | Moedas/h |
+  |---|---|
+  | Early | 200–500 |
+  | Mid | 800–2.000 |
+  | End | 3.000–6.000 |
+  | End otimizado | 8.000–12.000 |
+
+- **Fontes planejadas:** bosses, Guardiões, missões comuns, diárias, contratos semanais e eventos.
+- **Gastos planejados:** rerolls, consumíveis, modificadores, rituais de invocação, informações e pistas, oferendas para
+  habilidades secretas.
+- **Reroll (proposta, não definitiva):** Common 100, Uncommon 250, Rare 500, Epic 1.250, Legendary 5.000, Mythic 15.000
+  moedas. Continua 1 Reforge Crystal por tentativa.
+- **Trading (REGRA):** não existe no lançamento. Só será reconsiderado no futuro.
+- **Farm AFK (REGRA):**
+  - a economia não é balanceada considerando bots como jogadores padrão;
+  - sem limite diário de moedas e sem penalidade baseada só no tempo jogado;
+  - um fator de dificuldade relativa para moedas, semelhante à F3-a, fica para o futuro e **não** é aprovado agora;
+  - a liberdade de farmar itens e habilidades de conteúdo antigo é preservada.
+- **Consumíveis (REGRA; bônus e duração PROVISÓRIOS):**
+  - três categorias: básica, avançada e superior;
+
+    | Tipo | Básica | Avançada | Superior |
+    |---|---|---|---|
+    | Experience | +10% XP | +25% | +50% |
+    | Fortune | +5% de chance relativa de drop | +15% | +25% |
+    | Wealth | +10% moedas | +25% | +50% |
+    | Mastery | +10% MXP | +20% | +35% |
+
+  - 30 minutos de duração;
+  - tipos diferentes funcionam juntos; o mesmo tipo não acumula intensidade;
+  - o tempo restante é preservado ao desconectar e diminui enquanto o jogador está online, inclusive no HUB;
+  - nunca concedem atributos diretos de combate.
+- **Mercador permanente:**
+  - poções básicas com estoque ilimitado;
+  - poções avançadas com estoque diário limitado.
+- **Mercador viajante:**
+  - poções superiores, com estoque rotativo e limitado por jogador;
+  - aparece a cada 4 horas (00h, 04h, 08h, 12h, 16h e 20h de Brasília), inicialmente por 30 minutos;
+  - localização variável;
+  - a chegada é notificada sem revelar o lugar;
+  - trocar de servidor não renova o estoque individual;
+  - no futuro poderá vender modificadores e pistas especiais;
+  - estoque, preços e disponibilidade ainda dependem de balanceamento.
+- **Missões diárias (REGRA; substitui o PROVISÓRIO de três missões da §13):**
+  - quatro missões por dia; concluir três conta um dia no ciclo; a quarta é opcional, com recompensa individual;
+  - objetivos podem avançar ao mesmo tempo;
+  - meta de 5–10 minutos no total, em todos os estágios;
+  - adaptadas às capacidades e ao conteúdo desbloqueado do jogador;
+  - viáveis em solo e para builds diferentes;
+  - não exigem gastar recursos, nem mecânica indisponível, nem progressão já maximizada.
+- **Ciclo diário (REGRA):**
+  - sete dias concluídos;
+  - até dois dias perdidos no ciclo, consecutivos ou não; o terceiro dia perdido reinicia o ciclo;
+  - recompensas já recebidas são preservadas;
+  - dias 1–6 dão moedas, XP e poções; o dia 7 dá 1 Reforge Crystal;
+  - ao completar, outro ciclo começa;
+  - sem recuperação de dias por Robux.
+- **Calendário (REGRA definitiva):**
+  - horário de Brasília (UTC−3) para os eventos; internamente, UTC e timestamps Unix;
+  - resets:
+
+    | O quê | Quando (Brasília) |
+    |---|---|
+    | Diárias e lojas | 00h |
+    | Contratos semanais | segunda-feira, 00h |
+    | Weekly Blessing | expira segunda-feira, 00h |
+    | Awakening | domingo inteiro |
+    | Mercador viajante | 00h, 04h, 08h, 12h, 16h e 20h |
+
+  - um `TimeService` central e autoritativo no servidor, sem depender do relógio do cliente;
+  - contagens regressivas e identificadores estáveis de períodos;
+  - relógio injetável nos testes.
+
+## 25. Fase 3: decisões B1–B6 e decisões futuras (dono, 19/11/2026)
+
+Contrato congelado: `docs/design-v2/PHASE3_CONTRACT.md`.
+
+- **B1 (REGRA; valores PROVISÓRIOS):**
+  - moedas de combate = metade da fórmula original × categoria: Standard 1×, Enhanced 10×, Ascended 30×, Guardião
+    avançado 45×;
+  - sem aumento extra;
+  - o End otimizado chega a 8–12 mil moedas/h com bônus;
+  - Guardiões de Early e Mid usarão o multiplicador da dificuldade deles;
+  - XP, Mastery XP, `EncounterScaling` e chances de drop não mudam.
+- **B2 (REGRA):**
+  - recompensas das diárias concedidas automaticamente, com proteção contra duplicação;
+  - quatro missões, três para contar o dia, quarta opcional com recompensa própria;
+  - 5–10 min, objetivos simultâneos;
+  - ciclo de 7 dias concluídos, até 2 faltas, reinício na 3ª;
+  - dias 1–6 dão moedas, XP e poções; dia 7 dá 1 Reforge Crystal;
+  - recompensas nunca retiradas.
+  - O dono conhece e aceita que quem joga pouco raramente fecha o ciclo. A regra **não** é flexibilizada: esses jogadores
+    evoluem por outros conteúdos, contratos semanais, drops de cristal futuros e códigos promocionais ocasionais.
+- **B3 (REGRA):**
+  - catálogo configurável sobre os fatos de combate existentes, com catálogo provisório em DevMode;
+  - nenhuma missão com mecânica inexistente, skill indisponível, Mastery oficial desligada, recurso pago ou progressão
+    maximizada;
+  - pelo menos três objetivos realizáveis entre os quatro;
+  - geração estável no dia: reconectar, trocar de servidor ou mudar o loadout não regenera.
+- **B4 (REGRA; bônus aprovados, ver §24):**
+  - **sem teto de ganho** de moedas, XP, MXP ou drops: cada poção dá o bônus inteiro durante o tempo restante;
+  - jogadores avançados podem usar básicas com frequência ou sempre, e o balanceamento considera isso;
+  - dose de 30 min; até 120 min acumulados por tipo;
+  - a mesma potência estende sem acumular intensidade;
+  - a mais forte substitui convertendo o tempo restante pelo valor; a mais fraca é recusada sem consumir;
+  - tipos diferentes funcionam juntos;
+  - pausa ao desconectar e corre online, inclusive no HUB;
+  - reconectar ou trocar de servidor não restaura tempo;
+  - nenhum atributo de combate.
+- **B5 (REGRA):**
+  - reroll Common 100, Uncommon 250, Rare 500, Epic 1.250, Legendary 5.000, Mythic 15.000 moedas, mais 1 Reforge Crystal;
+  - o funcionamento do reroll é preservado (pendência, revisões, atomicidade, manter o anterior);
+  - estoques:
+    - básicas ilimitadas;
+    - avançadas 2 por tipo por dia por jogador;
+    - viajante com 3 ofertas rotativas × 1 unidade por jogador, a cada 4 h por 30 min;
+    - trocar de servidor não renova.
+  - Preços das poções provisórios (Wealth e Experience 10/110/710).
+- **B6 (REGRA):** bônus só sobre fontes elegíveis de combate.
+  - Experience: XP de combate. Wealth: moedas de combate.
+  - Fortune: chance relativa de drops aleatórios elegíveis; nunca recompensas garantidas.
+  - Mastery: MXP natural de ações efetivas.
+  - Nunca multiplicam missões, diárias, contratos, ciclos, códigos ou concessões administrativas.
+- **Persistência (REGRA):** TimeService e seções `daily`, `boosts` e `shop` no perfil V4, sem V5, sem alterar nem apagar
+  dados existentes.
+- **Decisões futuras (registradas, não implementar agora):**
+  1. **Códigos promocionais ocasionais** (eventos, atualizações, comemorações, compensações), com recompensas
+     configuráveis e resgate protegido contra duplicação.
+  2. **Resistência à monopolização da arena por bots:** revisar filas, reservas, encontros abandonados e automação, sem
+     prejudicar jogadores legítimos que repetem batalhas.
+  3. **Redução de moedas por dificuldade relativa:** possibilidade futura, não aprovada para implementação.
+  4. **Trading:** não haverá no lançamento.

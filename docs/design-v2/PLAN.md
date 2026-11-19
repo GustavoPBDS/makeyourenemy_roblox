@@ -232,6 +232,27 @@ Etapas:
 As três rodam em paralelo sem arquivo comum. Depois vêm M-B (CLI: ligação aos fatos reais, remote de leitura, painel,
 MCP) e M-C (Desktop: aba provisória). O catálogo das 120 provas é conteúdo do dono.
 
-Próxima pela ordem do §2: Fase 3 (F5 serviço temporal, economia básica e diárias). Ainda não iniciada; depende de
-decisões do dono sobre custos, recompensas e diárias.
+Próxima pela ordem do §2: Fase 3 (F5 serviço temporal, economia básica e diárias), em planejamento (seção 6).
 
+## 6. Fase 3: economia básica, consumíveis, mercadores, diárias e calendário (2026-11-19)
+
+Decisões do dono: `GAME_DESIGN_V2.md` §24 e §25 (B1–B6 aprovadas; teto de ganho de poção rejeitado). Contrato
+**congelado**: `docs/design-v2/PHASE3_CONTRACT.md`. Simulação: `SIMULATION_ECONOMY_2026-11-19.md` (`tools/sim/economy`).
+
+Etapas (contrato seção 2):
+- **F-CLI** (CLI): fundação.
+  - TimeService;
+  - seções `daily` / `boosts` / `shop` sem V5 e `exchange`;
+  - `GainModifiers` e as chamadas em `RewardService` / `MasteryService`;
+  - moedas por categoria e preços do reroll;
+  - 12 poções em `Config/Resources`;
+  - todos os remotes;
+  - esqueletos `BoostService` / `ShopService`.
+- **D-A** (CLI): diárias e ciclo.
+- **X-A** (CLI): Owner Panel e MCP.
+- **Desktop** (`PROMPT_DESKTOP_PHASE3.md`):
+  - B-A, consumíveis;
+  - S-A, mercadores;
+  - U-A, interfaces provisórias.
+
+  O Desktop começa pelos configs e pelo cliente; o servidor vem depois da integração da F-CLI.

@@ -14,6 +14,9 @@ return function(T)
 	local Params = luau.load(fs.readFile("tools/sim/params.luau"), { debugName = "tools/sim/params.luau" })()
 	local PModel = luau.load(fs.readFile("tools/sim/progression_model.luau"), { debugName = "tools/sim/progression_model.luau" })()
 	local H = luau.load(fs.readFile("tools/sim/progression_params.luau"), { debugName = "tools/sim/progression_params.luau" })()
+	-- read here: file reads yield, and a test body must not
+	local EModel = luau.load(fs.readFile("tools/sim/economy_model.luau"), { debugName = "tools/sim/economy_model.luau" })()
+	local EH = luau.load(fs.readFile("tools/sim/economy_params.luau"), { debugName = "tools/sim/economy_params.luau" })()
 
 	local function runtime(env)
 		return {
@@ -278,5 +281,33 @@ return function(T)
 		T.eq(PModel.mxpPerFight(rt, { ElementShare = H.ElementShare, FinalBlowShare = 0, LossDamage = H.LossDamage }, "Enhanced", true, "Fire"), direct)
 		-- relative strength uses the real boss scaling
 		T.eq(PModel.strength(rt, 5), 5 / (rt.scale(5)))
+	end)
+	T.test("economy simulation (Phase 3): hypotheses only; coins read from the runtime; the approved daily cycle", function()
+		for _, key in { "Coins", "Base", "PerHealth", "PerItemRarity", "Xp", "DropChance", "Pity", "Reroll", "Categories", "StageMix", "Profiles" } do
+			T.eq(EH[key], nil, `tools/sim/economy_params.luau must not define {key}: read the runtime or progression_params`)
+		end
+		local env = T.env()
+		local rt = {
+			Reward = env.server("RewardConfig"),
+			BossBuilder = env.server("BossBuilder"),
+			Items = env.shared("Config.Items"),
+			Game = env.shared("Config.GameConfig"),
+		}
+		-- today's coins = the RewardService formula over the real boss config
+		local ids = EH.Composition.Early
+		local config = rt.BossBuilder.buildConfig(rt.Game.DefaultFamily, ids)
+		local expected = rt.Reward.Coins.Base + config.maxHealth * rt.Reward.Coins.PerHealth
+		for _, id in ids do
+			expected += rt.Reward.Coins.PerItemRarity[rt.Items[id].rarity]
+		end
+		T.eq(EModel.currentCoins(rt, ids), math.floor(expected))
+		rt.Reward.Coins.Base += 100
+		T.eq(EModel.currentCoins(rt, ids), math.floor(expected) + 100, "a runtime change shows up in the report")
+		-- the cycle: every day played = a crystal every 7 days; never playing = none;
+		-- missing more than MaxMissed days after starting resets
+		local always = EModel.cycle(EH, 1, 70, 1)
+		T.eq({ always.cycles, always.resets }, { 10, 0 })
+		local never = EModel.cycle(EH, 0, 70, 1)
+		T.eq({ never.cycles, never.resets }, { 0, 0 }, "no missed day counts before the cycle starts")
 	end)
 end
