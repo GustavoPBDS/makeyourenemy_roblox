@@ -270,6 +270,13 @@ local function onFact(player: Player, eventName: string, payload: any)
 		local track = TRACKS[name]
 		local grants = mxpOf(player, eventName, payload)
 		local mem = memoryOf(player)
+		if next(grants) == nil and not track.index.byEvent[eventName] then
+			-- nothing to credit and no proof listens: the profile is not touched
+			if eventName == "EncounterEnded" and type(payload) == "table" then
+				forgetEncounter(player, payload.encounterKey)
+			end
+			return
+		end
 		change(player, function(getEntry, settle)
 			local changed = MasteryProofs.apply(track.index, eventName, payload, getEntry, MasteryMath.openMilestone, mem.encounter)
 			for element in grants do

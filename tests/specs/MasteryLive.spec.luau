@@ -140,6 +140,14 @@ return function(T)
 		T.eq(#a.of("EncounterEnded"), 1)
 	end)
 
+	T.test("a fact nothing credits nor listens to (PlayerDamaged) leaves the profile untouched", function()
+		local a = arena()
+		local before = a.Data.getSnapshot(a.player)
+		a.env.server("GameEvents").fire("PlayerDamaged", a.player, { amount = 5, normalized = 0.05, category = "Standard", encounterKind = "Public", encounterKey = "run:1" })
+		a.env.advance(0.01)
+		T.eq(a.Data.getSnapshot(a.player), before)
+	end)
+
 	T.test("GetMastery: read only, ignores hostile arguments, rate limited, off when no track runs", function()
 		local a = arena()
 		local env, player = a.env, a.player
