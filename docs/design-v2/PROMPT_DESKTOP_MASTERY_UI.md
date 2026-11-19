@@ -33,6 +33,8 @@ Resposta:
 | `level` | 0–100 |
 | `xp`, `need` | barra do nível atual (`need = 0` no 100) |
 | `reserve` | MXP guardada enquanto a prova bloqueia; mostrar como "reserva" quando > 0 |
+| `reserveCap` | limite da reserva: MXP de B a B + 5 (`MasteryMath.reserveCap`; 0 sem marco bloqueante ou no 100). Adicionado na UI (2026-11-19, autorizado pelo dono) |
+| `stage` | estágio do nível (`Config/Mastery.Stages`: Apprentice…Grandmaster). Adicionado na UI (2026-11-19, autorizado pelo dono) |
 | `gate` | último marco com prova concluída |
 | `milestones` | marcos alcançados (`level // 5`) |
 | `buff` | `{ stat, kind, perMilestone, total }`; ex. Fire: `Damage`, `flat`, 0,02, total atual. Texto: "+2% Dano por marco (atual +6%)" |

@@ -20,6 +20,7 @@ local SkillsWindow = require(script.Parent.UI.SkillsWindow)
 
 local BOSS_BAR_POLL = 0.5 -- seconds between checks for the arena boss
 local InventoryWindow = require(script.Parent.UI.InventoryWindow)
+local MasteryWindow = require(script.Parent.UI.MasteryWindow)
 local Theme = require(script.Parent.UI.Theme)
 
 local MESSAGES = {
@@ -121,6 +122,17 @@ local function loadQuests()
 		skillsWindow.setQuests(views)
 	end
 end
+-- Elemental Mastery: read only, the server's picture (GetMastery takes no argument).
+local masteryWindow = MasteryWindow.new(gui, Players.LocalPlayer, {
+	request = function()
+		local ok, result = pcall(function()
+			return Remotes.GetMastery:InvokeServer()
+		end)
+		return if ok then result else nil
+	end,
+})
+hud.onMasteryClicked = masteryWindow.toggle
+
 hud.onSkillsClicked = function()
 	skillsWindow.toggle()
 	if skillsWindow.isOpen() then
