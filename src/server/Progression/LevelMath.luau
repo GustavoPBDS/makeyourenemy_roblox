@@ -4,6 +4,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Progression = require(ReplicatedStorage.Shared.Config.Progression)
+local StepCurve = require(script.Parent.StepCurve)
+
+local curve = StepCurve.build(Progression.Xp.Anchors)
 
 local LevelMath = {}
 
@@ -16,7 +19,7 @@ function LevelMath.xpToNext(level: number): number
 	if level >= Progression.MaxLevel then
 		return 0
 	end
-	return math.max(1, math.floor(Progression.Xp.Base + Progression.Xp.Growth * (level - 1)))
+	return StepCurve.need(curve, level)
 end
 
 -- The stage entry ({ id, name, minLevel }) a level belongs to.

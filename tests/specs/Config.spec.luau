@@ -193,11 +193,14 @@ return function(T)
 			T.ok(index == 1 or stage.minLevel > progression.Stages[index - 1].minLevel, "stages must be in ascending level order")
 			T.ok(stage.minLevel <= progression.MaxLevel, `stage {stage.id} is unreachable`)
 		end
-		positive(progression.Xp.Base, "Xp.Base")
-		T.ok(progression.Xp.Growth >= 0, "Xp.Growth")
+		local StepCurve = T.env().server("Progression.StepCurve")
+		local anchors = progression.Xp.Anchors
+		T.eq(StepCurve.validate(anchors), nil, "Xp.Anchors")
+		T.eq({ anchors[1].level, anchors[#anchors].level }, { 1, progression.MaxLevel }, "the XP curve goes from level 1 to MaxLevel")
 
 		positive(c.Reward.Xp.Base, "RewardConfig.Xp.Base")
 		positive(c.Reward.Xp.CategoryMult.Standard, "RewardConfig.Xp.CategoryMult.Standard")
+		T.eq(c.Reward.Xp.CategoryMult, { Standard = 1, Enhanced = 3, Ascended = 7, Guardian = 10 }, "§22 player XP multipliers")
 	end)
 
 	T.test("passive slots: one level per saved slot, ascending, reachable, the first open at level 1", function()
