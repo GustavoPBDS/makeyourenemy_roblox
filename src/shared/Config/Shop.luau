@@ -42,12 +42,13 @@ Shop.Traveling = {
 -- Where the merchants stand. Map objects win: tag "Merchant" with attribute
 -- MerchantId = "Permanent", and parts tagged "MerchantSpot" for the traveling
 -- merchant. Without them, PROVISIONAL spots around the HUB spawn are used
--- (offsets from the SpawnLocation; the place's map is the owner's).
+-- (offsets from the SpawnLocation; the place's map is the owner's). Chosen on
+-- testar2's SpawnPlaza: the diagonals at 24 studs are free paving.
 Shop.Placement = {
 	MerchantTag = "Merchant",
 	SpotTag = "MerchantSpot",
-	PermanentOffset = Vector3.new(18, 0, 0),
-	TravelingOffsets = { Vector3.new(-30, 0, 0), Vector3.new(0, 0, 30), Vector3.new(0, 0, -30) },
+	PermanentOffset = Vector3.new(24, 0, 24),
+	TravelingOffsets = { Vector3.new(-24, 0, 24), Vector3.new(24, 0, -24), Vector3.new(-24, 0, -24) },
 	PromptDistance = 12,
 }
 
