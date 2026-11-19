@@ -17,4 +17,6 @@ return {
 	MaxAmount = 1e9, -- largest coin / XP amount accepted in one action
 	WarnInterval = 30, -- seconds between warnings about the same unauthorized player
 	SaveTimeout = 15, -- seconds "Save now" waits for the DataStore to confirm
+	SandboxMaxHours = 720, -- largest single move of the daily sandbox clock (30 days)
+	CalendarMaxHours = 720, -- furthest "Show calendar" looks ahead
 }

@@ -131,13 +131,98 @@ local function objectiveOf(entry: any, target: number): any
 	return objective
 end
 
----------------------------------------------------------------- the day
 local function push(player: Player, update: any)
 	if updateRemote and player.Parent == Players then
 		updateRemote:FireClient(player, update)
 	end
 end
 
+---------------------------------------------------------------- rules
+-- Pure rules on a `daily` table, shared by the saved profile and the admin
+-- sandbox, so the sandbox proves the same idempotence the game relies on.
+
+-- Moves `daily` to `today`: rolls the cycle (misses) and draws the new set.
+local function rollTo(player: Player, daily: any, today: number)
+	local cycle = DailyCycle.read(daily.cycle)
+	local skipped: { [number]: boolean } = {}
+	local list = if type(daily.skipped) == "table" then daily.skipped else {}
+	for _, dayId in list do
+		if type(dayId) == "number" then
+			skipped[dayId] = true
+		end
+	end
+	DailyCycle.advance(cycle, today, skipped)
+	local pool = activePool()
+	local stage = ProgressionService.getStage(player)
+	local drawn = pool and DailyGenerator.draw(pool, stage, DailyGenerator.seed(player.UserId, today, Daily.Revision), checksFor(player))
+	local missions = {}
+	for _, mission in drawn or {} do
+		table.insert(missions, { id = mission.id, target = mission.target, value = 0, done = false, rewarded = false })
+	end
+	if not drawn then
+		local kept = {}
+		for _, dayId in list do
+			if type(dayId) == "number" and dayId > today - SKIPPED_KEPT then
+				table.insert(kept, dayId)
+			end
+		end
+		table.insert(kept, today)
+		daily.skipped = kept
+		if pool then
+			Log.info("DAILY_POOL_SHORT", MODULE, { userId = player.UserId, dayId = today, stage = stage })
+		end
+	end
+	daily.v, daily.dayId, daily.rev, daily.stage = 1, today, Daily.Revision, stage
+	daily.missions = missions
+	daily.cycle = cycle
+end
+
+-- Marks a done mission's reward as given; refuses (false, reason) a second time.
+local function markRewarded(daily: any, index: number): (boolean?, string?)
+	local mission = daily.missions and daily.missions[index]
+	if not mission or not mission.done or mission.rewarded then
+		return false, "AlreadyGranted"
+	end
+	mission.rewarded = true
+	return nil
+end
+
+-- Counts the day in the cycle when enough missions are done; nil + reason if not
+-- (not enough, or this day was already counted).
+local function countToday(daily: any): (any?, string?)
+	local done = 0
+	for _, mission in daily.missions or {} do
+		if mission.done then
+			done += 1
+		end
+	end
+	if #(daily.missions or {}) == 0 or done < math.min(Daily.Required, #daily.missions) then
+		return nil, "NotEnough"
+	end
+	local cycle = DailyCycle.read(daily.cycle)
+	local result = DailyCycle.count(cycle, daily.dayId)
+	if not result then
+		return nil, "AlreadyCounted"
+	end
+	daily.cycle = cycle
+	return result
+end
+
+-- What counting a day gives: coins/resources (atomic) and XP (after).
+local function dayGain(stage: any, result: any): (any, number)
+	local bonus = Daily.DayBonus[stage] or Daily.DayBonus.Early
+	if result.completed then
+		return { resources = table.clone(Daily.CycleReward) }, 0
+	end
+	local item = Daily.DayItems[result.day]
+	return { coins = bonus.coins, resources = if item then { [item] = 1 } else nil }, bonus.xp
+end
+
+local function missionRule(stage: any): any
+	return Daily.MissionReward[stage] or Daily.MissionReward.Early
+end
+
+---------------------------------------------------------------- the day
 -- Rolls the section to today (cycle + new set) when the day changed. Does not yield.
 local function ensure(player: Player): boolean
 	if not PlayerDataService.isReady(player) or not PlayerDataService.isPersistent(player) then
@@ -152,41 +237,9 @@ local function ensure(player: Player): boolean
 		if type(daily.dayId) == "number" and today < daily.dayId then
 			today = daily.dayId -- another server's clock behind: never back
 		end
-		if daily.dayId == today then
-			return
+		if daily.dayId ~= today then
+			rollTo(player, daily, today)
 		end
-		local cycle = DailyCycle.read(daily.cycle)
-		local skipped: { [number]: boolean } = {}
-		local list = if type(daily.skipped) == "table" then daily.skipped else {}
-		for _, dayId in list do
-			if type(dayId) == "number" then
-				skipped[dayId] = true
-			end
-		end
-		DailyCycle.advance(cycle, today, skipped)
-		local pool = activePool()
-		local stage = ProgressionService.getStage(player)
-		local drawn = pool and DailyGenerator.draw(pool, stage, DailyGenerator.seed(player.UserId, today, Daily.Revision), checksFor(player))
-		local missions = {}
-		for _, mission in drawn or {} do
-			table.insert(missions, { id = mission.id, target = mission.target, value = 0, done = false, rewarded = false })
-		end
-		if not drawn then
-			local kept = {}
-			for _, dayId in list do
-				if type(dayId) == "number" and dayId > today - SKIPPED_KEPT then
-					table.insert(kept, dayId)
-				end
-			end
-			table.insert(kept, today)
-			daily.skipped = kept
-			if pool then
-				Log.info("DAILY_POOL_SHORT", MODULE, { userId = player.UserId, dayId = today, stage = stage })
-			end
-		end
-		daily.v, daily.dayId, daily.rev, daily.stage = 1, today, Daily.Revision, stage
-		daily.missions = missions
-		daily.cycle = cycle
 	end, false)
 	return ok
 end
@@ -196,64 +249,44 @@ local function section(player: Player): any
 end
 
 -- The day's 3rd done mission counts the day: bonus (days 1-6) or the cycle reward (day 7).
-local function countDay(player: Player)
-	local daily = section(player)
-	local done = 0
-	for _, mission in daily.missions or {} do
-		if mission.done then
-			done += 1
-		end
-	end
-	if done < math.min(Daily.Required, #(daily.missions or {})) then
-		return
-	end
-	local preview = DailyCycle.read(daily.cycle)
-	local result = DailyCycle.count(preview, daily.dayId)
+-- True if it was counted now.
+local function countDay(player: Player): boolean
+	local daily = section(player) -- a copy: the preview changes nothing
+	local result = countToday(daily)
 	if not result then
-		return
+		return false
 	end
-	local stage = daily.stage
-	local bonus = Daily.DayBonus[stage] or Daily.DayBonus.Early
-	local gain: any
-	if result.completed then
-		gain = { resources = table.clone(Daily.CycleReward) }
-	else
-		local item = Daily.DayItems[result.day]
-		gain = { coins = bonus.coins, resources = if item then { [item] = 1 } else nil }
-	end
+	local gain, xp = dayGain(daily.stage, result)
 	local ok = PlayerDataService.exchange(player, {}, gain, "daily", function(data)
-		local cycle = DailyCycle.read(data.cycle)
-		local again = DailyCycle.count(cycle, data.dayId)
+		local again, why = countToday(data)
 		if not again or again.day ~= result.day then
-			return false, "AlreadyCounted"
+			return false, why or "AlreadyCounted"
 		end
-		data.cycle = cycle
+		return nil
 	end, true)
 	if not ok then
-		return
+		return false
 	end
-	if not result.completed then
-		ProgressionService.grantXp(player, bonus.xp)
-	else
+	if result.completed then
 		PlayerDataService.requestSave(player)
+	else
+		ProgressionService.grantXp(player, xp)
 	end
 	push(player, { kind = if result.completed then "CycleCompleted" else "DayCounted", day = result.day, cycle = result.completed })
+	return true
 end
 
-local function reward(player: Player, index: number)
-	local daily = section(player)
-	local rule = Daily.MissionReward[daily.stage] or Daily.MissionReward.Early
+-- Grants a done mission's reward once. True if it was granted now.
+local function reward(player: Player, index: number): boolean
+	local rule = missionRule(section(player).stage)
 	local ok = PlayerDataService.exchange(player, {}, { coins = rule.coins }, "daily", function(data)
-		local mission = data.missions and data.missions[index]
-		if not mission or not mission.done or mission.rewarded then
-			return false, "AlreadyGranted"
-		end
-		mission.rewarded = true
+		return markRewarded(data, index)
 	end, true)
 	if ok then
 		ProgressionService.grantXp(player, rule.xp)
 		push(player, { kind = "Completed", index = index, reward = { coins = rule.coins, xp = rule.xp } })
 	end
+	return ok
 end
 
 local listened: { [string]: boolean } = {}
@@ -356,10 +389,157 @@ function DailyService.request(player: Player): any
 	return view(player)
 end
 
--- ADMINISTRATION ONLY (Owner Panel): read for the panel and tests.
+---------------------------------------------------------------- administration
+-- ADMINISTRATION ONLY (Owner Panel, Admin/DailyActions): nothing below is called
+-- from elsewhere.
+
+-- Read for the panel and tests.
 function DailyService.describe(player: Player): any
 	ensure(player)
 	return view(player)
+end
+
+local function summarize(daily: any): string
+	local parts = {}
+	for index, mission in daily.missions or {} do
+		table.insert(parts, `{index}:{mission.id} {math.min(mission.value or 0, mission.target)}/{mission.target}{if mission.rewarded then " paid" elseif mission.done then " done" else ""}`)
+	end
+	local cycle = DailyCycle.read(daily.cycle)
+	local missions = if #parts > 0 then table.concat(parts, ", ") else "no set"
+	return `day {tostring(daily.dayId)} {tostring(daily.stage)} | {missions} | cycle #{cycle.number} day {cycle.n}/{Daily.CycleLength} missed {cycle.missed} resets {cycle.resets} counted {tostring(cycle.countedDay == daily.dayId)} | skipped {#(daily.skipped or {})}`
+end
+
+function DailyService.adminSummary(player: Player): string
+	ensure(player)
+	return summarize(section(player))
+end
+
+-- Completes mission `index` of today's real set through the normal path: the
+-- reward and the day count go through the same once-only exchange as playing.
+function DailyService.adminCompleteMission(player: Player, index: number): (boolean, string?)
+	if not PlayerDataService.isPersistent(player) then
+		return false, "NotPersistent"
+	elseif not ensure(player) then
+		return false, "NotReady"
+	end
+	local mission = (section(player).missions or {})[index]
+	if not mission then
+		return false, "NoMission"
+	elseif mission.done then
+		return false, "AlreadyDone"
+	end
+	PlayerDataService.update(player, "daily", function(data)
+		data.missions[index].value, data.missions[index].done = mission.target, true
+	end, false)
+	reward(player, index)
+	countDay(player)
+	return true
+end
+
+-- Duplication probe: retries every reward and the day count of today's real
+-- set. Already granted ones must be refused; the answer counts what was paid.
+function DailyService.adminRetryRewards(player: Player): (boolean, string?)
+	if not ensure(player) then
+		return false, "NotPersistent"
+	end
+	local paid = 0
+	for index in section(player).missions or {} do
+		if reward(player, index) then
+			paid += 1
+		end
+	end
+	local counted = countDay(player)
+	return true, `paid {paid} counted {tostring(counted)}`
+end
+
+-- Isolated scenario: an in-memory copy of the target's `daily` with its own
+-- clock offset. Same rules (roll, misses, once-only flags, day count), nothing
+-- saved or granted, the real calendar untouched. Gone when the player leaves.
+type Sandbox = { daily: any, offset: number, coins: number, xp: number, resources: { [string]: number }, refused: number }
+local sandboxes: { [Player]: Sandbox } = {}
+
+local function deepCopy(value: any): any
+	if type(value) ~= "table" then
+		return value
+	end
+	local copy = {}
+	for key, item in value do
+		copy[key] = deepCopy(item)
+	end
+	return copy
+end
+
+local function sandboxSummary(box: Sandbox): string
+	local items = {}
+	for resourceId, amount in box.resources do
+		table.insert(items, `{resourceId} {amount}`)
+	end
+	table.sort(items)
+	return `[sandbox +{box.offset // 3600}h] {summarize(box.daily)} | would grant coins {box.coins} xp {box.xp} items {if #items > 0 then table.concat(items, ", ") else "-"} | refused {box.refused}`
+end
+
+function DailyService.adminSandboxSummary(player: Player): string
+	local box = sandboxes[player]
+	return if box then sandboxSummary(box) else "no sandbox"
+end
+
+function DailyService.adminSandboxStart(player: Player): (boolean, string?)
+	ensure(player)
+	sandboxes[player] = { daily = deepCopy(section(player)), offset = 0, coins = 0, xp = 0, resources = {}, refused = 0 }
+	return true
+end
+
+function DailyService.adminSandboxEnd(player: Player): (boolean, string?)
+	if not sandboxes[player] then
+		return false, "NoSandbox"
+	end
+	sandboxes[player] = nil
+	return true
+end
+
+-- Moves the sandbox clock forward and rolls its day (misses, new set).
+function DailyService.adminSandboxAdvance(player: Player, hours: number): (boolean, string?)
+	local box = sandboxes[player]
+	if not box then
+		return false, "NoSandbox"
+	end
+	box.offset += hours * 3600
+	local today = TimeService.dayId(TimeService.now() + box.offset)
+	if type(box.daily.dayId) ~= "number" or box.daily.dayId < today then
+		rollTo(player, box.daily, today)
+	end
+	return true
+end
+
+-- Completes sandbox mission `index` (again, if already done: the once-only flag
+-- must refuse it) and counts the day when enough are done.
+function DailyService.adminSandboxComplete(player: Player, index: number): (boolean, string?)
+	local box = sandboxes[player]
+	if not box then
+		return false, "NoSandbox"
+	end
+	local mission = (box.daily.missions or {})[index]
+	if not mission then
+		return false, "NoMission"
+	end
+	mission.value, mission.done = mission.target, true
+	if markRewarded(box.daily, index) == false then
+		box.refused += 1
+	else
+		local rule = missionRule(box.daily.stage)
+		box.coins += rule.coins
+		box.xp += rule.xp
+	end
+	local result = countToday(box.daily)
+	if result then
+		local gain, xp = dayGain(box.daily.stage, result)
+		box.coins += gain.coins or 0
+		box.xp += xp
+		for resourceId, amount in gain.resources or {} do
+			box.resources[resourceId] = (box.resources[resourceId] or 0) + amount
+		end
+	end
+	return true
 end
 
 function DailyService.start()
@@ -394,6 +574,7 @@ function DailyService.start()
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		lastAsk[player] = nil
+		sandboxes[player] = nil
 	end)
 end
 
