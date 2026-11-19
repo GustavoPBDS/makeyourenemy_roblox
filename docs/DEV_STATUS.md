@@ -3,6 +3,8 @@
 Estado de cada parte. Visão geral: `PROJECT_HANDOFF.md`. Como funciona: `docs/ARCHITECTURE.md`.
 Níveis de confiança: **Studio** (o usuário testou no Roblox Studio), **Studio via MCP** (sessão automatizada no Studio; cada resultado marcado como interação real ou diagnóstico Luau), **harness** (testes automáticos da lógica do servidor, fora do Studio), **não testado**.
 
+**Pastas (2026-11-19):** o projeto foi migrado da área de trabalho para `D:\MYE` (main, Gameplay, Content, Integration, ArtLibrary, ArtReview, Backups, Notas). Detalhes e portas do Rojo em `docs/WORKFLOW.md` seção 1. Validado na migração: `git fsck`, refs e status iguais aos originais, check completo (535 testes, scanner, `rojo build`) nas quatro worktrees, `rojo serve` a partir de `D:\MYE`, ArtLibrary achada pelas ferramentas de arte.
+
 ## Confirmado pelo usuário no Studio
 - Seleção de itens e configuração do boss (`BossBuilder`); rig, stats e limpeza (`Boss`), incluindo rigs do Avatar Setup.
 - Combate: ataque básico, `BossAI`, Energy Blast, Dash Strike; 8 habilidades de boss; acessórios modulares. (As teclas mudaram depois desse teste: ver "Não testado".)

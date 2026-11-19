@@ -2,6 +2,7 @@
 
 Atualizado em 2026-11-16. Jogo Roblox em Luau, sincronizado por Rojo.
 Regras de trabalho: `CLAUDE.md`. Como o código funciona: `docs/ARCHITECTURE.md`. Estado por parte: `docs/DEV_STATUS.md`. Ferramentas: `docs/TOOLKIT.md`.
+**Pastas (2026-11-19):** o projeto foi migrado da área de trabalho para `D:\MYE` (main, Gameplay, Content, Integration, ArtLibrary, ArtReview, Backups, Notas). Detalhes e portas do Rojo em `docs/WORKFLOW.md` seção 1.
 
 **Aviso principal:** quem escreve este código não tem acesso ao Studio do jogo publicado. O que existe daqui é: testes automáticos da lógica do servidor num Roblox falso (`tests/`), scanner estático, `rojo build` e, desde 2026-11-18, o MCP oficial do Studio num place de teste (testar2 para a sessão Gameplay; sem DataStore). O que foi visto no Studio é o que o usuário relatou ou o que está registrado em `docs/studio-validation/` (`docs/DEV_STATUS.md`). Particularidades do MCP: `docs/TOOLKIT.md` seção 4.
 

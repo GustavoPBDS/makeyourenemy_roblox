@@ -268,7 +268,7 @@ Tudo em `assets/VfxLibrary/prototypes/fire/out/` (as iterações A e B ficam int
 **Números**: `fire4_impostor_error.json`, `fire4_impostor_switching.json`.
 
 **Fora do Git**:
-- `C:\Users\ovats\Desktop\MakeYourEnemy-ArtReview\fireball-iteration-C\reference_vs_c.png`: as folhas da referência acima das fases de C;
+- `D:\MYE\MakeYourEnemy-ArtReview\fireball-iteration-C\reference_vs_c.png`: as folhas da referência acima das fases de C;
 - os quadros e páginas de estudo, na pasta temporária da sessão.
 
 ## 10. Para reproduzir

@@ -31,7 +31,7 @@ Arquivos:
 | LD-13 (light_darkness_mixed, clip_06) | @5,9 s, 24 quadros a cada 2 (≈ todos os desenhos a 24/s): raio que cai e arcos no chão | quadros |
 | Folhas | LT-02, LT-03, LT-06, LT-07, LD-13 | folhas de contato, para escolher os trechos |
 
-Os clipes estão gravados a 60 quadros/s; as marcas de mudança de `clip_frames.py` mostram os desenhos reais. Os quadros e páginas ficaram fora do Git. A prancha "referência × estudo" está em `C:\Users\ovats\Desktop\MakeYourEnemy-ArtReview\lightning-study\reference_vs_study.png`.
+Os clipes estão gravados a 60 quadros/s; as marcas de mudança de `clip_frames.py` mostram os desenhos reais. Os quadros e páginas ficaram fora do Git. A prancha "referência × estudo" está em `D:\MYE\MakeYourEnemy-ArtReview\lightning-study\reference_vs_study.png`.
 
 **Não aberto**:
 - LT-01, LT-04, LT-05, LT-08, LD-07 e LD-09 em quadros: só as notas, e LT-04 em folha (estudo anterior);

@@ -24,7 +24,7 @@ Arquivos:
 | LT-01 (clip_01) @5,0 | massas de energia onduladas e macias em volta do corpo |
 | LT-08 (clip_04) @14,4 | arcos finos ondulados percorrendo a mão (preparação aderida) |
 
-Prancha "referências × iteração 1 × iteração 2" (fora do Git): `C:\Users\ovats\Desktop\MakeYourEnemy-ArtReview\lightning-study\reference_vs_iteration2.png`.
+Prancha "referências × iteração 1 × iteração 2" (fora do Git): `D:\MYE\MakeYourEnemy-ArtReview\lightning-study\reference_vs_iteration2.png`.
 
 ## 2. A silhueta: referências × iteração 1
 
