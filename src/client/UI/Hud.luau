@@ -8,6 +8,7 @@ local TOAST_ZINDEX = 20 -- above the inventory window
 local RETURN_TEXT = "Voltar ao HUB"
 local RETURN_SIZE = Vector2.new(124, 30)
 local QUEUE_WIDTH = 150
+local BAR_WIDTH = 680
 
 local Hud = {}
 
@@ -16,6 +17,9 @@ function Hud.new(gui: ScreenGui)
 		onInventoryClicked = nil :: (() -> ())?,
 		onSkillsClicked = nil :: (() -> ())?,
 		onMasteryClicked = nil :: (() -> ())?,
+		onPotionsClicked = nil :: (() -> ())?,
+		onShopClicked = nil :: (() -> ())?,
+		onDailyClicked = nil :: (() -> ())?,
 		onReturnClicked = nil :: (() -> ())?,
 		onQueueClicked = nil :: (() -> ())?,
 	}
@@ -23,8 +27,15 @@ function Hud.new(gui: ScreenGui)
 	local bar = Instance.new("Frame")
 	bar.BackgroundTransparency = 1
 	bar.Position = UDim2.new(0, 12, 0, 8)
-	bar.Size = UDim2.new(0, 440, 0, 44)
+	bar.Size = UDim2.new(0, BAR_WIDTH, 0, 44)
 	bar.Parent = gui
+	local barFit = Instance.new("UIScale") -- the row of buttons shrinks on narrow screens
+	barFit.Parent = bar
+	local function fitBar()
+		barFit.Scale = math.clamp((gui.AbsoluteSize.X - 24) / BAR_WIDTH, 0.4, 1)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitBar)
+	fitBar()
 
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Horizontal
@@ -85,6 +96,30 @@ function Hud.new(gui: ScreenGui)
 		end
 	end)
 
+	-- Phase 3 economy (provisional windows): potions, shop, daily missions.
+	local function economyButton(name: string, text: string, order: number, hook: string)
+		local button = Instance.new("TextButton")
+		button.Name = name
+		button.Size = UDim2.new(0, 70, 0, 44)
+		button.BackgroundColor3 = Theme.Card
+		button.Font = Theme.Font
+		button.TextSize = 15
+		button.TextColor3 = Theme.Text
+		button.Text = text
+		button.LayoutOrder = order
+		button.Parent = bar
+		Theme.corner(button, 12)
+		button.Activated:Connect(function()
+			local callback = (self :: any)[hook]
+			if callback then
+				callback()
+			end
+		end)
+	end
+	economyButton("PotionsButton", "Poções", 4, "onPotionsClicked")
+	economyButton("ShopButton", "Loja", 5, "onShopClicked")
+	economyButton("DailyButton", "Diárias", 6, "onDailyClicked")
+
 	-- Pending-reward counters, one per notification channel that has a button.
 	-- A future button joins by adding its channel here.
 	local badges: { [string]: (count: number) -> () } = {
@@ -110,7 +145,7 @@ function Hud.new(gui: ScreenGui)
 	coins.Font = Theme.Font
 	coins.TextSize = 18
 	coins.TextColor3 = Theme.Gold
-	coins.LayoutOrder = 4
+	coins.LayoutOrder = 7
 	coins.Parent = bar
 	Theme.corner(coins, 17)
 	local coinsPadding = Instance.new("UIPadding")

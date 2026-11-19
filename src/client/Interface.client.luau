@@ -21,6 +21,7 @@ local SkillsWindow = require(script.Parent.UI.SkillsWindow)
 local BOSS_BAR_POLL = 0.5 -- seconds between checks for the arena boss
 local InventoryWindow = require(script.Parent.UI.InventoryWindow)
 local MasteryWindow = require(script.Parent.UI.MasteryWindow)
+local EconomyUi = require(script.Parent.UI.EconomyUi)
 local Theme = require(script.Parent.UI.Theme)
 
 local MESSAGES = {
@@ -132,6 +133,9 @@ local masteryWindow = MasteryWindow.new(gui, Players.LocalPlayer, {
 	end,
 })
 hud.onMasteryClicked = masteryWindow.toggle
+
+-- Phase 3 economy (provisional): potions, shop, daily missions and their timers.
+EconomyUi.new(gui, Players.LocalPlayer, hud, Remotes)
 
 hud.onSkillsClicked = function()
 	skillsWindow.toggle()
