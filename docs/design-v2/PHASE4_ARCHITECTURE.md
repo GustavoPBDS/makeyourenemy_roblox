@@ -1,17 +1,22 @@
 # Fase 4 — Arquitetura da inteligência dos bosses, personalidades, ameaça e modificadores
 
-**Status:** **arquitetura final** (Desktop, branch `gameplay`, 2026-11-20). As decisões D1–D11 foram aprovadas pelo dono,
-algumas com alterações (seção 14). **Nada está implementado.** A etapa 4.A **não** está autorizada. Nenhum runtime,
-place ou Studio foi alterado.
+**Status:** **arquitetura final aprovada** (Desktop, branch `gameplay`, 2026-11-20).
+- **Aprovado pelo dono:** as decisões D1–D11, os oito pontos que estavam em aberto e a regra de dano bruto uniforme do
+  boss (seção 14).
+- **Nada está implementado.** Nenhum runtime, place ou Studio foi alterado.
+- **A etapa 4.A não está autorizada:** espera o CLI integrar o contrato e a correção de segurança (remoção da escala de
+  dano por defesa individual).
 
-Os contratos de integração com o CLI estão em `docs/design-v2/PHASE4_CONTRACT.md`. Esse documento ainda não está
-congelado: o congelamento é decisão do dono.
+O contrato de integração com o CLI está em `docs/design-v2/PHASE4_CONTRACT.md` e foi congelado em 2026-11-20.
 
 **Marcas:**
-- **REGRA**: decisão do dono (GDV2, pedido da Fase 4 ou aprovação das decisões D1–D11).
-- **PROPOSTA**: desenho técnico desta análise, coerente com as regras.
-- **PROVISÓRIO**: número de partida, a calibrar por simulação ou no Studio.
-- **ABERTO**: ponto que ainda depende do dono (seção 14.2).
+- **REGRA**: regra definitiva aprovada pelo dono. Só muda por nova decisão dele.
+- **PROPOSTA**: desenho técnico aprovado junto com a arquitetura. O formato pode ser refinado na implementação, desde
+  que respeite as regras.
+- **PROVISÓRIO**: coeficiente sujeito a calibração por simulação ou no Studio. Pode mudar sem nova aprovação, dentro
+  das regras.
+
+A seção 14 separa as regras definitivas dos coeficientes provisórios.
 
 **Fontes:**
 - `docs/GAME_DESIGN_V2.md` §11, §12, §15.1, §17, §18, §23, §25.
@@ -59,6 +64,7 @@ congelado: o congelamento é decisão do dono.
 | 8 | Ressonâncias com vertente sem campo de vertente | Campo `derivedElement`; MagmaHeart passa a Earth/Lava (D7, 8.4). |
 | 9 | Adaptive contra a adaptação do núcleo | O Adaptive aprende mais rápido e troca de estratégia de forma visível entre fases. |
 | 10 | *(novo)* O Brain amarrado a Humanoid/R15 | Camadas de corpo e adaptador `BossBody` (3.4, 3.5). |
+| 11 | *(novo)* Escala do dano do boss pela defesa individual do alvo (fator defensivo com expoente β = 0,3) | **Rejeitada** pelo dono. O mesmo ataque tem o mesmo dano bruto para todos os alvos nas mesmas condições de execução. A defesa só reduz o dano **efetivo** de quem a tem (I12, 9). |
 
 ---
 
@@ -76,7 +82,7 @@ congelado: o congelamento é decisão do dono.
 | `Movement` | Intenções de movimento (aproximar, interceptar, manter distância, recuar, flanquear) executadas pelo `BossBody`. |
 | `Combo` | Combo em forma de dados + executor com condições de aborto. Sem busca em tempo de execução. |
 | `Repertoire` | **Única fonte de opções**: habilidades dos itens, ataque básico, repertório natural da família (D1) e opções de modificadores. Filtra pelas capacidades do corpo. |
-| `Fairness` | Árbitro das invariantes I1–I11 (4.1). Vive no **encontro**, não no boss. |
+| `Fairness` | Árbitro das invariantes I1–I12 (4.1). Vive no **encontro**, não no boss. |
 | `Personality` | Resolvedor: cabeça/torso ou semente → perfil (multiplicadores por tag, temperatura, transições). Não tem comportamento próprio. |
 | `DecisionLog` | Anel com as últimas decisões (o "porquê"). Lido só pelo Owner Panel. |
 | `ArenaHazards` | Zonas temporárias do encontro, com limpeza obrigatória. |
@@ -127,7 +133,7 @@ mas eles não serão implementados agora. As camadas abaixo ficam separadas para
 
 **Regras do corpo (PROPOSTA):**
 - Uma família declara um único `bodyType`. Peças (futuro) declaram `bodyType` e papel, e só encaixam no mesmo tipo.
-  Encaixar peças entre tipos diferentes fica para quando houver mais de um tipo (ABERTO futuro).
+  Encaixar peças entre tipos diferentes fica para quando houver mais de um tipo (fora desta fase).
 - A família pode ter proporções, encaixes e movimentos próprios. Quando for compatível, usa o rig humanoide padronizado
   e as animações do tipo. Isso é o modelo humanoide de referência combinado antes: rig, articulações, encaixes e
   animações reutilizáveis. Nesta fase nenhum modelo ou animação novo é produzido.
@@ -205,12 +211,13 @@ Os pesos exatos de personalidade ficam só no servidor. Tudo em `ReplicatedStora
 | I3 | O Brain não lê entrada ainda não executada; só fatos aplicados e posições replicadas | o Brain não assina remotes |
 | I4 | Cooldowns respeitados; nenhum modificador reduz abaixo do piso | cooldown vive no executor; validador do catálogo |
 | I5 | Um telegraph definitivo sempre resolve; só a morte ou o `Destroy` param, e sem dano | estado `Commit` |
-| I6 | Brain, personalidade e peças não mudam atributos | o Brain não escreve em `config` nem em `damageMult` |
+| I6 | Brain, personalidade e peças não mudam atributos. O Brain adapta **estratégia** (alvo, opção, posição, ritmo dentro do orçamento), nunca números, e nunca compensa a defesa de alguém aumentando o próprio dano | o Brain não escreve em `config` nem em `damageMult` |
 | I7 | Teto de ameaças simultâneas por jogador | livro de telegraphs do encontro |
 | I8 | Área segura mínima na arena | `ArenaHazards` + `Fairness` |
 | I9 | Recuperação depois de ação pesada | `recovery` por habilidade (tag `Heavy`) |
 | I10 | Só há opção para habilidade, movimento natural ou modificador presente | o `Repertoire` é a única fonte |
 | I11 *(nova, D5)* | **Preparação ≠ telegraph.** Um *tell* (Feint, postura) nunca causa dano e tem sinal visual distinto do telegraph definitivo. Depois de um tell pode vir um ataque **ou nada**; se vier ataque, I1 conta a partir do telegraph dele, nunca do tell | `Fairness` recusa dano sem telegraph; o contrato de VFX separa as duas linguagens visuais |
+| I12 *(nova, REGRA)* | **Dano bruto uniforme.** Numa execução, o dano bruto é o mesmo para todos os alvos: `config.damage × ability.damageMult × boss.damageMult` no instante da resolução. Nenhum termo depende do alvo (defesa, DR, vida máxima, barreiras, nível, personalidade). A redução vem depois, só no alvo: `CombatService.damagePlayer` → `StatFormulas.incomingDamage` | o executor calcula o dano bruto uma vez por execução e passa o mesmo valor a cada alvo; teste: dois alvos com DR diferentes na mesma execução têm o mesmo `amount + prevented` em `PlayerDamaged` |
 
 `LatencyMargin` em config: PROVISÓRIO 0,15 s, afinado no Studio (TESTE MANUAL).
 
@@ -408,7 +415,7 @@ S = Catálogo[(h mod 8) + 1]
 
 | Onde | Quem vê | Conteúdo |
 |---|---|---|
-| Prévia no Boss Gate | o invocador | texto do boss resultante (5.3) |
+| Prévia no Boss Gate | o invocador | texto do boss resultante (5.3), pelo remote de leitura `PreviewBoss` (REGRA P1; contrato, seção 3.3) |
 | Barra do boss | todos os participantes | o mesmo texto |
 | Tooltip de cabeça e torso | o dono da peça | a tendência do perfil da peça no mesmo formato ("Puramente A" / "A, com traços de B"). Fica coerente com a prévia, que mostra o mesmo quando cabeça e torso são do mesmo Guardião. |
 | Owner Panel | só administrador (`AdminConfig`) | vetor completo, pesos `w_d`/`w_c`, origem (cabeça, torso, semente) |
@@ -494,8 +501,11 @@ F = FatigueMax no disparo, caindo linearmente até 0 em FatigueDecay (6 s)
   - `BossTargeted`, `BossShieldDamaged` e `MechanicResolved`;
   - `endReason` no fim do encontro;
   - `attacksDrawn`, `attention` e `shieldDamage` no ledger.
-- **Dano no escudo (D5, REGRA):** conta como contribuição pelo dano **efetivo** ao escudo. Enquanto a A5 não substitui
-  a regra atual, o `share` do `ArenaService` (5%) soma o dano ao escudo, normalizado pela vida máxima.
+- **Dano no escudo (D5 + C1, REGRA):**
+  - Conta para **contribuição** (pelo dano efetivo ao escudo) e para **Threat**.
+  - **Não** conta para a Mastery natural nem para missões normais de dano: não gera `DamageDealt`.
+  - Enquanto a A5 não substitui a regra atual, o `share` do `ArenaService` (5%) soma o dano ao escudo, normalizado
+    pela vida máxima.
 - **Detalhes:** `PHASE4_CONTRACT.md`, seção 4.
 
 ---
@@ -564,7 +574,8 @@ elemento do boss = maioria entre os itens; empate → item mais antigo da lista 
 - A identidade visual é preservada (PROPOSTA): a cor sai de `colorOf(element, derivedElement)`. A tabela de cores
   das vertentes começa com `Lava` igual à cor atual de Fire (255, 96, 64), de modo que nada muda na tela.
 
-**StormCrown / StormCall: verificação feita, decisão em aberto (ABERTO D7-b):**
+**StormCrown / StormCall: permanecem Wind puro (REGRA D7-b, `derivedElement = nil`). Nada muda.** Evidências da
+verificação:
 
 | Evidência | Aponta para |
 |---|---|
@@ -575,8 +586,7 @@ elemento do boss = maioria entre os itens; empate → item mais antigo da lista 
 | GDV2: "raio" pertence a Fogo, mas o exemplo de Guardião Zephyros usa "tempestade" como vento | ambos |
 | Modificador de teste Firestorm (Fire + Wind) usa o StormCall como Wind | Wind |
 
-**Recomendação:** manter StormCrown/StormCall como **Wind puro** (`derivedElement = nil`). Como
-Fire/Lightning, mudariam o elemento, a regra de drop, os requisitos do Firestorm e a cor. Até a decisão, nada muda.
+Como Fire/Lightning, mudariam o elemento, a regra de drop, os requisitos do Firestorm e a cor. Por isso ficam em Wind.
 
 **Impactos de MagmaHeart → Earth/Lava (verificados no código):**
 
@@ -653,8 +663,8 @@ Fire/Lightning, mudariam o elemento, a regra de drop, os requisitos do Firestorm
 | **Infernal Ground** | Elemental (Fire) | `ArenaHazards`, limpeza, I8, dano periódico em jogador | item de Fire; VFX de zona provisório |
 | **Firestorm** | Resonance (Fire + Wind) | requisito de 2 elementos, combo `FireBurst → WindSlash/StormCall` | itens de Fire e de Wind |
 
-Nenhum dos três depende de D5 nem da decisão D7-b: com StormCall em Wind, o Firestorm fica como está. Desde a mudança do
-D7, um boss só com MagmaHeart deixa de satisfazer Fire.
+Nenhum dos três depende de D5. Com StormCall em Wind (D7-b), o Firestorm fica como está. Com o D7, um boss só com
+MagmaHeart deixa de satisfazer Fire.
 
 ### 8.7 Cargas de modificador (D10, REGRA)
 
@@ -662,12 +672,13 @@ D7, um boss só com MagmaHeart deixa de satisfazer Fire.
 |---|---|
 | Usos por pacote | Common **5**, Advanced **3**, Special **1** |
 | Consumo | quando o encontro inicia de fato: depois do `Boss.new` com sucesso e antes de o Brain agir |
-| Reembolso | **somente por falha comprovada do servidor**. Ausência de dano, curta duração, abandono, wipe e derrota **não** dão reembolso |
+| Reembolso | **somente por falha comprovada do servidor**: `ServerShutdown`, `InternalError`, `BossLost`. Ausência de dano, curta duração, abandono, wipe, derrota e encerramento normal pelo Owner Panel **não** dão reembolso |
+| Situação ambígua | um consumo **pendente** não prova falha. A recuperação é persistente e idempotente e **não reembolsa** o que não tiver prova (contrato, 7.3) |
 | Bônus | para todos os participantes **elegíveis** (contribuição obrigatória), pelas regras de recompensa por nível (CLI) |
 | Idempotência | uma carga por `encounterKey` e por modificador |
 
-O mecanismo (consumo pendente, fechamento no fim do encontro e recuperação no carregamento, para cobrir até queda do
-servidor) e a lista de motivos que contam como falha estão no contrato, seção 7.
+O mecanismo (registro por encontro, fechamento com motivo e recuperação sem reembolso automático) está no contrato,
+seção 7.
 
 ---
 
@@ -681,7 +692,7 @@ servidor) e a lista de motivos que contam como falha estão no contrato, seção
 | Fases | 0 | 1 | 2 |
 | Repertório | itens + básico + natural | + combos planejados, armadilhas, transição de personalidade | + ressonâncias, controle de arena, mecânicas simultâneas compatíveis |
 | Pressão (4.2) | baixa, ensinável | alta, reativa | muito alta, adaptável |
-| HP / dano | multiplicadores de categoria no `EncounterScaling` (**CLI**) | | |
+| HP / dano | multiplicadores de categoria no `EncounterScaling` (**CLI**), sem atributo defensivo no dano (abaixo) | | |
 
 **Criação:**
 - A categoria é escolhida explicitamente no Boss Gate.
@@ -691,8 +702,22 @@ servidor) e a lista de motivos que contam como falha estão no contrato, seção
 **Participação (REGRA):**
 - A restrição de nível para participar foi **rejeitada**.
 - Qualquer jogador pode participar de qualquer categoria **dentro da janela de entrada de 15 s**.
+- **Início da janela (J1):** quando o encontro entra de fato em `Active`, isto é, quando o boss já existe. Os 3 s de
+  `StartDelay` contam dentro da janela.
+- **Retorno (J2):** quem já foi admitido no encontro pode voltar depois da janela, após morte ou reconexão, com as regras
+  de retorno atuais (`DeathReturnCooldown`, travas de retorno).
+  - A admissão é registrada **por UserId e por encontro**, porque reconectar cria outro objeto `Player`.
+  - A janela limita só a **primeira** entrada.
 - **Hoje:** o código permite entrar durante todo o estado `Active`. A janela é mudança da 4.D no `ArenaService`.
-- **ABERTO:** o momento de início da janela e o retorno de quem já participava (seção 14.2).
+
+**Escala do dano (REGRA, correção de segurança):**
+- Rejeitada a escala do dano do boss pela defesa individual do alvo (fator defensivo com expoente β = 0,3).
+- O mesmo ataque tem o mesmo dano bruto para todos os alvos nas mesmas condições de execução (I12).
+- O tanque recebe menos dano **efetivo** por DR, barreiras e proteções. O investimento dele em defesa **nunca** aumenta o
+  dano bruto do boss, nem no alvo nem no grupo.
+- O multiplicador de dano do encontro (`damageMult`) não usa atributo defensivo: nem fator por alvo, nem o termo de
+  sobrevivência do poder (`survival ^ SurvivalWeight`). Esse termo, se um dia for usado, só pode entrar na vida.
+- A fórmula é do CLI (contrato, seção 5).
 
 **Recompensa (CLI):**
 - A categoria de recompensa de cada jogador é limitada à **maior categoria que ele consegue criar**.
@@ -784,7 +809,11 @@ servidor) e a lista de motivos que contam como falha estão no contrato, seção
   - nenhum atributo alterado.
 - **Ciclo de vida:** em toda saída do encontro, sem conexões, threads, instâncias ou zonas.
 - **Fatos do contrato:** formato, unicidade e `endReason` corretos.
-- **Janela de 15 s:** entra antes, é recusado depois; retorno conforme decisão ABERTA.
+- **Janela de 15 s:**
+  - a primeira entrada é aceita até 15 s depois de `Active` e recusada depois;
+  - quem já foi admitido volta após morte (com a trava) ou reconexão (mesmo UserId).
+- **Dano bruto uniforme (I12):** uma execução que atinge dois alvos com DR diferentes gera o mesmo `amount + prevented`
+  nos dois.
 
 ### 11.3 Simulação determinística
 
@@ -848,8 +877,10 @@ servidor) e a lista de motivos que contam como falha estão no contrato, seção
 
 `Remotes.spec`:
 - O `CreateBoss` ganha um argumento opcional.
-- Único remote novo proposto: o `PreviewBoss`, de leitura, para a prévia da personalidade, na etapa 4.C. Ele está em
-  aberto (P1; contrato, seção 3.3).
+- Único remote novo: o `PreviewBoss` (aprovado, P1), de leitura, validado e com rate limit, para a prévia da
+  personalidade, na etapa 4.C. Exige reiniciar o `rojo serve`.
+
+`GameConfig.luau` pertence **exclusivamente ao CLI** nesta fase (O1): o Desktop só lê.
 
 ### 12.2 Fundação × conteúdo
 
@@ -865,8 +896,8 @@ servidor) e a lista de motivos que contam como falha estão no contrato, seção
 
 | Etapa | Entrega | Gate |
 |---|---|---|
-| 4.0 | Decisões D1–D11 **(aprovadas)**; congelar `PHASE4_CONTRACT.md` | dono |
-| 4.A | Núcleo do Brain com **paridade** do V1 + `BossBody`/`HumanoidBody` + Fairness + DecisionLog | testes atuais passam |
+| 4.0 | Decisões D1–D11 e pontos abertos **aprovados**; `PHASE4_CONTRACT.md` **congelado** (2026-11-20) | concluída |
+| 4.A | Núcleo do Brain com **paridade** do V1 + `BossBody`/`HumanoidBody` + Fairness (com I12) + DecisionLog | autorização do dono **depois de** o CLI integrar o contrato e a correção de segurança; os testes atuais passam |
 | 4.B | Perception, Memory, Threat com fadiga, previsão, **interceptação**, anti-repetição; fatos do contrato, seção 4 | simulação dentro das metas |
 | 4.C | Personalidades (70/30, normalização, semente, transições, exibição) + snapshot no Owner Panel | calibração dos perfis |
 | 4.D | Categorias, `setup` do `CreateBoss`, gate de criação, janela de 15 s, repertório natural (placeholders), D7 | CLI: escala por categoria, `Arena.Categories`, recompensa por nível |
@@ -895,43 +926,94 @@ A 4.B (fatos) pode correr em paralelo com o CLI. A 4.D e a 4.E dependem das entr
 | D7 muda drops e diárias | revisão do CLI antes da 4.D (contrato, seção 9) |
 | Janela de 15 s reduz entradas tardias e muda a escala | medir na 4.F; parâmetro em config |
 | Monopolização da arena por lutas Ascended longas | §25 (decisão futura); a janela de 15 s não resolve isso |
-| Reembolso abusado | só falha comprovada (lista fechada); idempotência por `encounterKey` |
+| Reembolso abusado | só falha comprovada (lista fechada); idempotência por `encounterKey`; situação ambígua não reembolsa |
+| Dano do boss escalado pela defesa (pune quem investe em defesa) | REGRA I12 + teste `amount + prevented`; `damageMult` sem atributo defensivo; correção de segurança do CLI antes da 4.A |
 | Conflito de arquivos com o CLI | divisão de donos no contrato, seção 2 |
 
 ---
 
-## 14. Decisões
+## 14. Decisões (aprovadas pelo dono em 2026-11-20)
 
-### 14.1 Aprovadas (2026-11-20)
+### 14.1 Decisões D1–D11
 
 | # | Decisão | Onde |
 |---|---|---|
 | D1 | A + C: repertório natural por família + movimento com interceptação. Camadas de tipo, família, rig, encaixes, repertório, peças, personalidade e itens. R15 e `AnimationConstraint` preservados. Brain independente de Humanoid. Nenhum modelo ou animação nesta fase. | 3.4, 3.5, 4.4 |
 | D2 | Recompensa independente da personalidade; equilíbrio por comportamento, sem bônus secretos | 5.7 |
-| D3 | Dominante + secundário; cabeça 70% e torso 30%; os dois maiores, normalizados; sem corte automático abaixo de 25%; o mesmo Guardião preserva o perfil; limites calibrados depois | 5.2, 5.3 |
+| D3 | Dominante + secundário; cabeça 70% e torso 30%; os dois maiores, normalizados; sem corte automático abaixo de 25%; o mesmo Guardião preserva o perfil | 5.2, 5.3 |
 | D4 | Semente estável por jogador e família | 5.4 |
-| D5 | Mecânicas justas: Feint com sinais distintos e sem obrigação de executar os dois ataques; regras de justiça a partir do telegraph definitivo; Mirage identificável e não alvejável; Evasion visível, com atraso e cargas; Absorption anunciada, quebrável, com contribuição pelo dano ao escudo e recalibrada; Last Stand anunciado e sem bônus oculto | 4.1 (I11), 8.5 |
+| D5 | Feint com sinais distintos e sem obrigação de executar os dois ataques; justiça a partir do telegraph definitivo; Mirage identificável e não alvejável; Evasion visível, com atraso e cargas; Absorption anunciada, quebrável, recalibrada e com contribuição pelo dano ao escudo; Last Stand anunciado e sem bônus oculto | 4.1 (I11), 8.5 |
 | D6 | Fadiga de foco obrigatória; as porcentagens de tanque e iniciante são metas de teste | 6.3, 11.3 |
-| D7 | Campo de vertente; MagmaHeart e MagmaEruption → Earth/Lava, mesmos ids e visual | 8.4 |
-| D8 | Categoria explícita no Boss Gate; níveis 1/30/60 para **criar**; restrição de nível para **participar** rejeitada; janela de 15 s; recompensa por nível (CLI) | 9 |
-| D9 | Cobertura adiada até o mapa; direção: bloqueia ataques de trajetória compatíveis, não necessariamente os de área | 10.1; tag `Trajectory` nas habilidades quando houver mapa |
-| D10 | Consumo quando o encontro inicia de fato; bônus aos elegíveis; reembolso só por falha comprovada do servidor; 5/3/1 usos | 8.7; contrato, seção 7 |
+| D7 | Campo `derivedElement`; MagmaHeart e MagmaEruption → Earth/Lava, mesmos ids e mesmo visual | 8.4 |
+| D8 | Categoria explícita no Boss Gate; níveis 1/30/60 para **criar**; participação livre na janela de 15 s; recompensa por nível (CLI) | 9 |
+| D9 | Cobertura adiada até o mapa; direção: bloqueia ataques de trajetória compatíveis, não necessariamente os de área | 10.1 |
+| D10 | Consumo quando o encontro inicia de fato; bônus aos elegíveis; reembolso só por falha comprovada; 5/3/1 usos | 8.7; contrato, seção 7 |
 | D11 | Prévia, barra do boss e tooltips com tendências; pesos só no servidor | 5.6 |
 
-### 14.2 Pontos em aberto (não bloqueiam a 4.A)
+### 14.2 Pontos que estavam em aberto (aprovados conforme as recomendações)
 
-| # | Ponto | Recomendação |
+| # | Decisão | Onde |
 |---|---|---|
-| D7-b | StormCrown/StormCall: Wind ou Fire/Lightning? | Wind puro (8.4) |
-| J1 | Quando a janela de 15 s começa a contar | Quando o encontro fica `Active` (o boss existe). Os 3 s de `StartDelay` contam dentro da janela. |
-| J2 | Quem já participava, morreu e quer voltar depois da janela | Pode voltar, com a regra atual de `DeathReturnCooldown`. A janela vale só para a **primeira** entrada. |
-| R1 | Lista de motivos de fim que contam como falha comprovada do servidor | `ServerShutdown`, `InternalError`, `BossLost` (contrato, seção 7.3). Confirmar `BossLost`. |
-| R2 | Fim forçado pelo administrador (`forceEnd`) reembolsa? | Não por padrão: é uma ação administrativa, não uma falha. |
-| C1 | Dano ao escudo conta para objetivos de Mastery e de missão (`DealDamage`)? | Decisão do CLI. Recomendação: não. O `DamageDealt` continua significando "vida removida". |
-| B1 | Nomes e números finais dos golpes naturais | Conteúdo do dono. Os três da seção 4.4 servem só para a simulação. |
-| P1 | Prévia da personalidade: remote de leitura `PreviewBoss` ou `dryRun` no `CreateBoss` | `PreviewBoss` (contrato, seção 3.3) |
-| O1 | Dono do `GameConfig.luau` durante a Fase 4 | CLI, que entrega `Arena.Categories` e `Arena.JoinWindow` (contrato, seção 8) |
+| D7-b | StormCrown e StormCall permanecem **Wind puro** | 8.4 |
+| J1 | A janela de 15 s começa quando o encontro entra de fato em `Active` | 9 |
+| J2 | Participantes já admitidos voltam após morte ou reconexão, com as regras de retorno atuais | 9 |
+| R1 | `BossLost` (boss removido sem morte validada) é falha comprovada do servidor | contrato, 4.3 e 7.3 |
+| R2 | Encerramento normal pelo Owner Panel (`AdminEnded`) **não** reembolsa | contrato, 4.3 |
+| C1 | Dano ao escudo conta para contribuição e Threat, **não** para Mastery natural nem para missões normais de dano | 7; contrato, 4.2 |
+| P1 | `PreviewBoss` aprovado: somente leitura, validado, com rate limit | 5.6; contrato, 3.3 |
+| O1 | `GameConfig.luau` pertence exclusivamente ao CLI nesta fase | 12.1; contrato, 8 |
+| — | Consumo pendente não prova falha: a recuperação é persistente, idempotente e não reembolsa situação ambígua | 8.7; contrato, 7.3 |
 
-**Próximo passo:** o dono revisa o contrato (`PHASE4_CONTRACT.md`), decide os pontos em aberto quando quiser e
-autoriza a etapa 4.A. A 4.A não muda o comportamento dos bosses: troca a estrutura, cria o `BossBody`/`HumanoidBody` e
-liga o Fairness e o DecisionLog.
+### 14.3 Alteração importante: dano bruto uniforme (REGRA, correção de segurança)
+
+- A escala do dano do boss pela defesa individual dos jogadores foi **rejeitada por completo**. Saem o fator defensivo
+  individual e o expoente β = 0,3.
+- O mesmo ataque tem o mesmo dano bruto para todos os alvos nas mesmas condições de execução (I12).
+- O tanque recebe menos dano efetivo por DR, barreiras e proteções. O investimento em defesa nunca aumenta o dano bruto
+  do boss.
+- O BossBrain adapta estratégia, nunca compensa atributos defensivos aumentando o próprio dano (I6).
+- O CLI implementa a correção na escala (contrato, seção 5) antes da etapa 4.A.
+
+### 14.4 Regras definitivas × coeficientes provisórios
+
+**Regras definitivas (só mudam por nova decisão do dono):**
+
+| Regra | Onde |
+|---|---|
+| Só cabeça (70%) e torso (30%) influenciam a personalidade; as demais peças são cosméticas; nenhuma peça dá atributo, habilidade ou inteligência | 5.2 |
+| Dois perfis predominantes, normalizados; o mesmo Guardião preserva o perfil; o jogador não escolhe a personalidade diretamente | 5.3 |
+| Semente `UserId + família + SeedVersion`, sem persistência | 5.4 |
+| Tendências visíveis, pesos e porcentagens só no servidor | 5.6 |
+| Recompensa independente da personalidade | 5.7 |
+| Invariantes I1–I12 (aviso, área travada, sem leitura de input, cooldown, telegraph resolve, sem mudança de atributo, tell sem dano, dano bruto uniforme) | 4.1 |
+| Fadiga de foco obrigatória para todas as personalidades | 6.3 |
+| Brain independente de Humanoid; infraestrutura R15/`AnimationConstraint` preservada | 3.4, 3.5 |
+| Tipos elementais: MagmaHeart/MagmaEruption Earth/Lava; StormCrown/StormCall Wind | 8.4 |
+| Níveis 1/30/60 para criar; participação livre; janela de 15 s a partir de `Active`; retorno de admitidos | 9 |
+| Cargas: 5/3/1 usos; consumo no início efetivo; reembolso só por falha comprovada; sem reembolso em caso ambíguo nem em `AdminEnded` | 8.7 |
+| Dano ao escudo: contribuição + Threat, sem Mastery natural nem missões normais | 7 |
+| Dano do boss sem atributo defensivo | 9, 14.3 |
+| `PreviewBoss` somente leitura; `GameConfig.luau` só do CLI | 5.6, 12.1 |
+
+**Coeficientes provisórios (calibração por simulação ou Studio, sem nova aprovação):**
+
+| Coeficiente | Valor de partida | Onde |
+|---|---|---|
+| `SecondaryMin`, `SecondaryWeightMax` | 0 / 1 (sem corte, sem teto) | 5.3 |
+| Orçamentos de pressão: `MinWindup`, `DecisionPause`, `LeadFraction`, `AdaptRate`, `MaxThreatsPerPlayer`, `ComboMaxSteps` | tabela 4.2 | 4.2 |
+| `LatencyMargin`, `IntentDwell`, `TInterceptMax` | 0,15 s; 0,8 s; 1,5 s | 4.1, 4.4, 4.5 |
+| Anti-repetição (meia-vida 8 s, faixa de 90%) e histerese (3 s, +25%) | — | 4.5 |
+| Ameaça: meia-vida 10 s; `V ≤ 0,30` | — | 6.2 |
+| Fadiga: τ 12/9/7 s; N 4/3/3; `FatigueMax` 0,60 (piso 0,40); decaimento 6 s; Duelist τ × 1,5 (máximo 18 s) | — | 6.3 |
+| Taunt `4 s × 0,5^(k−1)`, imunidade 3 s | — | 6.3 |
+| Tetos de `avoid` 0,10 / 0,15 / 0,20 e `avoid` de cada mecânica | — | 8.3, 8.5 |
+| Feint, Mirage, Evasion, Absorption (`f` = 0,03, 6 s, 25 s), Last Stand (≤ 25%, 1,5 s) | — | 8.5 |
+| Golpes naturais de exemplo (nomes e números finais são conteúdo do dono) | tabela 4.4 | 4.4 |
+| Metas de simulação: ±20% por perfil, tanque 60–75%, iniciante ≤ 50% | — | 5.7, 6.3, 11.3 |
+| Orçamento de desempenho | tabela 10.1 | 10.1 |
+| Cor da vertente Lava (começa igual à cor atual de Fire) | (255, 96, 64) | 8.4 |
+| Multiplicadores de categoria, recompensa por nível (bônus ≤ 15% é REGRA; a curva é do CLI), bônus de modificador | CLI | contrato, 5–6 |
+
+**Próximo passo:** o CLI integra o contrato e a correção de segurança da seção 14.3. Depois disso, o dono autoriza a
+etapa 4.A, que troca a estrutura sem mudar o comportamento dos bosses: cria o `BossBody`/`HumanoidBody` e liga o
+Fairness (com I12) e o DecisionLog.

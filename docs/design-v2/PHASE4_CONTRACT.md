@@ -1,12 +1,14 @@
 # Contrato da Fase 4: integração Desktop × CLI (bosses, categorias, contribuição, cargas)
 
-- **Estado:** **PRONTO PARA CONGELAR** (2026-11-20). Ainda não está congelado: isso é decisão do dono.
-- **Base:** `gameplay` `4c67377`. Arquitetura em `PHASE4_ARCHITECTURE.md`, com as decisões D1–D11 aprovadas em 2026-11-20.
+- **Estado:** **CONGELADO** em 2026-11-20.
+  - O dono aprovou D1–D11, os oito pontos que estavam em aberto e a regra de dano bruto uniforme.
+  - A etapa 4.A espera o CLI integrar este contrato e a correção de segurança da seção 5.1.
+- **Base:** `gameplay` `4c67377`. Arquitetura em `PHASE4_ARCHITECTURE.md` (decisões e lista de regras × coeficientes na
+  seção 14).
 - **Marcas:**
-  - REGRA: decisão do dono.
-  - PROPOSTA: desenho técnico.
-  - PROVISÓRIO: valor que ainda pode mudar.
-  - ABERTO: depende do dono.
+  - REGRA: regra definitiva do dono.
+  - PROPOSTA: desenho técnico aprovado; o formato pode ser refinado na implementação, respeitando as regras.
+  - PROVISÓRIO: coeficiente sujeito a calibração.
 - **Mudanças neste contrato:**
   - Valores PROVISÓRIO mudam sem nova aprovação.
   - Formatos, APIs e REGRAS exigem decisão do dono e uma linha no histórico (seção 14).
@@ -24,6 +26,7 @@
 4. **A personalidade nunca toca a recompensa (REGRA D2).** O `RewardService` não lê nenhum campo de personalidade.
 5. **Pesos de personalidade só no servidor (REGRA D11).** Nenhuma resposta ao cliente comum leva pesos, vetores ou
    porcentagens.
+6. **Dano bruto uniforme (REGRA).** Nenhum dano do boss depende da defesa de quem o recebe (seção 5.1).
 
 ## 2. Divisão de trabalho e arquivos
 
@@ -37,14 +40,14 @@
 | Arena | `server/ArenaService` (`setup`, gate de criação, janela, chamadas às APIs do CLI, `endReason`) |
 | Fatos | `server/Combat/CombatFacts`, `server/Combat/EncounterLedger` |
 | Cliente e admin | `client/UI/*` (Boss Gate, BossBar), `client/Vfx/Effects/*`, `server/Admin/ArenaActions`, `client/OwnerPanel.client` |
-| Remotes | `default.project.json` + `Main.server` + `Remotes.spec`, só se o `PreviewBoss` for aprovado (seção 3.3) |
+| Remotes | `default.project.json` + `Main.server` + `Remotes.spec`, para o `PreviewBoss` (aprovado, seção 3.3) |
 
 ### 2.2 CLI (`content`)
 
 | Área | Arquivos |
 |---|---|
 | Escala | `server/EncounterScaling` |
-| Regras de arena compartilhadas | `Config/GameConfig` (blocos `Arena.Categories`, `Arena.JoinWindow`, multiplicadores) |
+| Regras de arena compartilhadas | `Config/GameConfig` (**dono exclusivo nesta fase**, REGRA O1): `Arena.Categories`, `Arena.JoinWindow`, multiplicadores |
 | Recompensa | `server/RewardService`, `server/RewardConfig` (por nível, bônus ≤ 15%, bônus de modificador, `Drops`) |
 | Contribuição | fórmula A5 e elegibilidade (módulo do CLI) |
 | Persistência | `server/Data/ProfileSchema`, `server/PlayerDataService`, serviço de cargas (`ModifierCharges`) |
@@ -93,17 +96,17 @@ Setup = {
 - **Mudança aprovada por este contrato:** hoje a resposta devolve o `config` cru. A projeção impede que dados do
   servidor vazem.
 
-### 3.3 Prévia da personalidade (D11): `PreviewBoss`
+### 3.3 Prévia da personalidade (D11): `PreviewBoss` (REGRA P1, aprovado)
 
 - **Por que um remote novo:** a prévia precisa do resultado da seção 5.3 da arquitetura (os rótulos), e os pesos só
   existem no servidor. Ela não dá para calcular no cliente.
-- **Proposta:** um `RemoteFunction` **somente de leitura** `PreviewBoss(familyId, setup)`:
-  - valida como o `CreateBoss`, sem reserva, consumo nem commit;
-  - devolve só `{ dominant, secondary? }`;
-  - rate limit de 1 pedido a cada 0,5 s por jogador.
+- **Forma:** `RemoteFunction` **somente de leitura** `PreviewBoss(familyId, setup)`.
+  - Valida como o `CreateBoss` (tipos, chaves desconhecidas, família, posse das peças), sem reserva, consumo, commit nem
+    escrita de dado.
+  - Devolve só `{ ok = true, dominant, secondary? }` ou `{ ok = false, reason }`.
+  - Rate limit de 1 pedido a cada 0,5 s por jogador (PROVISÓRIO). Recusas por excesso viram log de debug.
 - **Classificação:** `Remotes.spec`, categoria de leitura. Exige reiniciar o `rojo serve`.
 - **Quando entra:** etapa 4.C.
-- **Alternativa sem remote novo:** um `dryRun` no `CreateBoss`. Mistura leitura com ação, e por isso não é a recomendação.
 
 ### 3.4 Atributos do modelo do boss (replicados)
 
@@ -140,7 +143,11 @@ O contexto comum de todo fato não muda: `factId`, `encounterKey`, `category`, `
 - `BossTargeted` chega antes de qualquer `PlayerDamaged` ou `Dodged` do mesmo `bossCastId`.
 - No máximo 1 `BossTargeted` e 1 `Dodged` por `(bossCastId, jogador)`.
 - `PlayerDamaged` pode se repetir no mesmo `bossCastId` (Barrage).
-- `DamageDealt` continua significando **vida removida do boss**: o dano ao escudo **não** gera `DamageDealt` (ABERTO C1).
+- `DamageDealt` continua significando **vida removida do boss**. O dano ao escudo **não** gera `DamageDealt` (REGRA C1):
+  - conta para a contribuição (A5 / `share`) e para o Threat;
+  - **não** conta para a Mastery natural (`MasterySources`) nem para as missões normais de dano (`DealDamage` em
+    `ObjectiveTypes`), que continuam lendo só `DamageDealt`;
+  - nenhum consumidor do CLI assina `BossShieldDamaged` para Mastery ou missões.
 
 `CombatFacts.Capabilities` ganha `Targeting`, `BossShield` e `Mechanic`. Cada um vira `true` só quando a função real
 existir.
@@ -152,8 +159,8 @@ existir.
 | `Victory` | boss derrotado | `Victory` | não |
 | `Wipe` | todos morreram | `Wipe` | não |
 | `EmptyTimeout` | arena vazia por `EmptyTimeout` | `Ended` | não |
-| `AdminEnded` | `forceEnd` pelo Owner Panel | `Ended` | não (ABERTO R2) |
-| `BossLost` | modelo do boss removido sem morte validada (queda no vazio, remoção externa) | `Ended` | **sim** (ABERTO R1, confirmar) |
+| `AdminEnded` | `forceEnd` pelo Owner Panel | `Ended` | não (REGRA R2) |
+| `BossLost` | modelo do boss removido sem morte validada (queda no vazio, remoção externa) | `Ended` | **sim** (REGRA R1) |
 | `ServerShutdown` | o servidor fecha com o encontro ativo | — | **sim** |
 | `InternalError` | erro capturado na fronteira do encontro (Brain, modificador) que encerra a luta | `Ended` | **sim** |
 
@@ -188,6 +195,33 @@ EncounterScaling.soloHealth(baseHealth: number, player: Player?, category: strin
 - Com `category = nil` ou `"Standard"`, o resultado é idêntico ao de hoje.
 - O Desktop passa `boss.config.category` no `applyScaling` e no `CombatFacts`, na etapa 4.D.
 - Os números são do CLI.
+
+### 5.1 Dano bruto uniforme (REGRA; correção de segurança do CLI antes da 4.A)
+
+**Rejeitado por completo:** escalar o dano do boss pela defesa individual dos jogadores. Saem o fator defensivo
+individual e o expoente β = 0,3.
+
+| Regra | Consequência no código |
+|---|---|
+| O mesmo ataque tem o mesmo dano bruto para todos os alvos nas mesmas condições de execução | `dano bruto = config.damage × ability.damageMult × boss.damageMult` no instante da resolução, calculado uma vez por execução e igual para cada alvo |
+| A defesa só reduz o dano **efetivo** de quem a tem | a redução acontece só em `CombatService.damagePlayer` → `StatFormulas.incomingDamage` (DR); barreiras e proteções futuras também entram no alvo, nunca no boss |
+| O investimento em defesa nunca aumenta o dano bruto do boss | `damageMult` (`EncounterScaling.compute`) não usa nenhum atributo defensivo: nem fator por alvo, nem o termo `survival ^ SurvivalWeight` do poder. Se a sobrevivência um dia entrar no poder, só pode afetar a vida (`healthMult`) |
+| O BossBrain adapta estratégia, nunca compensa defesa com dano | invariante I6/I12 da arquitetura; o Brain não escreve em `damageMult` nem no dano de execução |
+
+**Assinatura que separa as duas partes:** `compute` recebe o poder ofensivo do grupo para o dano. A forma exata é do
+CLI, desde que o dano não leia atributo defensivo.
+
+**Testes obrigatórios:**
+- **CLI:**
+  - mudar a DR, a vida máxima ou qualquer atributo defensivo de um participante não muda o `damageMult`;
+  - não existe nenhum fator por alvo.
+- **Desktop:**
+  - dois alvos com DR diferentes, atingidos pela mesma execução, têm o mesmo `amount + prevented` em `PlayerDamaged`.
+
+**Estado em `gameplay` `4c67377`:**
+- Hoje não há fator por alvo, e o `SurvivalWeight` é 0.
+- O fator β = 0,3 não existe nesta branch: é trabalho do CLI, que remove a dependência na própria branch.
+- A 4.A só começa depois dessa correção integrada.
 
 ## 6. Recompensa e contribuição (CLI)
 
@@ -235,19 +269,34 @@ fim do encontro → settle(summoner, encounterKey, endReason)
 
 ### 7.3 Reembolso: só por falha comprovada (REGRA)
 
-- `settle` devolve as cargas **só** quando `endReason ∈ { ServerShutdown, InternalError, BossLost }`. A lista é fechada
-  e está em config. `BossLost` ainda precisa da confirmação R1.
-- `Victory`, `Wipe`, `EmptyTimeout`, abandono pelo invocador, curta duração e ausência de dano **nunca** reembolsam.
+**Quando há reembolso:**
+- `settle` devolve as cargas **só** quando `endReason ∈ { ServerShutdown, InternalError, BossLost }` (lista fechada,
+  em config).
+- `Victory`, `Wipe`, `EmptyTimeout`, `AdminEnded` (encerramento normal pelo Owner Panel), abandono pelo invocador,
+  curta duração e ausência de dano **nunca** reembolsam.
 
-**Recuperação depois de queda do servidor (PROPOSTA; o mecanismo é do CLI):**
-- `consume` grava as cargas como **pendentes** sob `encounterKey`, na mesma escrita do perfil, e pede `requestSave`.
-- `settle` encerra a pendência: consumo definitivo ou reembolso.
-- Uma pendência encontrada **no carregamento do perfil** significa que o servidor dono do encontro morreu antes do
-  `settle`. O session lock garante um único servidor. Nesse caso há reembolso e log.
-- Se o invocador sair durante a luta, a pendência é fechada como consumida antes do salvamento final, porque abandono
-  não reembolsa.
-- No `BindToClose`, as pendências de encontro ativo viram reembolso.
-- A ordem entre `ArenaService` e `PlayerDataService` no desligamento é responsabilidade do CLI.
+**Prova de falha (REGRA):**
+- Só conta como prova um `settle` chamado pelo servidor que **observou** a falha, com o motivo registrado:
+  - `BindToClose` com o encontro ativo;
+  - erro capturado na fronteira do encontro;
+  - boss removido sem morte validada.
+- **Um consumo pendente não é prova automática de falha.**
+
+**Registro e recuperação (PROPOSTA; o mecanismo é do CLI):**
+- `consume` grava por `encounterKey` `{ modifierIds, state = "consumed", at }` na mesma escrita que desconta as cargas
+  e pede `requestSave`.
+- `settle` muda o estado para `"settled"` ou `"refunded"`. Repetir a chamada não tem efeito.
+- O registro é limitado aos N encontros mais recentes (PROVISÓRIO 20).
+- Um registro ainda em `"consumed"` no **carregamento do perfil** (o servidor caiu sem chegar a `settle`) é **situação
+  ambígua**:
+  - é fechado como `"settled"`, sem reembolso;
+  - gera `Log.warn("MODIFIER_CHARGE_UNSETTLED", ...)`;
+  - a recuperação é idempotente: fechar duas vezes não muda nada, e nunca reembolsa.
+- Se o invocador sair durante a luta, o estado continua `"consumed"`, e o `settle` do fim do encontro fecha sem
+  reembolso. Se o servidor cair depois disso, vale a regra de situação ambígua.
+- **Desligamento:** no `BindToClose`, o `settle(..., "ServerShutdown")` do encontro ativo precisa ser gravado antes do
+  salvamento final. Essa ordem é responsabilidade do CLI. Se não der tempo de gravar, o caso fica ambíguo e não há
+  reembolso.
 
 ### 7.4 Dados
 
@@ -265,8 +314,14 @@ Categories = {
 	Enhanced = { createLevel = 30, maxModifiers = 2 },
 	Ascended = { createLevel = 60, maxModifiers = 3 },
 },
-JoinWindow = 15, -- segundos (REGRA D8); início e retorno: ABERTO J1/J2
+JoinWindow = 15, -- segundos (REGRA D8), contados a partir de o encontro entrar em Active (J1)
 ```
+
+**Janela (Desktop, `ArenaService`):**
+- A primeira entrada de um UserId no encontro só é aceita até `JoinWindow` segundos depois de `Active` (J1).
+- Quem já foi admitido (registro por UserId e por encontro) volta depois da janela, após morte ou reconexão, com as
+  regras de retorno atuais (`DeathReturnCooldown`, travas) (J2).
+- Recusa por janela vencida: aviso `JoinClosed` ao jogador. É rejeição esperada, então o log é de debug.
 
 - Os orçamentos de pressão, as fases e os tetos de `avoid` ficam em `Config/BossBrain` (Desktop).
 - Os multiplicadores de HP e de dano ficam no `EncounterScaling` e no `GameConfig.Arena` (CLI).
@@ -316,19 +371,24 @@ O `setup.parts` do `CreateBoss` só é aceito quando esse inventário existir.
 - validação do `setup` (cada código de recusa);
 - `CreateBoss` com `setup = nil` igual ao de hoje;
 - projeção pública sem pesos;
-- janela de entrada;
-- `consume` chamado só depois do `Boss.new` com sucesso, e `settle` em toda saída;
-- RewardService chamado com o mesmo `config` independentemente da personalidade.
+- janela de entrada: primeira entrada até 15 s após `Active`; retorno de admitido após morte ou reconexão;
+- `consume` chamado só depois do `Boss.new` com sucesso, e `settle` em toda saída com o `endReason` certo;
+- RewardService chamado com o mesmo `config` independentemente da personalidade;
+- dano bruto uniforme: a mesma execução contra dois alvos com DR diferentes dá o mesmo `amount + prevented`;
+- dano ao escudo sem `DamageDealt`;
+- `PreviewBoss`: sem escrita, mesmas recusas do `CreateBoss`, rate limit.
 
 **CLI (harness):**
 - `compute` / `soloHealth` com `nil` idênticos aos de hoje;
+- `damageMult` sem atributo defensivo (seção 5.1);
 - multiplicadores por categoria;
 - teto pelo nível e bônus ≤ 15%;
 - elegibilidade obrigatória;
 - recompensa igual entre personalidades;
 - idempotência de `consume` e `settle`;
 - reembolso só na lista fechada;
-- recuperação de pendência no carregamento;
+- registro ainda `"consumed"` no carregamento fechado sem reembolso, de forma idempotente;
+- `AdminEnded` sem reembolso;
 - abandono sem reembolso;
 - migração do perfil.
 
@@ -339,21 +399,30 @@ O `setup.parts` do `CreateBoss` só é aceito quando esse inventário existir.
 - desligamento simulado só em place de teste;
 - nada com os DataStores do jogo publicado.
 
-## 13. Questões abertas
+## 13. Decisões fechadas (2026-11-20)
 
-| # | Questão | Recomendação |
+| # | Decisão (REGRA) | Seção |
 |---|---|---|
-| D7-b | StormCrown/StormCall: Wind ou Fire/Lightning | Wind puro |
-| J1 | Início da janela de 15 s | quando o encontro fica `Active` |
-| J2 | Retorno de quem já participava | permitido, com `DeathReturnCooldown`; a janela só limita a primeira entrada |
-| R1 | `BossLost` como falha do servidor | sim, com log `Log.warn` |
-| R2 | `AdminEnded` reembolsa? | não por padrão |
-| C1 | Dano ao escudo conta para Mastery e missões (`DealDamage`)? | não; continua só contribuição e ameaça |
-| P1 | `PreviewBoss` (remote novo de leitura) ou `dryRun` no `CreateBoss` | `PreviewBoss` |
-| O1 | Dono do `GameConfig.luau` na Fase 4 | CLI (seção 8) |
+| D7-b | StormCrown e StormCall permanecem Wind puro | 9 (sem mudança de dados) |
+| J1 | A janela de 15 s começa quando o encontro entra de fato em `Active` | 8 |
+| J2 | Admitidos voltam após morte ou reconexão, com as regras de retorno atuais | 8 |
+| R1 | `BossLost` é falha comprovada | 4.3, 7.3 |
+| R2 | `AdminEnded` não reembolsa | 4.3, 7.3 |
+| C1 | Dano ao escudo: contribuição e Threat; não conta para Mastery natural nem para missões normais de dano | 4.2 |
+| P1 | `PreviewBoss` somente leitura, validado, com rate limit | 3.3 |
+| O1 | `GameConfig.luau` é exclusivo do CLI nesta fase | 2.2, 8 |
+| — | Consumo pendente não prova falha; recuperação idempotente, sem reembolso em caso ambíguo | 7.3 |
+| — | Dano bruto uniforme; sem fator defensivo individual nem β = 0,3 | 5.1 |
+
+**Pendências do CLI antes da 4.A:**
+1. integrar este contrato;
+2. a correção de segurança da seção 5.1.
+
+As demais entregas seguem a ordem da seção 11.
 
 ## 14. Histórico
 
 | Data | Mudança |
 |---|---|
 | 2026-11-20 | Criado a partir das decisões D1–D11 aprovadas (Desktop, `gameplay`). Estado: pronto para congelar. |
+| 2026-11-20 | **Congelado.** <ul><li>Pontos D7-b, J1, J2, R1, R2, C1, P1 e O1 aprovados.</li><li>Recuperação de cargas sem reembolso automático em caso ambíguo (7.3).</li><li>Regra nova de dano bruto uniforme, com a rejeição do fator defensivo individual e do β = 0,3 (5.1).</li><li>A 4.A espera a integração do CLI.</li></ul> |
