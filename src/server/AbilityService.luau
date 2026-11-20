@@ -16,6 +16,7 @@ local Log = require(ReplicatedStorage.Shared.Log)
 local CombatService = require(script.Parent.CombatService)
 local GameEvents = require(script.Parent.GameEvents)
 local CombatFacts = require(script.Parent.Combat.CombatFacts)
+local CooldownGate = require(script.Parent.Combat.CooldownGate)
 local SkillService = require(script.Parent.SkillService)
 
 local MODULE = "AbilityService"
@@ -24,8 +25,9 @@ local DASH_ACTION = "Dash"
 local MAX_DIRECTION_MAGNITUDE = 1000 -- rejects inf/garbage vectors
 
 local AbilityService = {}
--- Last use per player, keyed by skill id (or "Dash"): a cooldown follows the
--- skill, so moving it between slots or re-equipping it never resets it.
+-- Next scheduled use per player (CooldownGate), keyed by skill id (or "Dash"): a
+-- cooldown follows the skill, so moving it between slots or re-equipping it never
+-- resets it.
 local cooldowns: { [Player]: { [string]: number } } = {}
 local behaviours: { [string]: any } = {}
 
@@ -81,7 +83,7 @@ function AbilityService.use(player: Player, boss, action: any, direction: any): 
 		cooldowns[player] = playerCooldowns
 	end
 	local now = os.clock()
-	if now - (playerCooldowns[cooldownKey] or 0) < def.cooldown - Combat.CooldownTolerance then
+	if not CooldownGate.ready(playerCooldowns, cooldownKey, now, Combat.CooldownTolerance) then
 		Log.debug("ABILITY_REJECTED", MODULE, { action = cooldownKey, userId = player.UserId, reason = "CooldownActive" })
 		return false, "CooldownActive"
 	end
@@ -92,7 +94,7 @@ function AbilityService.use(player: Player, boss, action: any, direction: any): 
 		return false, "InvalidAction"
 	end
 
-	playerCooldowns[cooldownKey] = now
+	CooldownGate.commit(playerCooldowns, cooldownKey, now, def.cooldown)
 	GameEvents.fire("SkillUsed", player, { abilityId = cooldownKey, ability = def })
 	if CombatFacts.isMovement(def) then -- the server's record of a dash, for dodges
 		CombatFacts.noteMovement(player, cooldownKey, def)

@@ -18,7 +18,9 @@ return {
 	Combat = {
 		BasicDamage = 10,
 		BasicCooldown = 0.5, -- seconds
-		CooldownTolerance = 0.1, -- server leniency for network jitter
+		-- Seconds a request may arrive before its scheduled time (network jitter). It never
+		-- accumulates: the schedule counts from the scheduled time (server/Combat/CooldownGate).
+		CooldownTolerance = 0.1,
 		BasicRange = 6, -- studs between player and boss root
 		HitHeightTolerance = 8, -- max vertical gap for ability hits
 		-- The fixed dash on Q. Every player has it; it is not a skill and cannot be replaced.
