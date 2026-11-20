@@ -1,14 +1,25 @@
 # Fase 4 — Arquitetura da inteligência dos bosses, personalidades, ameaça e modificadores
 
-**Status:** proposta arquitetural (Desktop, branch `gameplay`, base `ab985e0`, 2026-11-20). Nada aqui está implementado
-nem aprovado. Nenhum runtime, place ou Studio foi alterado. A implementação só começa por etapa autorizada pelo dono.
+**Status:** **arquitetura final** (Desktop, branch `gameplay`, 2026-11-20). As decisões D1–D11 foram aprovadas pelo dono,
+algumas com alterações (seção 14). **Nada está implementado.** A etapa 4.A **não** está autorizada. Nenhum runtime,
+place ou Studio foi alterado.
 
-**Marcas:** **REGRA** = decisão do dono já registrada (GDV2 ou pedido da Fase 4). **PROPOSTA** = recomendação desta
-análise. **PROVISÓRIO** = número de partida para simular. **DECISÃO** = escolha que cabe ao dono (seção 14).
+Os contratos de integração com o CLI estão em `docs/design-v2/PHASE4_CONTRACT.md`. Esse documento ainda não está
+congelado: o congelamento é decisão do dono.
 
-Fontes: `docs/GAME_DESIGN_V2.md` §11, §12, §15.1, §17, §18, §23, §25; pedido da Fase 4 (2026-11-20); código atual
-(`server/BossAI`, `BossAbilityService`, `Boss`, `BossBuilder`, `ArenaService`, `EncounterScaling`,
-`Combat/CombatFacts`, `Combat/EncounterLedger`; `Config/BossAbilities`, `Items`, `BodyFamilies`, `DerivedElements`).
+**Marcas:**
+- **REGRA**: decisão do dono (GDV2, pedido da Fase 4 ou aprovação das decisões D1–D11).
+- **PROPOSTA**: desenho técnico desta análise, coerente com as regras.
+- **PROVISÓRIO**: número de partida, a calibrar por simulação ou no Studio.
+- **ABERTO**: ponto que ainda depende do dono (seção 14.2).
+
+**Fontes:**
+- `docs/GAME_DESIGN_V2.md` §11, §12, §15.1, §17, §18, §23, §25.
+- Pedido da Fase 4 e regra de personalidade cabeça 70% / torso 30% (2026-11-20).
+- Aprovação de D1–D11 (2026-11-20).
+- Código em `4c67377`:
+  - `server/`: `BossAI`, `BossAbilityService`, `Boss`, `BossBuilder`, `BossAppearance`, `BossAnimator`, `ArenaService`, `EncounterScaling`, `RewardService`, `RewardConfig`, `Combat/*`, `Quests/ObjectiveTypes`;
+  - `Config/`: `BossAbilities`, `Items`, `BodyFamilies`, `Accessories`, `DerivedElements`, `Elements`, `Daily`.
 
 ---
 
@@ -16,211 +27,266 @@ Fontes: `docs/GAME_DESIGN_V2.md` §11, §12, §15.1, §17, §18, §23, §25; ped
 
 | Peça | Hoje | Consequência para a Fase 4 |
 |---|---|---|
-| `BossAI` (149 linhas) | Uma thread por boss, `ThinkInterval` 0,2 s. Persegue o alvo vivo **mais próximo**. Usa a habilidade pronta que cabe na distância e foi usada há mais tempo (rodízio). Ataque básico em 6 studs. `GlobalCooldown` 1 s. MoveTo em linha reta. | Sem memória, ameaça, previsão, combos nem personalidade. É substituível sem tocar no resto: só `Boss.new` cria o `BossAI`. |
-| `BossAbilityService` | Três tipos (`Circle`, `Line`, `Barrage`). A área **fica travada no telegraph** e resolve depois do `windup`. Calcula esquivas (`Dodged`) com dados do servidor. | Já garante a regra central de justiça (aviso + área travada). A previsão de trajetória entra **antes** do telegraph, nunca depois. |
-| `Config/BossAbilities` | 8 habilidades, uma por item. Windups de 0,5 a 1,3 s. Alcance máximo de 50 studs (LightBeam). | Um boss Standard de 1 item tem **1 habilidade + ataque básico**. Inteligência sem opções não gera interesse (seção 4.4). |
-| `BossBuilder` | Soma itens e família. Elemento = maioria. `config.category` **não existe** (o resto usa `or "Standard"`). | Categoria, personalidade e modificadores entram aqui, validados. |
-| `ArenaService` | Um boss público por servidor. `participants` com `arenaAccess`. Escala a cada 1 s. Recompensa com 5% de dano (`RewardMinShare`). | O Brain só enxerga `boss:GetTargets()`. A posição não prova participação (regra mantida). |
-| `CombatFacts` / `EncounterLedger` | Fatos com autoria: `DamageDealt`, `PlayerDamaged`, `StatusApplied`, `Dodged`, `EncounterEnded`. `Capabilities` deixa Heal, Absorb, Buff, Debuff e Interrupt em `false`. | É a base certa para ameaça e contribuição. Faltam só campos aditivos (seção 7). |
-| Harness | Humanoid falso com `LastMoveTo` (não anda), relógio virtual, `Raycast` falso. | Decisões e regras são testáveis de forma determinística. Movimento real, física e latência só no Studio. |
+| `BossAI` (149 linhas) | <ul><li>Uma thread por boss, com `ThinkInterval` de 0,2 s.</li><li>Persegue o alvo vivo mais próximo.</li><li>Rodízio das habilidades que cabem na distância.</li><li>Ataque básico em 6 studs; `GlobalCooldown` de 1 s.</li><li>MoveTo em linha reta.</li></ul> | <ul><li>Não tem memória, ameaça, previsão nem personalidade.</li><li>Só `Boss.new` cria o `BossAI`, então dá para trocá-lo sem mexer no resto.</li></ul> |
+| `BossAbilityService` | <ul><li>Três tipos: `Circle`, `Line`, `Barrage`.</li><li>A área fica travada no telegraph e resolve depois do `windup`.</li><li>Calcula `Dodged` só com dados do servidor.</li></ul> | <ul><li>Já cumpre a regra central de justiça.</li><li>A previsão de trajetória entra antes do telegraph, nunca depois.</li></ul> |
+| `Config/BossAbilities` | <ul><li>8 habilidades, uma por item.</li><li>Windup de 0,5 a 1,3 s.</li><li>Alcance máximo de 50 studs (LightBeam).</li></ul> | Um boss de 1 item tem só 1 habilidade + o ataque básico. |
+| `BossBuilder` | <ul><li>Soma itens e família.</li><li>Elemento = maioria; empate fica com o item mais antigo da lista.</li><li>`category` não existe.</li></ul> | Categoria, peças, personalidade e modificadores entram aqui, validados. |
+| Corpo | <ul><li>`Config/BodyFamilies` tem 2 famílias humanoides.</li><li>Rig em `ServerStorage.Rigs.<familyId>`, validado por `getRigProblem` (Motor6D ou `AnimationConstraint`); placeholder R15.</li><li>Acessórios de itens encaixam em `Slot_<slot>` (`Config/Accessories.Slots`, partes R15).</li><li>`BossAnimator` exige `Humanoid`.</li></ul> | <ul><li>Não existe o conceito de tipo corporal.</li><li>O Brain precisa não depender de `Humanoid` (seção 3.5).</li></ul> |
+| `ArenaService` | <ul><li>Um boss público por servidor; participantes com `arenaAccess`.</li><li>Escala a cada 1 s.</li><li>Recompensa exige 5% de dano.</li><li>A entrada pelo portão é aceita durante todo o estado `Active`: **não há janela de 15 s no código**.</li></ul> | <ul><li>O Brain só enxerga `boss:GetTargets()`.</li><li>A janela de 15 s é regra nova (seção 9).</li></ul> |
+| `CombatFacts` / `EncounterLedger` | <ul><li>Fatos com autoria.</li><li>`Capabilities` deixa Heal, Absorb, Buff, Debuff e Interrupt em `false`.</li><li>O snapshot de entrada no ledger já traz `level` e `category`.</li></ul> | <ul><li>É a base de ameaça e contribuição.</li><li>Faltam só campos e fatos aditivos (contrato, seção 4).</li></ul> |
+| Harness | <ul><li>Humanoid falso: registra `LastMoveTo`, mas não anda.</li><li>Relógio virtual.</li></ul> | <ul><li>Decisões testáveis de forma determinística.</li><li>Física, movimento real e latência só no Studio.</li></ul> |
 
-**Achado, a confirmar por simulação (NÃO TESTADO):** a Fireball do jogador tem alcance 70, e nenhuma habilidade de boss
-passa de 50. A velocidade base do boss é `14 × 1,15 ≈ 16`, igual à de um jogador sem Speed. Um jogador que recua em
-círculo a 55–70 studs pode causar dano sem nunca ser alvo. É o "kite" que o Brain precisa resolver (seção 4.4). Hoje
-ele só se resolve com uma resposta de longo alcance ou de aproximação, e isso é conteúdo.
+**Kite (hipótese, NÃO TESTADO):**
+- A Fireball alcança 70 studs; nenhuma habilidade de boss passa de 50.
+- O boss anda a `floor((14 + Σspeed) × 1,15) ≈ 16`, a mesma velocidade de um jogador sem Speed.
+- A solução aprovada (D1) está na seção 4.4.
 
-**Achado menor (arquivo do CLI, só registro):** `server/EncounterScaling.luau` faz `require` duas vezes de
-`PlayerStatsService` e `StatFormulas` (linhas 7–10). É inofensivo. Fica com o CLI, que está mexendo na escala.
-
----
-
-## 2. Questionamentos às premissas (antes da arquitetura)
-
-O dono pediu para não aprovar as ideias automaticamente. Estes são os pontos em que a proposta original precisa de
-ajuste ou de decisão:
-
-1. **"Todos altamente inteligentes, inclusive Standard"** contra o §11 ("Standard ensinável", "agressividade
-   moderada").
-   - Concordo que a competência de decisão seja igual: o Standard não deve desperdiçar habilidade nem ficar parado
-     sem motivo.
-   - Mas parte do que se chama "inteligência" é **pressão**: força da previsão, quanto a memória pune um hábito, tempo
-     entre ações, ameaças simultâneas.
-   - Se a pressão ficar no núcleo comum, o Early fica difícil demais e o Standard deixa de ser ensinável.
-   - **PROPOSTA:** separar **competência** (igual para todos) de **pressão** (orçamento por categoria em config,
-     coerente com a linha "Agressividade" da tabela do §11). Seção 4.2.
-2. **Personalidade herdada de peças corporais** contra o §23 ("peças corporais são cosméticas").
-   - A peça continua sem dar atributos, mas passa a mudar o comportamento, e o comportamento muda a dificuldade real.
-   - Isso cria uma **meta de farm**: todos montam a personalidade mais fácil de matar.
-   - **PROPOSTA:** a recompensa nunca depende da personalidade, e as oito são balanceadas por simulação (seção 11.3)
-     para ficarem numa faixa estreita de tempo para matar e de dano recebido. O §23 precisa de uma frase nova:
-     "peças não dão atributos, mas carregam personalidade". **DECISÃO D2.**
-3. **Mistura das oito personalidades por pesos.**
-   - Somar oito vetores de preferência tende ao neutro: um boss "um pouco de tudo" não tem identidade e é ilegível.
-   - **PROPOSTA:** modelo **dominante + secundário** (seção 5.3).
-4. **Peças de Guardiões ainda não existem** (nem inventário de peças, nem Guardiões; roadmap item 7).
-   - A Fase 4 não pode depender delas.
-   - **PROPOSTA:** a Fase 4 entrega o resolvedor e a personalidade inicial estável. A herança por peças liga quando o
-     inventário de peças existir. Até lá, um override só pelo Owner Panel serve para testar.
-5. **Feint, Mirage e Evasion**, na forma usual, quebram regras pedidas:
-   - **Feint** como telegraph falso que não acontece viola "aviso sempre" e "não cancelar arbitrariamente".
-   - **Mirage** com cópias indistinguíveis vira sorte.
-   - **Evasion** que reage no mesmo instante a um projétil é leitura instantânea.
-   - **PROPOSTA:** redefinições justas na seção 8.5. **DECISÃO D5.**
-6. **Predatory e Duelist numa arena pública.**
-   - Focar o mais fraco ou isolado, na prática, persegue o iniciante que entrou na luta de alguém forte. Ele morre e
-     sai. É ruim para a retenção.
-   - **PROPOSTA:** tetos de foco por alvo (fadiga, seção 6.3) valem para todas as personalidades. Nenhuma personalidade
-     ignora a fadiga. **DECISÃO D6.**
-7. **Controle de terreno, cobertura e "esconderijo".**
-   - A arena atual é um círculo aberto (raio 100), sem estruturas, e as áreas de boss **não checam linha de visão**.
-   - Se o Brain perceber cobertura, o jogo precisa decidir se a cobertura bloqueia ataques. Sem isso, perceber
-     esconderijo é inútil.
-   - Isso depende da produção do mapa. **DECISÃO D9.**
-8. **Ressonâncias com famílias derivadas.**
-   - "Thunderstorm (Water+Lightning)" e "Obsidian Formation (Lava+Water)" usam vertentes: Lightning pertence a Fire, e
-     Lava pertence a Earth (`Config/DerivedElements`).
-   - Os itens de boss **não têm** campo de vertente, e o `MagmaHeart` é `element = "Fire"`, embora "magma/lava"
-     pertença a Earth no V2.
-   - Requisito de ressonância por vertente exige primeiro decidir a vertente dos itens de boss. **DECISÃO D7.**
-9. **Personalidade "Adaptive" contra a adaptação do núcleo.**
-   - Todo boss adapta (memória). O Adaptive precisa de uma diferença clara para não ser só "o mesmo, mais forte".
-   - **PROPOSTA:** o Adaptive aprende mais rápido e troca de estratégia de forma visível entre fases. Os demais só
-     corrigem o que não funciona.
+**Achado menor (arquivo do CLI, só registro):** `server/EncounterScaling.luau` faz dois `require` iguais (linhas 7–10).
 
 ---
 
-## 3. Arquitetura proposta
+## 2. Questionamentos às premissas e como foram resolvidos
 
-### 3.1 Avaliação da divisão sugerida (8 componentes)
-
-| Componente sugerido | Veredito | Motivo |
+| # | Questionamento | Resolução (REGRA) |
 |---|---|---|
-| BossBrain | **Manter** (substitui `BossAI`) | Orquestrador, máquina de estados do ciclo de ação e registro de decisões. |
-| BossPerception | **Manter** | Único módulo que lê Instances (posições, vida, raycasts). Produz um *snapshot* imutável por tick, e o resto vira função pura e testável. |
-| BossMemory | **Manter** | Buffers limitados com decaimento, só do encontro. |
-| BossUtility | **Manter, como biblioteca pura** | Pontua opções com *considerations*. Não conhece habilidades: as opções vêm dos provedores (abaixo). |
-| BossThreat | **Manter, mas sem decidir o alvo de cada ataque** | Produz a tabela de ameaça e o **alvo de foco** (para onde o boss anda). Cada opção escolhe o próprio alvo: uma área mira o grupo, uma aproximação mira o kiter. Um "alvo atual" único para tudo empobrece as decisões. |
-| BossMovement | **Manter, pequeno** | Intenções (aproximar, manter distância, recuar, flanquear) via MoveTo. Pathfinding só quando houver obstáculo (seção 10.2). |
-| BossCombo | **Rebaixar a dados + executor** | Um combo é **uma opção** pontuada pela Utility. O executor segue os passos com condições de aborto. Nada de planejador com busca em tempo de execução. |
-| BossPersonality | **Mudar: resolvedor + dados, sem comportamento próprio** | Converte peças/semente em um perfil (multiplicadores por tag, temperatura, regras de transição). Quem age são Utility, Threat e Movement. |
-| *(faltava)* BossRepertoire | **Adicionar** | Provedores de opções: habilidades dos itens, ataque básico, movimentos do corpo (se aprovados, seção 4.4) e opções dos modificadores. É o único lugar que diz "o que o boss sabe fazer", e é isso que garante "não inventar poderes". |
-| *(faltava)* BossFairness | **Adicionar** | Árbitro das invariantes de justiça (seção 4.1), checado antes de todo commit. É um ponto único, barato e testável. Fica no **encontro** (não no boss), para valer também com 2 bosses (contratos). |
-| *(faltava)* ArenaHazards | **Adicionar** | Zonas e estruturas temporárias do encontro (terreno), com limpeza obrigatória. É usado por modificadores e por habilidades futuras. |
+| 1 | "Todos altamente inteligentes, inclusive Standard" contra "Standard ensinável" (§11) | Competência igual para todos e pressão por orçamento de categoria (4.2). |
+| 2 | Peças com personalidade contra "peças cosméticas" (§23) | Só cabeça (70%) e torso (30%) carregam personalidade; as demais são cosméticas; nenhuma peça dá atributo ou habilidade. A recompensa não depende da personalidade (D2). |
+| 3 | Mistura de oito perfis tende ao neutro | Dominante + secundário: os dois maiores, normalizados (D3, 5.3). |
+| 4 | Peças de Guardiões ainda não existem | A Fase 4 entrega o resolvedor e a semente estável (D4). A herança por peças liga com o inventário de peças. |
+| 5 | Feint, Mirage e Evasion clássicos quebram a justiça | Versões justas aprovadas com ajustes (D5, 8.5). |
+| 6 | Predatory e Duelist perseguem iniciantes | Fadiga de foco obrigatória (D6, 6.3). |
+| 7 | Cobertura sem efeito torna inútil perceber esconderijo | Adiada até o mapa. Direção: a cobertura bloqueia ataques de trajetória compatíveis (D9). |
+| 8 | Ressonâncias com vertente sem campo de vertente | Campo `derivedElement`; MagmaHeart passa a Earth/Lava (D7, 8.4). |
+| 9 | Adaptive contra a adaptação do núcleo | O Adaptive aprende mais rápido e troca de estratégia de forma visível entre fases. |
+| 10 | *(novo)* O Brain amarrado a Humanoid/R15 | Camadas de corpo e adaptador `BossBody` (3.4, 3.5). |
+
+---
+
+## 3. Arquitetura
+
+### 3.1 Componentes
+
+| Componente | Papel |
+|---|---|
+| `BossBrain` | Orquestrador. Substitui o `BossAI`. Tem uma FSM de ciclo de ação e grava o registro de decisões. |
+| `Perception` | Único módulo que lê o mundo, pelo `BossBody` e pelos personagens. Produz um snapshot imutável por tick. |
+| `Memory` | Buffers limitados, com decaimento, que só duram o encontro. |
+| `Utility` | Biblioteca pura que pontua opções com *considerations*. Não conhece habilidades. |
+| `Threat` | Tabela de ameaça e **alvo de foco**, que define para onde o boss anda. Cada opção de ataque escolhe o próprio alvo. |
+| `Movement` | Intenções de movimento (aproximar, interceptar, manter distância, recuar, flanquear) executadas pelo `BossBody`. |
+| `Combo` | Combo em forma de dados + executor com condições de aborto. Sem busca em tempo de execução. |
+| `Repertoire` | **Única fonte de opções**: habilidades dos itens, ataque básico, repertório natural da família (D1) e opções de modificadores. Filtra pelas capacidades do corpo. |
+| `Fairness` | Árbitro das invariantes I1–I11 (4.1). Vive no **encontro**, não no boss. |
+| `Personality` | Resolvedor: cabeça/torso ou semente → perfil (multiplicadores por tag, temperatura, transições). Não tem comportamento próprio. |
+| `DecisionLog` | Anel com as últimas decisões (o "porquê"). Lido só pelo Owner Panel. |
+| `ArenaHazards` | Zonas temporárias do encontro, com limpeza obrigatória. |
+| `BossBody` (novo, D1) | Adaptador do corpo: posição, velocidade, movimento, deslocamentos e capacidades. Hoje só existe a implementação `HumanoidBody` (3.5). |
 
 ### 3.2 Fluxo de um tick
 
 ```
 Brain (estado Engage, livre)
-  ├─ Perception.snapshot(boss, targets, now)          -- lê Instances, raycasts com orçamento
+  ├─ Perception.snapshot(body, targets, now)          -- lê posições pelo BossBody; raycasts com orçamento
   ├─ Memory:tick(now) / Threat:tick(dt)                -- decaimento
-  ├─ options = Repertoire:options(snapshot, memory)    -- só o que existe e está fora de cooldown
-  ├─ Utility.choose(options, ctx, personality, rng)    -- pontua, aplica anti-repetição, sorteia entre os melhores
-  ├─ Fairness:approve(action, encounterState)          -- invariantes; recusa = próxima opção
-  └─ commit -> estado Commit (executor: BossAbilityService / Movement / Combo)
-Commit -> resolve (nunca cancelado pelo boss) -> Recover (janela de punição) -> Engage
+  ├─ options = Repertoire:options(snapshot, memory)    -- só o que existe, cabe no corpo e está fora de cooldown
+  ├─ Utility.choose(options, ctx, personality, rng)    -- pontua, anti-repetição, sorteia entre as melhores
+  ├─ Fairness:approve(action, encounterState)          -- invariantes; recusa → próxima opção
+  └─ commit → Tell (opcional) ou Commit (executor: BossAbilityService / Movement / Combo / body:displace)
+Commit → resolve (o boss nunca cancela) → Recover (janela de punição) → Engage
 ```
 
-Estados do Brain (FSM pequena, PROPOSTA):
+### 3.3 Estados do Brain (FSM)
 
 | Estado | Entra quando | Sai quando |
 |---|---|---|
-| `Waiting` | `startDelay` (como hoje) ou ninguém para lutar | há alvo válido |
-| `Engage` | livre para decidir | escolhe e aprova uma ação |
-| `Commit` | ação aprovada (telegraph enviado) | a ação resolve; só morte ou Destroy interrompem, sem dano |
-| `Recover` | fim de ação com `recovery > 0` | o tempo acaba (janela de punição legível) |
-| `Transition` | gatilho de fase/personalidade (seção 5.5) | animação/aviso da transição concluído |
-| `Dead` | morte ou Destroy | — |
+| `Waiting` | durante o `startDelay`, ou quando não há alvo | aparece um alvo válido |
+| `Engage` | o boss está livre para decidir | uma ação é escolhida e aprovada |
+| `Tell` | começa uma preparação sem dano: Feint ou postura (8.5) | vira um telegraph (`Commit`) ou volta a `Recover`/`Engage`; nunca causa dano |
+| `Commit` | o telegraph definitivo foi enviado | a ação resolve; só a morte ou o `Destroy` interrompem, e sem dano |
+| `Recover` | a ação terminou e tinha `recovery > 0` | o tempo de recuperação acaba |
+| `Transition` | gatilho de fase ou de personalidade (5.5), ou Last Stand | a transição anunciada termina |
+| `Dead` | morte ou `Destroy` | — |
 
-Decisão (Utility) só roda em `Engage`. Durante `Commit` e `Recover` só a percepção e a memória atualizam. Por isso o
-custo real fica em 1–3 decisões por segundo, não 5 (seção 10).
+A Utility só decide em `Engage`. Na prática, são de 1 a 3 decisões por segundo.
 
-### 3.3 Onde mora cada coisa (PROPOSTA)
+### 3.4 Corpo: tipo, família, rig, encaixes, repertório, peças (D1, REGRA)
+
+`HumanoidAgile` e `HumanoidTitan` são **famílias** dentro do **tipo** `Humanoid`. No futuro haverá tipos não humanoides,
+mas eles não serão implementados agora. As camadas abaixo ficam separadas para que um tipo novo não exija mudar o Brain.
+
+| Camada | O que define | Onde mora (PROPOSTA) | Hoje |
+|---|---|---|---|
+| **Tipo corporal** (`bodyType`) | <ul><li>Anatomia geral: quais papéis de peça existem.</li><li>Quais papéis são "cabeça" e "torso" para a personalidade.</li><li>Padrão de rig e convenção de encaixes.</li><li>Adaptador `BossBody` e capacidades de locomoção.</li></ul> | `Config/BodyTypes` (novo). Hoje só `Humanoid`. | implícito (tudo é R15) |
+| **Família corporal** (`familyId`) | <ul><li>Variante dentro do tipo: proporções.</li><li>`healthMult`, `damageMult`, `speedMult`, `accessoryScale`.</li><li>Rig próprio, animações próprias ou herdadas.</li><li>Repertório natural.</li></ul> | `Config/BodyFamilies` + campos `bodyType` e `repertoire` | existe, sem `bodyType` e sem repertório |
+| **Rig e animações** | <ul><li>Modelo com Humanoid + Motor6D ou `AnimationConstraint`.</li><li>Animações reutilizáveis do tipo, com sobrescrita por família.</li></ul> | `ServerStorage.Rigs.<familyId>` (Studio), `getRigProblem`, `BossAnimator` | existe; **preservar** (R15 e `AnimationConstraint`) |
+| **Pontos de encaixe** | <ul><li>Attachments nomeados no rig.</li><li>`Slot_<slot>` para acessórios de itens (existe).</li><li>`Part_<papel>` para peças corporais (futuro).</li></ul> | `Config/Accessories.Slots` (existe); `BodyTypes.<tipo>.parts` (futuro) | só acessórios |
+| **Repertório natural** | Golpes do corpo, como aproximação e área em volta de si. Não vêm de itens nem de peças. | `BodyFamilies.<id>.repertoire` → ids em `Config/BossAbilities` com `origin = "Body"` | não existe |
+| **Peças cosméticas** | <ul><li>Todas as peças trocam só a aparência.</li><li>Nenhuma dá atributo ou habilidade (REGRA).</li></ul> | inventário de peças (CLI, futuro) + catálogo público `Config/BodyParts` (futuro) | não existe |
+| **Personalidade herdada** | Só dos papéis `head` (0,70) e `torso` (0,30) do tipo (REGRA). | `BodyTypes.<tipo>.personality = { head = <papel>, torso = <papel> }`; pesos em `server/BossBrainConfig` | não existe |
+| **Capacidades dos itens de poder** | Habilidades, elemento e atributos do boss. | `Config/Items`, `Config/BossAbilities` | existe |
+
+**Regras do corpo (PROPOSTA):**
+- Uma família declara um único `bodyType`. Peças (futuro) declaram `bodyType` e papel, e só encaixam no mesmo tipo.
+  Encaixar peças entre tipos diferentes fica para quando houver mais de um tipo (ABERTO futuro).
+- A família pode ter proporções, encaixes e movimentos próprios. Quando for compatível, usa o rig humanoide padronizado
+  e as animações do tipo. Isso é o modelo humanoide de referência combinado antes: rig, articulações, encaixes e
+  animações reutilizáveis. Nesta fase nenhum modelo ou animação novo é produzido.
+- O tipo `Humanoid` declara os papéis `Head`, `Torso`, `LeftArm`, `RightArm`, `LeftLeg`, `RightLeg`, com
+  `personality = { head = "Head", torso = "Torso" }`.
+  - Um tipo futuro, como uma serpente, declara os próprios papéis (por exemplo, crânio e corpo) e indica qual faz cada
+    papel de personalidade.
+  - Um tipo sem os dois papéis não é aceito (validador do catálogo).
+- **Validador do catálogo** (teste):
+  - toda família tem `bodyType` existente;
+  - todo item do `repertoire` existe e tem `origin = "Body"`;
+  - toda capacidade exigida pelo repertório (`requiresBody`) é oferecida pelo tipo;
+  - todo tipo tem os papéis `head` e `torso`.
+
+### 3.5 O Brain não depende de Humanoid (REGRA; desenho PROPOSTA)
+
+Brain, Perception, Movement, Repertoire e Combo **só** falam com o adaptador `BossBody`. Nenhum deles lê `Humanoid`,
+`HumanoidRootPart`, braços, pernas ou nomes de partes R15.
+
+```lua
+export type BossBody = {
+	kind: string,                                   -- "Humanoid" (único hoje)
+	capabilities: { [string]: boolean },             -- "Walk", "Lunge", "Leap" (Humanoid); futuros: "Fly", "Burrow"...
+	position: (self) -> Vector3,
+	velocity: (self) -> Vector3,
+	facing: (self) -> Vector3,
+	radius: (self) -> number,                        -- alcance corpo a corpo e colisão
+	speed: (self) -> number,                         -- velocidade de deslocamento atual
+	moveTo: (self, point: Vector3) -> (),
+	stop: (self) -> (),
+	face: (self, direction: Vector3) -> (),
+	displace: (self, spec: { kind: string, to: Vector3, duration: number }) -> boolean, -- Lunge/Leap
+	playAction: (self, name: string, duration: number?) -> (),  -- nome lógico ("Windup", "Lunge"); opcional
+	isAlive: (self) -> boolean,
+	healthFraction: (self) -> number,
+	destroy: (self) -> (),
+}
+```
+
+- **`HumanoidBody`** (único agora) embrulha o que já existe: `Humanoid:MoveTo`, `HumanoidRootPart`, `WalkSpeed` e
+  `BossAnimator`. Não muda a criação do rig nem a validação R15/`AnimationConstraint`.
+- **Opções do repertório** declaram `requiresBody = { "Leap" }`. O `Repertoire` só oferece uma opção se o corpo tiver
+  essa capacidade.
+- **`BossAbilityService`:** a âncora `Self` passa a ser `body:position()`.
+- **Fora desta fase (risco registrado, seção 13):** um tipo não humanoide também exige abstrair a vida do `Boss`, que
+  hoje usa `humanoid.Health` em `IsAlive`, `TakeDamage` e `SetScale`. O Brain já fica pronto porque usa só
+  `isAlive` e `healthFraction`.
+
+### 3.6 Onde mora cada coisa (PROPOSTA)
 
 ```
 src/server/BossBrain/      Brain, Perception, Memory, Utility, Considerations, Threat, Movement,
                            Combo, Repertoire, Fairness, Personality, DecisionLog
+src/server/BossBody/       init (fábrica por bodyType), HumanoidBody
 src/server/BossModifiers/  init (registro + validador), Counterattack, InfernalGround, Firestorm
 src/server/ArenaHazards.luau
-src/server/BossBrainConfig.luau        -- pesos exatos de personalidade e peças (SERVIDOR: não replica)
+src/server/BossBrainConfig.luau        -- pesos exatos de personalidade, perfis de Guardiões, SeedVersion (não replica)
 src/shared/Config/BossBrain.luau       -- regras públicas: tempos, orçamentos por categoria, limites
-src/shared/Config/BossModifiers.luau   -- catálogo público (nomes, família, requisitos, incompatibilidades)
+src/shared/Config/BossModifiers.luau   -- catálogo público (nomes, família, requisitos, incompatibilidades, avoid)
+src/shared/Config/BodyTypes.luau       -- tipos corporais (papéis, personalidade, capacidades)
 ```
 
-Pesos exatos de personalidade ficam **no servidor**, no mesmo padrão de `server/RewardConfig` para drops. Tudo em
-`ReplicatedStorage.Shared` é legível por qualquer cliente, e a ocultação parcial pedida seria falsa se os pesos
-estivessem lá.
+Os pesos exatos de personalidade ficam só no servidor. Tudo em `ReplicatedStorage.Shared` é legível pelo cliente.
 
 ---
 
 ## 4. Inteligência justa
 
-### 4.1 Invariantes (checadas pelo `BossFairness` e cobertas por testes)
+### 4.1 Invariantes (checadas pelo `Fairness` e cobertas por testes)
 
 | # | Invariante | Como é garantida |
 |---|---|---|
-| I1 | Toda ação que causa dano tem telegraph enviado **antes** e `windup ≥ MinWindup[categoria] + LatencyMargin` | `Fairness:approve` recusa abaixo do piso; teste com relógio virtual |
-| I2 | A área fica travada no telegraph (regra atual) | Mantida no `BossAbilityService`; a previsão só escolhe a âncora antes |
-| I3 | Nada de entrada não executada: o Brain só lê fatos já aplicados (`CombatFacts`) e posições replicadas | O Brain não assina remotes; Perception lê só Instances e fatos |
-| I4 | Cooldowns respeitados; modificador não reduz abaixo do piso da categoria | Cooldown vive no executor, não na Utility; validador do catálogo |
-| I5 | Ação comprometida resolve; só morte ou Destroy param (e então sem dano) | Estado `Commit` não aceita nova decisão; `isActive` já existe |
-| I6 | Brain e personalidade não alteram atributos | O Brain não tem acesso de escrita a `config`/`damageMult`; só `BossBuilder` e `EncounterScaling` definem números, e modificadores declaram efeitos no config (visíveis) |
-| I7 | Máximo de ameaças simultâneas por jogador (telegraphs ativos que o atingem) | Livro de telegraphs do **encontro** no `Fairness` |
-| I8 | Área segura mínima da arena (fração livre de zonas) | `ArenaHazards` informa a área coberta; o `Fairness` recusa zonas novas acima do teto |
-| I9 | Janela de recuperação depois de ações pesadas | `recovery` por habilidade (tag `Heavy`) |
-| I10 | Só existe opção para habilidade, movimento ou modificador presente | `BossRepertoire` é a única fonte de opções |
+| I1 | Toda ação que causa dano tem **telegraph definitivo** enviado antes, com `windup ≥ MinWindup[categoria] + LatencyMargin` | `Fairness:approve` recusa abaixo do piso |
+| I2 | A área trava no telegraph | `BossAbilityService` (já é assim) |
+| I3 | O Brain não lê entrada ainda não executada; só fatos aplicados e posições replicadas | o Brain não assina remotes |
+| I4 | Cooldowns respeitados; nenhum modificador reduz abaixo do piso | cooldown vive no executor; validador do catálogo |
+| I5 | Um telegraph definitivo sempre resolve; só a morte ou o `Destroy` param, e sem dano | estado `Commit` |
+| I6 | Brain, personalidade e peças não mudam atributos | o Brain não escreve em `config` nem em `damageMult` |
+| I7 | Teto de ameaças simultâneas por jogador | livro de telegraphs do encontro |
+| I8 | Área segura mínima na arena | `ArenaHazards` + `Fairness` |
+| I9 | Recuperação depois de ação pesada | `recovery` por habilidade (tag `Heavy`) |
+| I10 | Só há opção para habilidade, movimento natural ou modificador presente | o `Repertoire` é a única fonte |
+| I11 *(nova, D5)* | **Preparação ≠ telegraph.** Um *tell* (Feint, postura) nunca causa dano e tem sinal visual distinto do telegraph definitivo. Depois de um tell pode vir um ataque **ou nada**; se vier ataque, I1 conta a partir do telegraph dele, nunca do tell | `Fairness` recusa dano sem telegraph; o contrato de VFX separa as duas linguagens visuais |
 
-**Latência:** o telegraph chega ao cliente depois de meia viagem de rede. A janela real é `windup − latência`. Hoje o
-`WindSlash` tem 0,5 s, apertado para celular com ping alto. **PROPOSTA:** `LatencyMargin` em config (PROVISÓRIO 0,15 s),
-somado ao piso de cada categoria. Afinar só no Studio (TESTE MANUAL).
+`LatencyMargin` em config: PROVISÓRIO 0,15 s, afinado no Studio (TESTE MANUAL).
 
 ### 4.2 Competência × pressão
 
-| Igual para todas as categorias (competência) | Orçamento por categoria (pressão, `Config/BossBrain.Categories`) |
+| Igual para todas as categorias (competência) | Orçamento por categoria (pressão, `Config/BossBrain.Categories`, PROVISÓRIO Standard / Enhanced / Ascended) |
 |---|---|
-| não desperdiça habilidade (valor esperado mínimo) | `MinWindup` (PROVISÓRIO 0,7 / 0,6 / 0,5 s + margem) |
-| escolhe o alvo e a opção pelas mesmas *considerations* | `DecisionPause` entre ações (PROVISÓRIO 1,0 / 0,8 / 0,6 s; hoje `GlobalCooldown` 1) |
-| anti-repetição, anti-indecisão, histerese de alvo | `LeadFraction`: fração da previsão de trajetória usada (PROVISÓRIO 0,3 / 0,6 / 0,85) |
-| memória de acertos/esquivas e correção de padrões | `AdaptRate`: velocidade de aprendizado (PROVISÓRIO 0,5 / 1 / 1,5 × base) |
-| lê vulnerabilidades observáveis | `MaxThreatsPerPlayer` (I7; PROVISÓRIO 1 / 2 / 3) |
-| reposiciona para não ser explorado (kite, ficar atrás) | `ComboMaxSteps` (PROVISÓRIO 2 / 3 / 4) e tipos de opção liberados |
-| | `Phases` (PROVISÓRIO 0 / 1 / 2) e `ArenaControl` (nenhum / perigos / dinâmico) |
+| não desperdiça habilidade | `MinWindup`: 0,7 / 0,6 / 0,5 s + margem |
+| mesmas *considerations* para escolher alvo e opção | `DecisionPause`: 1,0 / 0,8 / 0,6 s |
+| anti-repetição, anti-indecisão, histerese | `LeadFraction` (previsão no ataque): 0,3 / 0,6 / 0,85 |
+| memória e correção de padrões | `AdaptRate`: 0,5 / 1 / 1,5 × base |
+| lê vulnerabilidades observáveis | `MaxThreatsPerPlayer`: 1 / 2 / 3 |
+| reposiciona e **intercepta** (4.4) | `ComboMaxSteps`: 2 / 3 / 4 |
+| | `Phases`: 0 / 1 / 2; `ArenaControl`: nenhum / perigos / dinâmico |
 
-### 4.3 O que o boss pode observar (e o que não pode)
+### 4.3 O que o boss pode observar
 
-| Pode (observável no jogo) | Não pode |
+| Pode | Não pode |
 |---|---|
-| posição atual e velocidade estimada de amostras passadas (Perception guarda 2 s por jogador) | posição futura exata; ler remote de ação ainda não validada |
-| "viu um Dash em t" (`CombatFacts.movementSince`) + regra pública do cooldown do Dash | ler o cooldown interno de um jogador |
-| habilidades que o jogador **usou** neste encontro (fatos) | o loadout que ele não usou |
-| vida em fração (barra visível), distância, agrupamento, quem está atrás | atributos ocultos (substats, DR) do jogador |
-| quem causou dano, curou, protegeu (fatos com autoria) | intenção, input de teclado, câmera |
+| posição atual e velocidade estimada (2 s de amostras por jogador) | posição futura exata; remotes não validados |
+| "viu um Dash" (`movementSince`) + o cooldown público do Dash | cooldown interno do jogador |
+| habilidades **usadas** neste encontro | loadout não usado |
+| fração de vida, distância, agrupamento, quem está atrás | substats, DR |
+| autoria de dano, cura e proteção (fatos) | input, câmera, intenção |
 
-**Previsão de trajetória (PROPOSTA):**
-- **Fórmula:** `âncora = posição + velocidade × windup × LeadFraction`, com a velocidade limitada a `WalkSpeed` e a
-  âncora presa dentro da arena.
-- **Momento da decisão:** acontece no telegraph, e a área trava ali.
-- **Por que é justo:** quem muda de direção escapa. Não há leitura de input, só extrapolação do que todos veem.
+**Previsão no ataque:** `âncora = posição + velocidade × windup × LeadFraction`, com a velocidade limitada a `WalkSpeed`
+e a âncora presa na arena. A área trava no telegraph.
 
-### 4.4 Interesse sem modificadores e o problema do kite
+### 4.4 Repertório natural e interceptação (D1, REGRA A + C)
 
-Um boss de 1 item tem duas opções (habilidade + ataque básico). Nenhuma inteligência torna isso variado. **PROPOSTA:**
-um repertório base por **família de corpo** (`BodyFamilies`), dado pelo corpo e não por item. Exemplos:
-- Agile: investida curta telegrafada;
-- Titan: pisão em volta de si.
+**Repertório natural por família.** Todo boss tem pelo menos uma resposta de aproximação vinda do corpo.
 
-Isso dá a todo boss Standard pelo menos uma resposta de aproximação, e ataca o kite da seção 1. É conteúdo novo de boss
-(animação + telegraph), separado das skills do jogador, que continuam sem invenção. **DECISÃO D1** (sem aprovação, o
-Standard da Fase 4 só melhora escolha de alvo, previsão e posicionamento).
+- **Exemplos para a simulação (PROVISÓRIOS).** Nomes e números finais são conteúdo do dono e só entram no catálogo
+  depois de definidos.
+
+  | Família | Golpe | Tipo | Alcance | Windup | Recuperação | Cooldown | Multiplicador de dano | `requiresBody` |
+  |---|---|---|---|---|---|---|---|---|
+  | HumanoidAgile | Investida | linha de 6 de largura até o ponto previsto | 15–40 | 0,8 s | 0,8 s | 8 s | 0,9 | `Lunge` |
+  | HumanoidTitan | Salto | círculo de raio 8 na âncora | 20–55 | 1,2 s | 1,0 s | 10 s | 1,1 | `Leap` |
+  | HumanoidTitan | Pisão | círculo de raio 10 em volta de si | 0–10 | 1,0 s | 0,8 s | 9 s | 1,1 | `Walk` |
+
+- Os golpes naturais usam o dano do boss (`config.damage × damageMult`) e passam pelo mesmo `BossAbilityService` e pelo
+  `Fairness`.
+- Não têm elemento (`element = nil`, telegraph na cor neutra): são do corpo, não de um item.
+- Não são skills do jogador.
+
+**Interceptação (competência, igual para todas as categorias).** O alvo está em `p`, com velocidade estimada `v`; o
+boss está em `b`, com velocidade `s`. Com `d = p − b`, o tempo de encontro `t` é a menor raiz positiva de:
+
+```
+(v·v − s²)·t² + 2·(d·v)·t + d·d = 0
+destino = p + v·t                      (preso na arena; replanejado a cada tick de percepção, com IntentDwell)
+sem raiz positiva (alvo mais rápido) → destino = p + v·min(|d|/s, TInterceptMax)    TInterceptMax PROVISÓRIO 1,5 s
+```
+
+**Ganho da corda contra o arco** num kite em círculo de raio `R`:
+
+| θ | arco/R | corda/R | Ganho |
+|---|---|---|---|
+| 60° | 1,047 | 1,000 | 4,5% |
+| 90° | 1,571 | 1,414 | 10% |
+| 180° | 3,142 | 2,000 | 36% |
+
+Com a interceptação e o golpe de aproximação, a janela de 50–70 studs deixa de ser segura sem mudar atributo.
+"Enfurecer" com bônus de velocidade e aumentar o alcance das habilidades foram rejeitados: violam I6 ou mexem no
+balanceamento dos itens.
 
 ### 4.5 Contra repetição, indecisão, troca constante de alvo e desperdício
 
-| Problema | Mecanismo (PROPOSTA; números PROVISÓRIOS em `Config/BossBrain`) |
+| Problema | Mecanismo (PROVISÓRIO, em `Config/BossBrain`) |
 |---|---|
-| Repetição | Penalidade por recência da mesma opção (meia-vida 8 s) e do mesmo trigrama das últimas 3 ações. Sequência máxima de 2 iguais, salvo se for a única opção. Escolha por sorteio ponderado entre as opções com pontuação ≥ 90% da melhor (*dual utility*), com RNG semeado por encontro. |
-| Indecisão | Só decide em `Engage`. Uma intenção de movimento dura pelo menos `IntentDwell` (0,8 s) salvo invalidação. O DecisionLog conta inversões de intenção sem ação (métrica de teste). |
-| Troca constante de alvo | Alvo de foco com permanência mínima (3 s), margem de troca (o novo precisa de +25% de ameaça) e custo de troca. A morte, a saída da arena ou a perda do `arenaAccess` liberam a troca na hora. |
-| Ficar preso num alvo | **Fadiga de foco:** após N segundos ou N ataques no mesmo alvo, a pontuação dele cai por um tempo (seção 6.3). Taunt tem retorno decrescente e imunidade. |
-| Desperdício | Valor esperado mínimo: nº previsto de alvos na área no momento da resolução (posição + velocidade) × taxa de acerto da memória para aquela habilidade ≥ limiar. Sem ninguém previsto, não lança. Habilidade reservada para um combo ganha bônus de espera em vez de ser gasta solta. |
+| Repetição | <ul><li>Penalidade por recência (meia-vida de 8 s) e por trigrama.</li><li>No máximo 2 iguais seguidas.</li><li>Sorteio ponderado entre as opções com pontuação ≥ 90% da melhor.</li><li>RNG semeado por encontro.</li></ul> |
+| Indecisão | Só decide em `Engage`. Cada intenção dura pelo menos `IntentDwell` = 0,8 s. As inversões entram como métrica. |
+| Troca de alvo | <ul><li>Permanência mínima de 3 s.</li><li>O novo alvo precisa de +25% de pontuação.</li><li>Morte, saída da arena ou perda do `arenaAccess` liberam a troca na hora.</li></ul> |
+| Prisão num alvo | Fadiga de foco (6.3). |
+| Desperdício | Valor esperado mínimo: alvos previstos na área × taxa de acerto da memória ≥ limiar. |
 
 ---
 
@@ -228,137 +294,209 @@ Standard da Fase 4 só melhora escolha de alvo, previsão e posicionamento).
 
 ### 5.1 As oito como preferências (sem atributo)
 
-Cada perfil é um conjunto de **multiplicadores por tag** de opção/consideration, mais alguns parâmetros de estilo. As
-tags são compartilhadas por habilidades, movimentos e modificadores, então o mesmo mecanismo é usado de jeito diferente
-por perfil sem script por personalidade.
-
-| Perfil | Preferências (PROPOSTA) | Risco a controlar |
+| Perfil | Preferências | Risco a controlar |
 |---|---|---|
-| Aggressive | `Pressure`, `Melee`, `GapClose` altos; `Recover` curto dentro do piso; persegue | não ignora I1/I9 |
-| Defensive | distância segura, `Counter`, `Zone` em volta de si; recua se cercado | virar "boss que foge": orçamento de recuo por janela |
-| Tactical | maior peso de valor esperado, combos completos, punir cooldown observado | — |
-| Predatory | vulnerabilidade observável (vida baixa, isolado, Dash recém-usado) | perseguir iniciante: fadiga obrigatória (D6) |
-| Chaotic | temperatura maior no sorteio (mais variedade entre as **boas** opções), troca de padrão frequente | nunca escolhe opção abaixo do valor esperado mínimo |
-| Controller | `Zone`, `Area`, negar espaço, empurrar para perigos | quase sem expressão sem zonas: depende de modificadores/conteúdo |
-| Duelist | um "alvo de duelo" por vez, `Precision`, `Counter` | histerese maior, mas fadiga e liberação por morte/saída valem |
-| Adaptive | `AdaptRate` ×1,5; troca de estratégia visível por fase | não pode ser só "mais forte": a diferença é velocidade e transição |
+| Aggressive | `Pressure`, `Melee`, `GapClose`; recuperação curta dentro do piso | não ignorar I1/I9 |
+| Defensive | distância segura, `Counter`, `Zone` em volta de si | virar "boss que foge": orçamento de recuo |
+| Tactical | mais peso ao valor esperado; combos completos; punir cooldown observado | — |
+| Predatory | vulnerabilidade observável | perseguir iniciante: fadiga (D6) |
+| Chaotic | temperatura maior entre as **boas** opções | nunca abaixo do valor esperado mínimo |
+| Controller | `Zone`, `Area`, negar espaço | pouca expressão sem zonas |
+| Duelist | um alvo de duelo por vez, `Precision`, `Counter` | fadiga e liberação valem |
+| Adaptive | `AdaptRate` × 1,5; troca de estratégia visível por fase | não pode ser só "mais forte" |
 
-### 5.2 Herança por peças (quando existirem)
+### 5.2 Herança: cabeça 70%, torso 30% (REGRA)
 
-- Cada Guardião tem um perfil de autoria: puro (100% em um) ou híbrido (por exemplo 70/30). Todas as peças do mesmo
-  Guardião carregam esse mesmo perfil (REGRA).
-- O peso da peça vem do **slot na anatomia** da família de corpo. Exemplo humanoide (PROVISÓRIO, do pedido): cabeça
-  30, torso 25, braços 10 + 10, pernas 10 + 10, cauda 5.
-- **Anatomias diferentes:** cada família declara os slots e pesos dela, por exemplo quadrúpede com 4 pernas ou
-  serpente sem membros. O resolvedor normaliza sobre os slots **presentes** no corpo.
-- **Slot opcional vazio** (cauda num corpo sem cauda): o peso dele não existe para aquele corpo, e a normalização
-  redistribui.
-- **Peça inicial** (não vinda de Guardião): conta com o peso do slot, mas carrega o **perfil de semente** (5.4).
-  - Um boss só de peças iniciais = perfil de semente puro.
-  - Uma cabeça de Guardião (30) + torso do mesmo (25) + o resto inicial (45) = 55% desse Guardião, contra 45% da
-    semente.
-  - Isso dá valor a cada peça coletada e torna "puro" uma meta legível. (A alternativa de ignorar peças iniciais faria
-    uma única cabeça definir 100% do boss.)
-- Acessórios cosméticos e raridade não entram (REGRA).
+**Quais peças influenciam:**
+- Só as peças nos papéis `head` e `torso` do tipo corporal influenciam a personalidade, com pesos **0,70** e **0,30**.
+- Todas as demais peças são exclusivamente cosméticas.
+- Nenhuma peça concede atributos, habilidades ou inteligência superior.
+- Raridade e acessórios não entram.
 
-### 5.3 Dominante + secundário (PROPOSTA)
+**Perfil das peças:**
+- Todas as peças de um mesmo Guardião carregam o mesmo perfil de autoria, que pode ser puro ou híbrido.
+- **Peça inicial** (não vem de Guardião): carrega o **perfil de semente** `S` (5.4).
+
+**Escolha:** o jogador não escolhe a personalidade diretamente. A escolha indireta (montar cabeça e torso conhecidos)
+é aceita.
+
+**Validação de autoria dos Guardiões (PROPOSTA):**
+- Um Guardião tem 1 ou 2 perfis.
+- Os pesos são inteiros em porcentagem e somam 100.
+- O principal é estritamente maior que o secundário.
+
+O limite de 2 perfis garante a preservação exata da seção 5.3.
+
+### 5.3 Resolução: dominante + secundário normalizados (D3, REGRA)
+
+Os pesos são inteiros (porcentagem), então a conta é exata e não há empate por arredondamento:
 
 ```
-soma[p] = Σ peso_slot × perfil_peça[p]        (normalizado para 1)
-dominante = maior soma (empate: ordem fixa do catálogo + semente)
-secundário = 2ª maior se soma ≥ SecondaryMin (PROVISÓRIO 0,25), senão nenhum
-multiplicador_tag = dom[tag] × (1 − b) + sec[tag] × b,   b = min(soma_sec, SecondaryBlendMax 0,4)
+s[p] = 7·H[p] + 3·T[p]                                (escala 0–1000; H, T em % inteiros)
+mesmo Guardião na cabeça e no torso → perfil de autoria do Guardião, sem cálculo (preservação integral, REGRA)
+dominante d = maior s
+    empate → o perfil principal da cabeça; depois, a ordem fixa do catálogo
+secundário c = 2º maior s com s > SecondaryMin (PROVISÓRIO 0: nada é descartado por ser pequeno)
+    empate → o perfil da cabeça; depois, a ordem do catálogo
+w_d = s[d] / (s[d] + s[c]),   w_c = s[c] / (s[d] + s[c])     (sem secundário: w_d = 1)
+multiplicador[tag] = w_d·M_d[tag] + w_c·M_c[tag]
+do 3º perfil em diante: fora (o modelo é sempre de no máximo 2 perfis)
 ```
 
-O resto é descartado. Isso mantém a identidade legível e combina com a ocultação parcial:
-- **o jogador vê:** "Predominantemente Agressivo, com traços Táticos", sem porcentagens;
-- **o desenvolvedor vê:** o vetor completo (seção 10.4).
+- `SecondaryMin` e um eventual teto de `w_c` (`SecondaryWeightMax`, PROVISÓRIO 1 = sem teto) ficam em
+  `server/BossBrainConfig`. São **calibrados depois**, na simulação da 4.C (REGRA: calibrar limites posteriormente).
+- O corte de 0,25 e o teto de 0,40 da versão anterior foram removidos.
 
-### 5.4 Personalidade inicial estável (sem reroll grátis)
+**Casos:**
 
-- **PROPOSTA:** `semente = FNV-1a("<UserId>:<familyId>:<SeedVersion>")` → um dos oito perfis.
-  - Determinística, sem persistência e sem campo novo no perfil.
-  - Ressummonar com a mesma família dá a mesma personalidade.
-  - Trocar itens não muda nada (os itens não entram na semente).
-- O máximo de "rerolls" é o número de famílias desbloqueadas (hoje 2), que fazem parte do design de corpo.
-- `SeedVersion` (servidor) permite rebalancear de forma consciente.
-- **Alternativa:** um "temperamento" sorteado uma vez e salvo no perfil. Exige `ProfileSchema` (CLI) e não traz ganho
-  real agora.
+| # | Cabeça | Torso | `s` (÷1000) | Resultado normalizado | Texto ao jogador |
+|---|---|---|---|---|---|
+| 1 | A puro | A puro | A 1,00 | A 1,00 | "Puramente A" |
+| 2 | A puro | B puro | A 0,70 · B 0,30 | A 0,70 · B 0,30 | "A, com traços de B" |
+| 3 | Guardião A70/C30 | mesmo Guardião | — | A 0,70 · C 0,30 (autoria preservada) | "A, com traços de C" |
+| 4 | A70/C30 | B puro | A 0,49 · B 0,30 · C 0,21 | A 0,620 · B 0,380 (C é o 3º) | "A, com traços de B" |
+| 5 | A60/B40 | B puro | B 0,58 · A 0,42 | **B** 0,58 · A 0,42 | "B, com traços de A" |
+| 6 | A55/B45 | B55/A45 | A 0,52 · B 0,48 | A 0,52 · B 0,48 | "A, com traços de B" |
+| 7 | inicial (S) | B puro | S 0,70 · B 0,30 | S 0,70 · B 0,30 | "S, com traços de B" |
+| 8 | A puro | inicial (S) | A 0,70 · S 0,30 | A 0,70 · S 0,30 (ou A 1,00 se S = A) | "A, com traços de S" ou "Puramente A" |
+| 9 | A90/B10 | A puro | A 0,93 · B 0,07 | A 0,93 · B 0,07 (mantido: não há corte) | "A, com traços de B" |
+| 10 | A80/B20 | C puro | A 0,56 · C 0,30 · B 0,14 | A 0,651 · C 0,349 | "A, com traços de C" |
+| 11 | A puro | Guardião A80/B20 | A 0,94 · B 0,06 | A 0,94 · B 0,06 | "A, com traços de B" |
+
+**Leitura dos casos:**
+- A cabeça define a identidade; o torso define o traço.
+- O torso só vira o dominante quando a cabeça já é híbrida (caso 5).
+- Misturas perto de meio a meio (caso 6) são aceitas agora; o teto entra se a calibração mostrar perda de legibilidade.
+
+### 5.4 Personalidade inicial estável (D4, REGRA)
+
+```
+chave = "<UserId>:<familyId>:<SeedVersion>"
+h = 2166136261
+para cada byte x da chave: h = bit32 de ((h XOR x) × 16777619)     (FNV-1a 32 bits)
+S = Catálogo[(h mod 8) + 1]
+```
+
+- A semente é determinística e não salva nada: ressummonar ou trocar itens não muda `S`.
+- Trocar entre peças iniciais cosméticas também não muda `S`, porque a chave não inclui a peça.
+- `SeedVersion` fica em `server/BossBrainConfig`. Mudar esse valor sorteia de novo a semente de todos e deve ser
+  comunicado.
+- Probabilidade de um perfil desejado aparecer entre `F` famílias: `1 − (7/8)^F`.
+  - F = 1: 12,5%; F = 2: 23,4% (hoje); F = 4: 41,4%; F = 8: 65,6%.
+- A família entra na chave, mas o tipo não: duas famílias do mesmo tipo têm sementes independentes.
 
 ### 5.5 Transições comportamentais (sem bônus secreto)
 
-- **Gatilhos em config:**
-  - limiar de vida;
-  - tempo de luta;
-  - mudança no nº de participantes;
-  - sinal da memória ("meus ataques de área erram > 70%").
-- **Efeitos permitidos:**
-  - trocar dominante e secundário;
-  - mudar a temperatura;
-  - liberar um subconjunto de padrões já presentes no repertório;
-  - avançar de fase (só categorias com `Phases > 0`).
-- **Regras:**
-  - toda transição passa pelo estado `Transition`, com aviso visual;
-  - máximo de 2 por encontro (legibilidade);
-  - nunca muda HP, dano, velocidade, cooldown abaixo do piso nem DR;
-  - mudança de ritmo só dentro do orçamento da categoria, e anunciada.
+**Gatilhos (config):**
+- limiar de vida;
+- tempo de luta;
+- mudança no número de participantes;
+- sinal da memória.
+
+**Efeitos permitidos:**
+- trocar o dominante e o secundário;
+- mudar a temperatura;
+- liberar padrões já presentes no repertório;
+- avançar de fase (só em categorias com `Phases > 0`).
+
+**Regras:**
+- Toda transição passa pelo estado `Transition`, com aviso.
+- No máximo 2 por encontro.
+- Nunca muda HP, dano, velocidade, DR, nem um cooldown abaixo do piso.
+
+### 5.6 Exibição da tendência (D11, REGRA)
+
+| Onde | Quem vê | Conteúdo |
+|---|---|---|
+| Prévia no Boss Gate | o invocador | texto do boss resultante (5.3) |
+| Barra do boss | todos os participantes | o mesmo texto |
+| Tooltip de cabeça e torso | o dono da peça | a tendência do perfil da peça no mesmo formato ("Puramente A" / "A, com traços de B"). Fica coerente com a prévia, que mostra o mesmo quando cabeça e torso são do mesmo Guardião. |
+| Owner Panel | só administrador (`AdminConfig`) | vetor completo, pesos `w_d`/`w_c`, origem (cabeça, torso, semente) |
+
+**Transporte:**
+- O servidor envia só ids de rótulo (`dominant`, `secondary?`), pelo atributo do modelo do boss e pela resposta da
+  prévia.
+- Pesos, vetores e porcentagens nunca chegam ao cliente comum.
+- Sem palavras de intensidade ("levemente", "fortemente"), que virariam faixas numéricas deduzíveis.
+
+### 5.7 Equilíbrio e recompensa (D2, REGRA)
+
+- **Recompensa:** não depende da personalidade (multiplicador 1 para todas).
+- **Equilíbrio:** os perfis se equilibram **pelo comportamento** (preferências, temperatura, transições), nunca por
+  atributo ou bônus secreto.
+- **Meta de calibração (4.C):** tempo para matar e dano recebido de cada perfil dentro de ±20% da mediana, por categoria
+  e por bot.
 
 ---
 
 ## 6. Ameaça
 
-### 6.1 Fontes (sem classes fixas)
+### 6.1 Fontes
 
 | Fonte | Entrada | Existe hoje? |
 |---|---|---|
-| Dano | `DamageDealt.amount / boss MaxHealth` × `ThreatPerDamage` | Sim |
-| Cura | `HealDone` (cura efetiva) × `ThreatPerHeal` | Não (`Capabilities.Heal = false`): só quando existir |
-| Proteção | `DamageAbsorbed` (escudo em outro) × `ThreatPerProtect` | Não (`Absorb = false`) |
-| Buff/Debuff | `attributed` em `DamageDealt` (já existe o campo; hoje vazio) | Estrutura sim, mecânica não |
-| Taunt | fato `Taunted` (futuro) → viés forte e temporário | Não: contrato reservado, sem evento inventado |
-| Proximidade | pequeno bônus por estar perto (corpo a corpo atrai atenção) | Sim (Perception) |
-| Atenção recebida | quanto tempo já é o foco: alimenta a **fadiga** | Sim (Brain) |
+| Dano | `DamageDealt.normalized × ThreatPerDamage` | sim |
+| Dano no escudo do boss | `BossShieldDamaged.normalized × ThreatPerDamage` (Absorption, D5) | não; nasce com o modificador |
+| Cura / proteção | `HealDone` / `DamageAbsorbed` | não (`Capabilities` false) |
+| Buff / debuff | `attributed` em `DamageDealt` | estrutura sim, mecânica não |
+| Taunt | `Taunted` (reservado) | não |
+| Proximidade | pequeno bônus por estar perto | sim (Perception) |
 
-Decaimento exponencial (meia-vida PROVISÓRIO 10 s). O Threat assina `GameEvents` e filtra pelo `encounterKey` do
-próprio boss. Nada vem do cliente.
+O Threat assina `GameEvents` filtrando pelo `encounterKey` do boss. Nada vem do cliente.
 
 ### 6.2 Escolha do foco
 
-`pontuação = ameaça × multiplicadores de personalidade × alcançabilidade × (1 − fadiga) + bônus de vulnerabilidade
-observável`, com a histerese da seção 4.5. O foco define o movimento. Cada opção de ataque ainda escolhe o próprio
-alvo (área no grupo, aproximação no kiter, punição em quem acabou de usar o Dash).
+```
+ameaça(t) = Σ eventos · e^(−Δt·ln2 / 10 s)                       (meia-vida PROVISÓRIO 10 s)
+pontuação_foco = ameaça × M_personalidade × alcançável × (1 − F) + V
+    V = bônus de vulnerabilidade observável, V ≤ 0,30 × pontuação base
+troca: pontuação_nova > 1,25 × pontuação_atual  E  permanência ≥ 3 s
+```
 
-### 6.3 Tanque sem prisão permanente
+O foco define o movimento. Cada ataque ainda escolhe o próprio alvo.
 
-- Um tanque (quem causa dano perto e sobrevive) atrai atenção naturalmente.
-- **Fadiga de foco:** após `FocusFatigueAfter` (PROVISÓRIO 12 s Standard / 9 s Enhanced / 7 s Ascended) ou N ataques
-  seguidos, o foco perde até `FatigueMax` (PROVISÓRIO 60%) por alguns segundos.
-  - Em bosses avançados ela é mais forte, para que pressionem o grupo (REGRA do pedido).
-  - Também evita o "farm de foco" em iniciantes.
-- **Taunt futuro:** força o foco por `TauntDuration`, com retorno decrescente (cada taunt seguido dura menos) e
-  imunidade curta depois. Advanced/Ascended podem "resistir" com um aviso visível, nunca em segredo.
+### 6.3 Fadiga de foco obrigatória (D6, REGRA)
+
+```
+dispara quando: foco contínuo ≥ τ  OU  ataques seguidos no mesmo alvo ≥ N
+F = FatigueMax no disparo, caindo linearmente até 0 em FatigueDecay (6 s)
+```
+
+| Categoria | τ | N | FatigueMax |
+|---|---|---|---|
+| Standard | 12 s | 4 | 0,60 |
+| Enhanced | 9 s | 3 | 0,60 |
+| Ascended | 7 s | 3 | 0,60 |
+
+**Limites por personalidade (PROVISÓRIO):**
+- Duelist: τ × 1,5 (máximo 18 s).
+- Predatory: `V` até o teto de 0,30.
+- Nenhum perfil baixa `FatigueMax` abaixo de 0,40 nem ignora a liberação por morte ou saída.
+
+**Taunt futuro:**
+- Duração do k-ésimo taunt seguido numa janela de 20 s: `4 s × 0,5^(k−1)`.
+- Imunidade de 3 s depois.
+- Resistir a um taunt só com aviso visível.
+
+**Metas de teste, não restrições (REGRA):**
+- Tanque: cerca de 60–75% da atenção.
+- Iniciante num duo: ≤ 50% dos ataques recebidos.
+- Essas porcentagens são **metas de calibração** medidas pela simulação. O runtime **não** tem nenhum limitador que
+  force essas porcentagens: só a fadiga e a ameaça decidem.
 
 ---
 
-## 7. Contrato de fatos para o Contribution Score do CLI
+## 7. Contribuição (resumo; formato exato no contrato)
 
-O CLI é dono da fórmula de contribuição (A5) e da elegibilidade de recompensa. O Desktop entrega fatos confiáveis.
-Tudo é **aditivo**: nenhum campo existente muda.
-
-| Fato | Hoje | Mudança proposta (Desktop) | Uso esperado pelo CLI |
-|---|---|---|---|
-| `DamageDealt` | existe | nenhuma | contribuição ofensiva (já normalizada por `soloHealth`) |
-| `PlayerDamaged` | existe | **+ `intended: boolean`** (o jogador era o alvo escolhido daquele ataque), **+ `bossCastId`** | "segurou pressão": dano recebido sendo o alvo |
-| `Dodged` | existe | **+ `intended`, + `bossCastId`** | evitar ataques dirigidos a si |
-| `BossTargeted` | **novo** (comportamento que existe) | um por alvo escolhido no telegraph: `{bossAbilityId, bossCastId, category}` | ataques atraídos (`attacksDrawn` no ledger) |
-| `MechanicResolved` | **novo, só com modificador** | emitido pelo modificador quando um jogador resolve a mecânica (ex.: quebrar o escudo do Counterattack, seção 8.6) | contribuição de mecânica |
-| `HealDone`, `DamageAbsorbed`, `BuffApplied`, `DebuffApplied`, `Interrupted`, `Taunted` | reservados (`Capabilities` false) | **nenhuma agora**: só nascem com a habilidade real | cura/proteção/controle |
-| `EncounterEnded` | existe | `summary` ganha `attacksDrawn`, `attention` (s como foco) | resumo por pessoa |
-
-- **Ledger:** novos campos `attacksDrawn` e `attention`.
-- **Anti-exploit (sugestão ao CLI, não regra):** `attention` só conta enquanto o jogador está não-ocioso
-  (`presence.lastActive`, como na escala), para que ficar parado perto do boss não vire contribuição.
-- **Dependência:** o CLI decide pesos, teto e o destino do `RewardMinShare` 5%.
+- **Divisão de papéis:** o CLI é dono da fórmula A5 e da elegibilidade. O Desktop entrega fatos confiáveis e aditivos.
+- **Campos e fatos novos:**
+  - `intended` e `bossCastId` em `PlayerDamaged` e `Dodged`;
+  - `BossTargeted`, `BossShieldDamaged` e `MechanicResolved`;
+  - `endReason` no fim do encontro;
+  - `attacksDrawn`, `attention` e `shieldDamage` no ledger.
+- **Dano no escudo (D5, REGRA):** conta como contribuição pelo dano **efetivo** ao escudo. Enquanto a A5 não substitui
+  a regra atual, o `share` do `ArenaService` (5%) soma o dano ao escudo, normalizado pela vida máxima.
+- **Detalhes:** `PHASE4_CONTRACT.md`, seção 4.
 
 ---
 
@@ -370,16 +508,17 @@ Tudo é **aditivo**: nenhum campo existente muda.
 export type ModifierDef = {
 	name: string,
 	family: "Universal" | "Elemental" | "Resonance",
-	tier: "Common" | "Advanced" | "Special",        -- tier de modificador (não é raridade de skill/item, §15.1)
-	cost: number,                                    -- pontos do orçamento de dificuldade
+	tier: "Common" | "Advanced" | "Special",        -- 5 / 3 / 1 usos por pacote (D10)
+	cost: number,
+	avoid: number,                                   -- fração esperada de dano evitado (teto por categoria, 8.3)
 	requires: {
-		elements: { string }?,                       -- elementos OFICIAIS presentes nos itens do boss
-		derived: { string }?,                        -- vertentes (exige D7)
+		elements: { string }?,                       -- elementos oficiais nos itens do boss
+		derived: { string }?,                        -- vertentes (campo derivedElement dos itens, D7)
 		minCategory: string?,
 	},
-	incompatible: { string },                        -- ids ou tags
-	tags: { string },                                -- "Zone", "Counter", "DamageAvoidance", ...
-	options: { string },                             -- opções que libera no Repertoire
+	incompatible: { string },
+	tags: { string },
+	options: { string },
 	params: { [string]: any },
 }
 ```
@@ -387,273 +526,354 @@ export type ModifierDef = {
 ### 8.2 Contrato do módulo (`server/BossModifiers/<Id>`)
 
 ```lua
-attach(ctx: { boss, brain, hazards, fairness, encounter, params, rng }) -> Handle
+attach(ctx: { boss, body, brain, hazards, fairness, encounter, params, rng }) -> Handle
 Handle = {
-	options: (snapshot, memory) -> { Option },      -- entram na mesma Utility (personalidade usa as tags)
-	onFact: ((name: string, fact: any) -> ())?,      -- ex.: Counterattack conta golpes corpo a corpo
+	options: (snapshot, memory) -> { Option },
+	onFact: ((name: string, fact: any) -> ())?,
 	onTransition: ((phase: number) -> ())?,
-	describe: () -> { [string]: any },               -- diagnóstico
-	destroy: () -> (),                               -- obrigatório; chamado por Brain:Destroy
+	describe: () -> { [string]: any },
+	destroy: () -> (),                               -- obrigatório
 }
 ```
 
-Nada do modificador sobrevive ao encontro. O `ArenaHazards` cria tudo sob `Workspace.Runtime.Encounter_<id>` e destrói a
-pasta em vitória, wipe, cancelamento, `forceEnd`, queda do boss e `Destroy`.
+Nada do modificador sobrevive ao encontro. As zonas ficam em `Workspace.Runtime.Encounter_<id>` e são destruídas em
+qualquer saída.
 
-### 8.3 Composição segura (contra combinação imbatível)
+### 8.3 Composição segura
 
-1. **Orçamento:** soma de `cost` ≤ teto da categoria. O §15.1 propõe um limite de 1 / 2 / 3 modificadores; contratos
-   têm composição de autoria.
-2. **Incompatibilidade** por id e por tag. Exemplos: duas tags `ArenaDenial` grandes; `DamageAvoidance` acima de 1 (a
-   soma de Evasion, Absorption e Mirage derruba o DPS efetivo).
-3. **Invariantes globais** (I7, I8, I9) checadas em tempo de execução pelo `Fairness`, não só no catálogo.
-4. **Validador estático** (teste do catálogo): requisitos satisfazíveis, sem ciclos, sem combinação permitida que viole
-   os tetos declarados.
-5. **Simulação** (seção 11.3): toda combinação permitida no teto da categoria roda contra os bots. Tempo para matar
-   e dano recebido ficam dentro da faixa.
-6. **Ressonância é curada, não combinatória:** cada ressonância é uma entrada explícita do catálogo (§11: "evitar gerar
-   combinações impossíveis/infinitas"), nunca gerada a partir de pares.
+1. **Teto de quantidade por categoria:** 1 / 2 / 3 modificadores. Nos contratos, a composição é de autoria.
+2. **Teto de evasão de dano:** `Σ avoid ≤ AvoidCap[categoria]`, PROVISÓRIO 0,10 / 0,15 / 0,20.
+3. **Incompatibilidades** por id e por tag.
+4. **Invariantes I7, I8, I9 e I11** checadas também em execução.
+5. **Validador estático:** requisitos satisfazíveis, sem ciclos, nenhuma combinação permitida acima dos tetos.
+6. **Simulação** de toda combinação permitida no teto de cada categoria.
+7. **Ressonâncias curadas:** cada uma é uma entrada explícita do catálogo.
 
-### 8.4 Elementos reais × vertentes
+### 8.4 Elementos e vertentes (D7, REGRA)
 
-- Requisitos usam **elementos oficiais** (`Config/Elements`).
-- Vertentes (Lightning → Fire, Ice/Healing → Water, Lava → Earth, BlueFire → Fire) só valem como requisito quando o
-  item de boss declarar a vertente (D7).
-- Até lá, as ressonâncias com vertente ficam fora do primeiro lote:
-  - **Thunderstorm** precisaria de Water + Fire[Lightning];
-  - **Obsidian Formation** precisaria de Earth[Lava] + Water, e o `MagmaHeart` atual é Fire.
+**Campo novo:** `derivedElement` em `Config/Items` e em `Config/BossAbilities`. O nome é o mesmo que as skills do
+jogador já usam, e o `CombatFacts` já o lê.
 
-### 8.5 Redefinições justas propostas (D5)
+```
+exige {Water, Fire[Lightning]} ⇔ ∃ item.element = Water  ∧  ∃ item.element = Fire com item.derivedElement = Lightning
+elemento do boss = maioria entre os itens; empate → item mais antigo da lista (regra atual, sem mudança)
+```
 
-| Nome | Forma problemática | Forma justa proposta |
+**MagmaHeart e MagmaEruption → `element = "Earth"`, `derivedElement = "Lava"` (REGRA):**
+- Os ids não mudam, então os dados salvos não mudam e não há migração.
+- A identidade visual é preservada (PROPOSTA): a cor sai de `colorOf(element, derivedElement)`. A tabela de cores
+  das vertentes começa com `Lava` igual à cor atual de Fire (255, 96, 64), de modo que nada muda na tela.
+
+**StormCrown / StormCall: verificação feita, decisão em aberto (ABERTO D7-b):**
+
+| Evidência | Aponta para |
+|---|---|
+| `Items.StormCrown`: `element = "Wind"`, `speed = +5` (mobilidade, típica de Wind) | Wind |
+| `BossAbilities.StormCall`: `Wind`, `Barrage` de 5 golpes de raio 4 caindo de 30 studs (`burstHeight`) | neutro: a forma lembra raios, mas o dado é Wind |
+| VFX: efeito genérico `BossAbility` na cor de Wind; não há look nem asset de raio para o StormCall | Wind |
+| `RewardConfig.Drops.StormCrown`: cai de bosses Wind ou Darkness | Wind |
+| GDV2: "raio" pertence a Fogo, mas o exemplo de Guardião Zephyros usa "tempestade" como vento | ambos |
+| Modificador de teste Firestorm (Fire + Wind) usa o StormCall como Wind | Wind |
+
+**Recomendação:** manter StormCrown/StormCall como **Wind puro** (`derivedElement = nil`). Como
+Fire/Lightning, mudariam o elemento, a regra de drop, os requisitos do Firestorm e a cor. Até a decisão, nada muda.
+
+**Impactos de MagmaHeart → Earth/Lava (verificados no código):**
+
+| Área | Impacto | Dono |
 |---|---|---|
-| Feint | telegraph falso que não acontece | **duplo telegraph legível**: o padrão A é real e pequeno e, com um sinal distinto e aprendível, emenda no padrão B. Os dois são avisados e resolvem. |
-| Mirage | cópias indistinguíveis | cópias com um sinal observável (sem sombra, reflexo, som) que não causam dano. Atacar a real quebra a ilusão. |
-| Evasion | desvio instantâneo ao projétil | passo lateral com cargas limitadas, atraso de reação mínimo (≥ 0,25 s) e animação visível. Teto de tag `DamageAvoidance`. |
-| Absorption | anula o único elemento do jogador | escudo visível, temporário e quebrável por dano de qualquer elemento. Absorve por tempo, não "imunidade". |
-| Last Stand | buff escondido em vida baixa | fase anunciada (estado `Transition`) que libera padrões. Bônus numérico só se declarado no catálogo e visível na UI do modificador. |
+| `BossBuilder` (maioria) | Composições com MagmaHeart contam Earth. Ex.: `{TideOrb, EmberCore, MagmaHeart}` hoje é Fire (2 de Fire); passa a Water (empate 1-1-1 → item mais antigo da lista). O teste `Formulas.spec:30` muda de expectativa (mudança aprovada). | Desktop |
+| `Boss` | `DisplayName` "`<elemento>` Boss" e a cor do `ElementGlow` seguem o elemento do boss (pode virar Earth). | Desktop (usar `colorOf`) |
+| `BossAppearance` | O placeholder do acessório usa `Elements[item.element]`; passa a `colorOf`, que mantém o vermelho da Lava. | Desktop |
+| `client/Vfx/Effects/BossAbility` | A cor do telegraph usa `Elements[def.element]`; passa a `colorOf` (mantém o visual). | Desktop |
+| `RewardService.getCandidates` (drops) | <ul><li>Um boss com MagmaHeart passa a satisfazer regras com Earth: o drop de **ShadowFang** (`Light, Earth`).</li><li>Sem outro item de Fire, deixa de satisfazer regras com Fire, como o drop de **MagmaHeart** para convidados.</li></ul> | **CLI** (revisar `RewardConfig.Drops`) |
+| `BossDefeated.elements` → `DefeatBoss` com `element` | <ul><li>A diária "derrotar boss de Earth" (`Config/Daily`) passa a contar bosses com MagmaHeart.</li><li>Um objetivo "derrotar boss de Fire" deixa de contar MagmaHeart sozinho.</li><li>Missões em `Config/Quests` não filtram elemento hoje.</li></ul> | **CLI** (aceitar ou ajustar) |
+| Mastery, `EncounterLedger.damageByElement`, `Dodged` | Sem impacto: usam o elemento da skill do **jogador**, não o do boss. | — |
+| UI (toast de invocação, Owner Panel, Inventário) | O texto do elemento mostra Earth. O cartão do item no Inventário passa a Earth, com cor e ícone de Earth, a menos que use `colorOf`. | Desktop |
+| Dados salvos | Nenhum: `itemIds` e `dropMisses` usam ids. | — |
 
-**Legion** (adds) fica fora: os ataques do jogador só miram `boss` (`CombatService.damageBoss`, `pathHitsBoss`). Adds
-exigem um novo tipo de alvo no combate, uma mudança grande que pede fase própria.
+### 8.5 Mecânicas justas (D5, REGRA com ajustes)
+
+**Feint:**
+- Uma **preparação** (`Tell`, I11) pode enganar.
+- Ela tem sinal visual próprio, distinto do telegraph definitivo (sem área no chão, forma e cor de "preparação").
+- Depois dela pode vir um ataque diferente, o ataque preparado ou nada. **Não é obrigatório que os dois ataques
+  aconteçam.**
+- Uma vez anunciado um telegraph definitivo, valem I1, I2 e I5: ele resolve e respeita o piso de windup contado a
+  partir dele.
+- Valores PROVISÓRIOS:
+  - sinal de preparação ≥ 0,3 s;
+  - no máximo 1 Feint a cada 20 s;
+  - `avoid` ≈ 0.
+
+**Mirage:**
+- As cópias são identificáveis por um sinal observável (sem sombra ou reflexo, com outro som).
+- São **não alvejáveis**: os golpes atravessam.
+- Não causam dano e **nunca emitem telegraph definitivo**.
+- Acertar o boss real dissolve as cópias.
+- Valores PROVISÓRIOS: 2 cópias (Enhanced) ou 3 (Ascended); duração de 8 s; cooldown de 30 s.
+
+**Evasion:**
+- Passo lateral visível, com cargas e atraso de reação.
+- Valores PROVISÓRIOS:
+  - 2 cargas, cada uma recarregando em 10 s;
+  - atraso ≥ 0,25 s;
+  - 6 studs de deslocamento;
+  - `avoid` ≈ 0,13, o que exige `minCategory = Enhanced` pelo teto.
+
+**Absorption:**
+- Escudo temporário e anunciado, quebrável por dano de **qualquer** elemento.
+- Não cura o boss.
+- O dano efetivo ao escudo conta como contribuição (`BossShieldDamaged`); a quebra gera `MechanicResolved`.
+- **Recalibração, porque a proposta de 10% passava do teto:**
+
+  ```
+  avoid ≈ f·n / (1 + f·n),   n = T / c   (escudos por luta; T = duração, c = cooldown)
+  T = 90 s, c = 25 s → n = 3,6
+  f = 0,10 → avoid ≈ 0,26 (acima de qualquer teto)
+  f = 0,03 → avoid ≈ 0,10
+  f = 0,04 → avoid ≈ 0,13
+  ```
+
+  - **PROVISÓRIO:** `f = 0,03` da vida máxima atual, duração de 6 s, cooldown de 25 s, `minCategory = Enhanced`.
+  - O escudo expira em 6 s, então o `avoid` real fica abaixo da estimativa.
+
+**Last Stand:**
+- Usa o estado `Transition` com aviso, uma vez por encontro, com vida ≤ 25% (PROVISÓRIO).
+- Tem 1,5 s sem agir (janela de punição) e libera padrões.
+- **Sem bônus oculto:** qualquer efeito numérico precisa estar declarado no catálogo e aparecer na UI do modificador.
+
+**Legion (adds)** fica fora. Exige um novo tipo de alvo no combate, que pede fase própria.
 
 ### 8.6 Três modificadores de teste (primeiro lote)
 
-Escolhidos para exercitar partes diferentes da arquitetura com o mínimo de arte nova:
+| Modificador | Família | Exercita | Depende de |
+|---|---|---|---|
+| **Counterattack** | Universal | `Tell` de postura (I11), `onFact`, I9, `MechanicResolved` | animação e telegraph provisórios |
+| **Infernal Ground** | Elemental (Fire) | `ArenaHazards`, limpeza, I8, dano periódico em jogador | item de Fire; VFX de zona provisório |
+| **Firestorm** | Resonance (Fire + Wind) | requisito de 2 elementos, combo `FireBurst → WindSlash/StormCall` | itens de Fire e de Wind |
 
-| Modificador | Família | Exercita | Comportamento | Depende de |
-|---|---|---|---|---|
-| **Counterattack** | Universal | opções reativas (`onFact`), Fairness I1/I9, `MechanicResolved`, uso diferente por personalidade | Depois de N golpes corpo a corpo em pouco tempo, o boss entra numa **postura** telegrafada (≥ `MinWindup`). Quem continuar batendo durante a postura recebe o contragolpe. Dano suficiente de longe quebra a postura (`MechanicResolved`). Aggressive usa para punir; Defensive, como bloqueio em vida baixa; Duelist, contra o alvo de duelo. | animação/telegraph de postura (provisório) |
-| **Infernal Ground** | Elemental (Fire) | `ArenaHazards`, limpeza, I8 (área segura), dano periódico em jogador | Habilidades de Fire deixam uma zona curta e telegrafada que causa dano periódico via `CombatService.damagePlayer` (com `bossAbilityId`). Teto de área coberta. Controller empurra para as zonas; Aggressive as usa como armadilha atrás do alvo. | item de Fire; VFX de zona provisório. Não precisa de status em jogador (não existe hoje). |
-| **Firestorm** | Resonance (Fire + Wind) | requisito de 2 elementos, sinergia entre habilidades **existentes**, combo planejado | Com itens de Fire e de Wind, uma `WindSlash`/`StormCall` que cruza brasas de uma `FireBurst` espalha fogo ao longo da linha (nova zona telegrafada). Libera o combo `FireBurst → WindSlash` no Repertoire. | itens de Fire e Wind; reaproveita o runtime de zona do Infernal Ground |
+Nenhum dos três depende de D5 nem da decisão D7-b: com StormCall em Wind, o Firestorm fica como está. Desde a mudança do
+D7, um boss só com MagmaHeart deixa de satisfazer Fire.
 
-Nenhum dos três exige mapa novo nem adds. Os três dependem de VFX/animação provisórios para o teste de sensação.
+### 8.7 Cargas de modificador (D10, REGRA)
 
-### 8.7 Consumo de cargas (CLI/economia)
+| Regra | Valor |
+|---|---|
+| Usos por pacote | Common **5**, Advanced **3**, Special **1** |
+| Consumo | quando o encontro inicia de fato: depois do `Boss.new` com sucesso e antes de o Brain agir |
+| Reembolso | **somente por falha comprovada do servidor**. Ausência de dano, curta duração, abandono, wipe e derrota **não** dão reembolso |
+| Bônus | para todos os participantes **elegíveis** (contribuição obrigatória), pelas regras de recompensa por nível (CLI) |
+| Idempotência | uma carga por `encounterKey` e por modificador |
 
-- O §15.1 manda consumir 1 carga ao iniciar o encontro de fato. Esse ponto é `ArenaService.summon`, depois do
-  `Boss.new` com sucesso.
-- O inventário de cargas é recurso empilhável (`PlayerDataService`, CLI). Precisa de um `consumeModifierCharge`
-  idempotente.
-- O reembolso em falha do servidor e o abuso "host paga, convidados ganham" ficam com o CLI e o dono (D10).
-- Contratos não usam cargas: a composição vem da autoria.
+O mecanismo (consumo pendente, fechamento no fim do encontro e recuperação no carregamento, para cobrir até queda do
+servidor) e a lista de motivos que contam como falha estão no contrato, seção 7.
 
 ---
 
-## 9. Categorias
+## 9. Categorias (D8, REGRA)
 
 | | Standard | Enhanced | Ascended |
 |---|---|---|---|
-| Competência | núcleo completo | núcleo completo | núcleo completo |
-| Repertório | itens + básico + corpo (D1) | + combos planejados, armadilhas (zonas), transição de personalidade | + combinações elementais (ressonância), controle de arena, mecânicas simultâneas compatíveis |
-| Pressão (4.2) | baixa, ensinável | alta, reativa | muito alta, adaptável |
-| Fases | 0 | 1 | 2 |
+| Nível para **criar** (invocador) | 1 | 30 | 60 |
+| Nível para **participar** | qualquer | qualquer | qualquer |
 | Modificadores | ≤ 1 | ≤ 2 | ≤ 3 |
-| HP/dano | **não é do Brain**: multiplicadores de categoria no `EncounterScaling`/`GameConfig.Arena` (CLI) | | |
+| Fases | 0 | 1 | 2 |
+| Repertório | itens + básico + natural | + combos planejados, armadilhas, transição de personalidade | + ressonâncias, controle de arena, mecânicas simultâneas compatíveis |
+| Pressão (4.2) | baixa, ensinável | alta, reativa | muito alta, adaptável |
+| HP / dano | multiplicadores de categoria no `EncounterScaling` (**CLI**) | | |
 
-- **Acesso:** níveis 30 e 60 (§2). A escolha de categoria no Boss Gate exige um argumento novo no `CreateBoss` e UI
-  (D8).
-- **Guardiões:** usam o mesmo Brain, com repertório e personalidade de autoria em config, mais `Movement` com *leash*
-  territorial. O Brain é a fundação; o conteúdo de cada Guardião é produção.
+**Criação:**
+- A categoria é escolhida explicitamente no Boss Gate.
+- O remote continua o `CreateBoss`, com um terceiro argumento opcional `setup` (contrato, seção 3.2), validado no
+  servidor: tipo, posse, nível do invocador, teto de modificadores.
+
+**Participação (REGRA):**
+- A restrição de nível para participar foi **rejeitada**.
+- Qualquer jogador pode participar de qualquer categoria **dentro da janela de entrada de 15 s**.
+- **Hoje:** o código permite entrar durante todo o estado `Active`. A janela é mudança da 4.D no `ArenaService`.
+- **ABERTO:** o momento de início da janela e o retorno de quem já participava (seção 14.2).
+
+**Recompensa (CLI):**
+- A categoria de recompensa de cada jogador é limitada à **maior categoria que ele consegue criar**.
+- O bônus é de até **15%**.
+- A elegibilidade por contribuição continua obrigatória.
+- O Desktop não calcula nada disso: entrega `category`, a lista de participantes e os fatos (o ledger já registra
+  `level` e `category` na entrada).
+
+**Guardiões:**
+- Usam o mesmo Brain, com repertório e personalidade de autoria e um *leash* territorial no `Movement`.
+- Usam o mesmo `BossBody` do tipo deles.
 
 ---
 
 ## 10. Desempenho, ciclo de vida e diagnóstico
 
-### 10.1 Orçamento (PROVISÓRIO; servidor Roblox)
+### 10.1 Orçamento (PROVISÓRIO)
 
-| Item | Proposta | Motivo |
-|---|---|---|
-| Percepção | 5 Hz (como hoje), O(jogadores) | ≤ 20 participantes: trivial |
-| Decisão | só em `Engage`, efetivamente 1–3/s | o resto do tempo está em `Commit`/`Recover` |
-| Opções × alvos | ≤ 16 opções × ≤ 20 alvos por decisão | ~320 avaliações de funções puras |
-| Raycasts (LOS) | ≤ 8 por tick, cache de 0,5 s por jogador | só quando houver cobertura no mapa (D9) |
-| Pathfinding | desligado na arena aberta; assíncrono, ≤ 1 cálculo a cada 2 s, só com LOS bloqueada | arena atual não tem obstáculos |
-| Memória | anéis fixos: 16 ataques, 8 esquivas por jogador, 10 amostras de posição por jogador (2 s), 20 decisões no log | tamanho máximo conhecido |
-| Combos | ≤ `ComboMaxSteps`, sem busca, só validação de passos | custo constante |
-| Remotes | sem tráfego novo por tick; telegraphs como hoje; diagnóstico só sob pedido do admin (≤ 1 Hz) | replicação estável |
+| Item | Proposta |
+|---|---|
+| Percepção | 5 Hz, O(jogadores), pelo `BossBody` |
+| Decisão | só em `Engage`; 1–3 por segundo |
+| Opções × alvos | ≤ 16 × ≤ 20 por decisão |
+| Interceptação | uma equação de 2º grau por tick de movimento |
+| Raycasts (visão) | ≤ 8 por tick, com cache de 0,5 s; só quando houver cobertura (D9) |
+| Pathfinding | desligado na arena aberta; ≤ 1 cálculo a cada 2 s, só com a visão bloqueada |
+| Memória | anéis fixos: 16 ataques; 8 esquivas e 10 posições por jogador; 20 decisões |
+| Remotes | nenhum tráfego novo por tick; o diagnóstico vai ao admin só quando pedido (≤ 1 Hz) |
 
 ### 10.2 Ciclo de vida
 
-- Todo estado do Brain, dos modificadores e das zonas pertence ao objeto do encontro.
-- `Boss:Destroy` → `Brain:Destroy` → `handle.destroy()` de cada modificador → `ArenaHazards:clear()`. O Threat
-  desconecta os `GameEvents`, e a thread é cancelada (padrão atual do `BossAI:Destroy`).
-- Nada global além de config. Memória **só do encontro** (REGRA): não há memória entre lutas.
+- **Ordem de destruição:** `Boss:Destroy` → `Brain:Destroy` → `handle.destroy()` de cada modificador →
+  `ArenaHazards:clear()` → `body:destroy()`.
+- O Threat desconecta os `GameEvents`, e a thread é cancelada.
+- A memória dura só o encontro (REGRA).
 
 ### 10.3 Concorrência
 
-- Hoje há um boss por servidor. Contratos simultâneos (2 bosses) virão depois.
-- Por isso o `Fairness` (telegraphs ativos por jogador) e o `ArenaHazards` são **do encontro**: dois bosses no mesmo
-  encontro dividem o mesmo teto I7/I8.
-- Um "diretor de encontro" para coordenar dois bosses fica para a fase de contratos. A fundação já admite.
+- O `Fairness` e o `ArenaHazards` pertencem ao **encontro**. Com 2 bosses (contratos futuros), os tetos I7 e I8 são
+  compartilhados.
 
 ### 10.4 Diagnóstico (só desenvolvedor)
 
-O `DecisionLog` faz parte do estado do Brain (anel de 20) e é necessário de qualquer forma para registrar o "porquê".
-Cada registro guarda:
-- `{at, state, chosen, reasonTags, alternatives = top 5 {id, score, breakdown}}`;
-- `focus = {userId, threat, fatigue}`, `threatTop5`, `memory = {abilityStats, playerTendencies}`;
-- `personality = {dominant, secondary, fullVector}`, `combo = {id, step}`, `modifiers = {id: describe()}`.
-
-Exposição, respeitando "nada de diagnóstico em `src/`" e "administração só pelo Owner Panel":
-- **Owner Panel:** ação de leitura `BossBrainSnapshot` em `server/Admin/ArenaActions`, que devolve o último registro,
-  autorizada por `AdminConfig`. A aba Arena mostra o registro, com atualização manual ou ≤ 1 Hz. Sem remote novo.
-- **`tools/diagnostics/MYEDiagnostics.lua`** (Command Bar, Play) ganha uma seção que lê o mesmo snapshot.
-- O jogador comum nunca recebe pesos nem pontuações. Recebe só as tendências da seção 5.3.
+- **Registro de decisão:** `{at, state, chosen, reasonTags, alternatives (top 5 com breakdown)}`.
+- **Estado da IA:** `focus`, `threatTop5`, `memory`, `combo` e `modifiers`.
+- **Personalidade:** `{dominant, secondary, w_d, w_c, fullVector, origin (head, torso, seed)}`.
+- **Corpo:** `body = {kind, capabilities}`.
+- **Exposição:**
+  - `BossBrainSnapshot`, ação de leitura em `server/Admin/ArenaActions`, autorizada por `AdminConfig`; sem remote
+    novo;
+  - seção de leitura em `tools/diagnostics/MYEDiagnostics.lua`;
+  - o jogador comum recebe só os rótulos da seção 5.6.
 
 ---
 
 ## 11. Estratégia de testes
 
-### 11.1 Unitários (puros, harness; TESTADO quando implementados)
+### 11.1 Unitários (harness)
 
-- `Utility`: pontuação, compensação de *considerations*, anti-repetição, sorteio semeado.
-- `Personality`: normalização por anatomia, slot ausente, peça inicial, dominante/secundário, empate, estabilidade da
-  semente (mesma entrada → mesmo perfil; itens não mudam).
-- `Threat`: decaimento, histerese, fadiga, liberação por morte/saída, taunt com retorno decrescente.
-- `Memory`: limites dos anéis, decaimento, nada após `Destroy`.
-- `Combo`: aborto quando o passo fica inválido (alvo morto, cooldown, Fairness recusa).
-- `BossModifiers`: validador do catálogo (requisitos, incompatibilidades, orçamento, ciclos).
-- `Perception`: velocidade estimada a partir de amostras e grupos.
+- **Utility:** pontuação, anti-repetição, sorteio semeado.
+- **Personality:**
+  - conta 7/3 em inteiros;
+  - mesmo Guardião preservado;
+  - normalização dos 2 maiores;
+  - desempates;
+  - sem corte automático;
+  - estabilidade da semente;
+  - os 11 casos da seção 5.3 como tabela de teste.
+- **Threat:** decaimento, histerese, fadiga, liberação, taunt.
+- **Memory:** anéis e nada depois de `Destroy`.
+- **Combo:** aborto.
+- **Validadores do catálogo:**
+  - corpo (3.4);
+  - modificadores (requisitos, incompatibilidades, tetos de quantidade e de `avoid`);
+  - autoria de Guardião (5.2).
+- **Movement:** interceptação (raiz, sem raiz, presa na arena).
+- **`HumanoidBody` contra um `BossBody` falso:** o Brain roda com um corpo falso **sem Humanoid**. Esse teste garante
+  a independência da seção 3.5.
 
-### 11.2 Integração (harness com relógio virtual)
+### 11.2 Integração (relógio virtual)
 
-- **Paridade:** os testes atuais de `Boss.spec`/`Arena.spec` passam sem mudança de expectativa (ou com mudança
-  aprovada e registrada).
-- **Invariantes I1–I10:**
-  - telegraph antes de dano com `windup ≥ piso`;
-  - nenhum dano após morte/Destroy;
-  - cooldown nunca furado;
-  - nenhuma ação cancelada pelo boss;
+- **Paridade:** `Boss.spec` e `Arena.spec` passam. Mudanças aprovadas, como o `Formulas.spec` do D7, ficam registradas.
+- **Invariantes I1–I11:**
+  - tell sem dano;
+  - telegraph antes de dano, respeitando o piso;
+  - nada depois da morte;
+  - cooldown;
+  - nada cancelado pelo boss;
   - nenhum atributo alterado.
-- **Ciclo de vida:** sem conexões, threads, instâncias nem zonas depois de vitória, wipe, `forceEnd`, cancelamento por
-  arena vazia e queda do boss.
-- **Fatos:** `intended`, `bossCastId`, `BossTargeted` e `MechanicResolved` corretos e únicos.
+- **Ciclo de vida:** em toda saída do encontro, sem conexões, threads, instâncias ou zonas.
+- **Fatos do contrato:** formato, unicidade e `endReason` corretos.
+- **Janela de 15 s:** entra antes, é recusado depois; retorno conforme decisão ABERTA.
 
-### 11.3 Simulação determinística (comparar personalidades e achar abuso)
+### 11.3 Simulação determinística
 
-- **Ajudante de harness (só em `tests/`):** um movedor cinemático que leva o root do boss em direção a `LastMoveTo` a
-  `WalkSpeed`. Assim o harness não precisa de física.
-- **Bots roteirizados:**
-
-  | Bot | Comportamento |
-  |---|---|
-  | Rusher | corpo a corpo constante |
-  | Kiter | 55–70 studs, em círculo |
-  | Camper | fica atrás do boss |
-  | Dash-spam | Dash em todo telegraph |
-  | Duo | tanque + DPS |
-  | Iniciante | entra numa luta forte |
-  | AFK | parado |
-
+- **Movedor cinemático** (só em `tests/harness`): move o `BossBody` falso em direção ao destino, na velocidade do boss.
+- **Bots:** Rusher, Kiter, Camper, Dash-spam, Duo, Iniciante, AFK.
 - **Matriz:** 8 personalidades × 3 categorias × bots × sementes fixas.
 - **Métricas:**
-  - tempo para matar e dano recebido por bot;
-  - % de ataques com janela de reação cumprida;
-  - trocas de foco por minuto;
-  - opções desperdiçadas;
-  - índice de repetição (maior sequência e entropia);
+  - tempo para matar e dano recebido;
+  - janela cumprida;
+  - trocas de foco;
+  - desperdício;
+  - repetição;
   - inversões de intenção;
-  - concentração de foco por jogador (Gini, para pegar perseguição a iniciante);
-  - fração de área segura.
-- **Guarda-corpos:** as métricas viram asserções com faixas (PROVISÓRIO) para pegar regressões e estratégias
-  abusivas. Exemplos:
-  - o Kiter não pode zerar o dano recebido se D1 for aprovado;
-  - nenhuma personalidade sai da faixa ±20% de tempo para matar da mediana;
-  - o Iniciante nunca recebe > 50% dos ataques num duo.
-- **Onde rodar:** `tests/specs/BossSim.spec.luau` (rápido, poucas sementes). Uma varredura grande pode ir para
-  `tools/sim` combinada com o CLI, que já mantém o simulador.
+  - Gini de foco;
+  - área segura.
+- **Dois tipos de verificação (REGRA D6):**
+  - **Asserções** (falham o teste): só invariantes de justiça e de ciclo de vida.
+  - **Metas** (relatório de calibração, não falham o build e não viram limitador no runtime):
+    - faixa de ±20% por personalidade;
+    - tanque com 60–75% da atenção;
+    - iniciante com ≤ 50% dos ataques num duo;
+    - Kiter recebendo dano.
+- **Onde roda:** `tests/specs/BossSim.spec.luau` (rápido); varredura grande em `tools/sim`.
 
-### 11.4 Studio (TESTE MANUAL / MCP só no testar2)
+### 11.4 Studio (TESTE MANUAL; MCP só no testar2)
 
-- **Sensação:** legibilidade dos telegraphs e janela real com latência (Network Simulator do Studio).
-- **Movimento real:** Humanoid, obstáculos, pathfinding.
-- **Arte:** VFX das posturas e zonas.
-- **Desempenho:** MicroProfiler com 1 boss e N jogadores.
-- Nada disso é coberto pelo harness.
+- legibilidade de telegraph × tell;
+- janela real com latência;
+- movimento e interceptação com o Humanoid de verdade;
+- VFX;
+- MicroProfiler.
 
 ---
 
 ## 12. Arquivos, dependências e etapas
 
-### 12.1 Arquivos (PROPOSTA)
+### 12.1 Arquivos
 
 | Arquivo | Ação | Dono |
 |---|---|---|
-| `server/BossBrain/*` (12 módulos da seção 3.3) | novo | Desktop |
-| `server/BossModifiers/*`, `server/ArenaHazards.luau`, `server/BossBrainConfig.luau` | novo | Desktop |
-| `shared/Config/BossBrain.luau`, `shared/Config/BossModifiers.luau` | novo | Desktop |
-| `server/BossAI.luau` | removido (substituído pelo Brain) após a paridade | Desktop |
-| `server/Boss.luau` | cria o Brain no lugar do `BossAI`, repassa contexto do encontro | Desktop |
-| `server/BossAbilityService.luau` | aceita âncora resolvida pelo Brain, devolve resultado (acerto/esquiva/erro) à memória, marca `intended`/`bossCastId`, `recovery` | Desktop |
-| `shared/Config/BossAbilities.luau` | + `tags`, `recovery`; (D7) vertente | Desktop |
-| `shared/Config/BodyFamilies.luau` | + anatomia (slots e pesos), repertório base (D1) | Desktop |
-| `server/BossBuilder.luau` | `category`, peças, personalidade, modificadores validados | Desktop |
-| `server/ArenaService.luau` | argumentos novos do `CreateBoss`, gate por nível, consumo de cargas no ponto certo | Desktop, **coordenar com o CLI** |
-| `server/Combat/CombatFacts.luau`, `EncounterLedger.luau` | campos aditivos da seção 7, `BossTargeted`, `MechanicResolved` | Desktop (avisar o CLI) |
-| `server/Admin/ArenaActions.luau`, `client/OwnerPanel.client.luau` | snapshot do Brain (leitura) | Desktop |
-| `client/Combat.client.luau`, `client/Vfx/Effects/*` | telegraph de postura e zona (provisórios) | Desktop |
-| `client/UI/*` (Boss Gate, BossBar) | categoria, modificadores, tendência de personalidade | Desktop |
-| `server/EncounterScaling.luau`, `GameConfig.Arena` | multiplicadores de categoria | **CLI** |
-| `server/RewardService.luau`, contribuição A5 | elegibilidade e pesos | **CLI** |
-| `server/Data/ProfileSchema`, `PlayerDataService` | cargas de modificador; peças (futuro) | **CLI** |
-| `tests/specs/BossBrain.spec`, `BossModifiers.spec`, `BossSim.spec`; ajudante cinemático em `tests/harness` | novo | Desktop |
-| `docs/ARCHITECTURE.md`, `docs/design-v2/PHASE4_CONTRACT.md` | atualizar / criar ao congelar | Desktop + integração |
+| `server/BossBrain/*`, `server/BossBody/*`, `server/BossModifiers/*`, `server/ArenaHazards`, `server/BossBrainConfig` | novo | Desktop |
+| `shared/Config/BossBrain`, `BossModifiers`, `BodyTypes` | novo | Desktop |
+| `server/BossAI` | removido depois da paridade | Desktop |
+| `server/Boss` | cria o `BossBody` e o Brain; contexto do encontro | Desktop |
+| `server/BossAbilityService` | <ul><li>âncora pelo Brain e pelo `BossBody`;</li><li>resultado para a memória;</li><li>`intended`/`bossCastId`;</li><li>`recovery`;</li><li>golpes naturais com deslocamento.</li></ul> | Desktop |
+| `shared/Config/BossAbilities`, `Items` | `tags`, `recovery`, `origin`, `requiresBody`, `derivedElement`; MagmaHeart/MagmaEruption → Earth/Lava | Desktop |
+| `shared/Config/BodyFamilies` | `bodyType`, `repertoire` | Desktop |
+| `shared/Config/Elements` (ou helper novo) | `colorOf(element, derived)` + cores de vertente | Desktop |
+| `server/BossBuilder` | `setup` (categoria, modificadores, peças), personalidade | Desktop |
+| `server/BossAppearance`, `client/Vfx/Effects/BossAbility`, `server/Boss` (cor) | `colorOf` | Desktop |
+| `server/ArenaService` | `setup` do `CreateBoss`, gate de criação, janela de 15 s, consumo e fechamento de cargas, `endReason`, `share` com escudo | Desktop (chama as APIs do CLI) |
+| `server/Combat/CombatFacts`, `EncounterLedger` | fatos e campos do contrato, seção 4 | Desktop |
+| `server/Admin/ArenaActions`, `client/OwnerPanel.client` | snapshot do Brain | Desktop |
+| `client/UI/*` (Boss Gate, BossBar), `client/Vfx/Effects/*` | categoria, modificadores, tendência; linguagem visual de tell × telegraph (provisória) | Desktop |
+| `server/EncounterScaling`, `GameConfig.luau` (`Arena.Categories`, `Arena.JoinWindow`, multiplicadores) | escala e regras de categoria | **CLI** |
+| `server/RewardService`, `RewardConfig`, contribuição A5 | recompensa por nível, bônus ≤ 15%, elegibilidade, bônus de modificador, `Drops` (D7) | **CLI** |
+| `server/Data/ProfileSchema`, `PlayerDataService`, serviço de cargas | cargas e consumo pendente; peças (futuro) | **CLI** |
+| `Config/Daily` | revisão da diária de Earth (D7) | **CLI** |
+| testes `BossBrain`, `BossBody`, `BossModifiers`, `BossSim`; movedor em `tests/harness`; `Formulas.spec` (D7) | novo / ajuste | Desktop |
+| `docs/ARCHITECTURE.md`, `PHASE4_CONTRACT.md` | atualizar ao congelar / implementar | Desktop + integração |
 
-`Remotes.spec`: `CreateBoss` continua o mesmo remote, com argumentos novos validados no servidor. Nenhum remote novo
-é necessário (o diagnóstico usa o remote do Owner Panel).
+`Remotes.spec`:
+- O `CreateBoss` ganha um argumento opcional.
+- Único remote novo proposto: o `PreviewBoss`, de leitura, para a prévia da personalidade, na etapa 4.C. Ele está em
+  aberto (P1; contrato, seção 3.3).
 
-### 12.2 Dependências do CLI (trabalho paralelo atual: fórmulas, escala, contribuição, economia)
+### 12.2 Fundação × conteúdo
 
-1. Multiplicadores de HP/dano por categoria e o poder de jogador revisado (F3-a) no `EncounterScaling`. O Brain não
-   depende dos números, só de `boss.config.category`.
-2. Fórmula A5 de contribuição. Consome os campos da seção 7, que o Desktop pode entregar cedo (etapa 4.B).
-3. Cargas de modificador (recurso empilhável, consumo idempotente, reembolso).
-4. Recompensas por categoria (já em B1 para moedas; XP/MXP em §23).
-5. Futuro: inventário de peças corporais (com os Guardiões).
-
-### 12.3 Fundação × conteúdo
-
-| Fundação reutilizável (pode ser feita agora) | Depende de produção futura |
+| Fundação (pode ser feita depois da autorização) | Depende de produção futura |
 |---|---|
-| Brain, FSM, Perception, Memory, Utility, Threat, Movement básico, Combo executor, Repertoire, Fairness, DecisionLog | habilidades de boss novas (aproximação, armadilhas, posturas), repertório por corpo (D1) |
-| resolvedor de personalidade, semente estável, transições | inventário de peças, Guardiões e seus perfis de autoria |
-| framework de modificadores, validador, `ArenaHazards`, 3 modificadores de teste | catálogo completo de modificadores, ressonâncias com vertente (D7), Legion (adds) |
-| fatos de contribuição, diagnóstico, simulação | animações e VFX definitivos de telegraph, zonas e posturas |
-| percepção de LOS com orçamento | mapa com cobertura, estruturas destrutíveis, plataformas (D9) |
+| Brain, FSM, Perception, Memory, Utility, Threat, Movement com interceptação, Combo, Repertoire, Fairness, DecisionLog, `BossBody`/`HumanoidBody` | golpes naturais definitivos (conteúdo do dono), rig humanoide de referência, animações |
+| resolvedor 70/30, semente, transições, exibição | inventário de peças, Guardiões e perfis de autoria, tipos não humanoides |
+| framework de modificadores, validadores, `ArenaHazards`, 3 modificadores de teste | catálogo completo; Legion |
+| fatos de contribuição, diagnóstico, simulação | VFX e animações definitivos de tell, telegraph, zonas e posturas |
+| percepção de visão com orçamento | mapa com cobertura (D9) |
 
-### 12.4 Etapas (cada uma com gate do dono, check verde e relatório)
+### 12.3 Etapas (cada uma com gate do dono, check verde e relatório)
 
 | Etapa | Entrega | Gate |
 |---|---|---|
-| 4.0 | Decisões D1–D11 (seção 14); congelar `PHASE4_CONTRACT.md` | dono |
-| 4.A | Núcleo do Brain com **paridade** do V1 (mesmo comportamento, nova estrutura) + Fairness + DecisionLog | testes atuais passam sem mudança |
-| 4.B | Perception (velocidade, grupos), Memory, Threat (histerese, fadiga), previsão, anti-repetição/desperdício; fatos da seção 7 para o CLI | simulação: métricas dentro das faixas |
-| 4.C | Personalidades (8 perfis, dominante/secundário, semente, transições) + snapshot no Owner Panel | matriz de personalidades equilibrada |
-| 4.D | Categorias (orçamentos de pressão, combos, fases, gate por nível, `CreateBoss` com categoria) | CLI com multiplicadores de categoria |
-| 4.E | Framework de modificadores + `ArenaHazards` + Counterattack, Infernal Ground, Firestorm | CLI com cargas; VFX provisórios |
-| 4.F | Validação MCP no testar2 + TESTE MANUAL de sensação | dono |
+| 4.0 | Decisões D1–D11 **(aprovadas)**; congelar `PHASE4_CONTRACT.md` | dono |
+| 4.A | Núcleo do Brain com **paridade** do V1 + `BossBody`/`HumanoidBody` + Fairness + DecisionLog | testes atuais passam |
+| 4.B | Perception, Memory, Threat com fadiga, previsão, **interceptação**, anti-repetição; fatos do contrato, seção 4 | simulação dentro das metas |
+| 4.C | Personalidades (70/30, normalização, semente, transições, exibição) + snapshot no Owner Panel | calibração dos perfis |
+| 4.D | Categorias, `setup` do `CreateBoss`, gate de criação, janela de 15 s, repertório natural (placeholders), D7 | CLI: escala por categoria, `Arena.Categories`, recompensa por nível |
+| 4.E | Framework de modificadores + `ArenaHazards` + 3 modificadores de teste + cargas | CLI: serviço de cargas |
+| 4.F | Validação pelo MCP no testar2 + TESTE MANUAL de sensação | dono |
 
-4.B (fatos) pode correr em paralelo com o CLI desde cedo. 4.D e 4.E dependem das entregas 1 e 3 do CLI.
+A 4.B (fatos) pode correr em paralelo com o CLI. A 4.D e a 4.E dependem das entregas do CLI (contrato, seção 11).
 
 ---
 
@@ -661,36 +881,57 @@ Exposição, respeitando "nada de diagnóstico em `src/`" e "administração só
 
 | Risco | Mitigação |
 |---|---|
-| Standard difícil demais para o Early | Separação competência × pressão (4.2); simulação com bot Iniciante |
-| Sensação só validável no Studio (harness sem física) | Decisões puras testadas; movedor cinemático só para métricas; TESTE MANUAL obrigatório |
-| Latência encurta a janela de reação | `LatencyMargin` no piso; Network Simulator |
-| Adaptação frustrante ("lê minha esquiva") | Só tendências agregadas com decaimento; `AdaptRate` baixo no Standard; nunca reação instantânea |
-| Perseguição a iniciantes (Predatory/Duelist) | Fadiga obrigatória; métrica de Gini |
-| Meta de personalidade mais fácil | Recompensa independente; faixa de equilíbrio na simulação |
-| Explosão combinatória de modificadores | Orçamento, tags, ressonâncias curadas, validador, simulação |
-| Pesos expostos por config replicada | Pesos exatos só em `server/BossBrainConfig` |
-| Conflito de arquivos com o CLI | Tabela 12.1; `ArenaService`, `RewardService`, `EncounterScaling`, perfil só coordenados |
-| Vazamento de estado entre encontros | Tudo no objeto do encontro; testes de ciclo de vida para cada saída |
-| Desempenho com 2 bosses e muitos jogadores | Orçamentos fixos (10.1); MicroProfiler (TESTE MANUAL) |
-| Taxonomia de elementos (`MagmaHeart`) | D7 antes de qualquer ressonância com vertente |
+| Standard difícil demais | competência × pressão; bot Iniciante |
+| Sensação só validável no Studio | decisões puras testadas; TESTE MANUAL obrigatório |
+| Latência encurta a janela | `LatencyMargin`; Network Simulator |
+| Adaptação frustrante | só tendências agregadas; `AdaptRate` baixo no Standard |
+| Perseguição a iniciantes | fadiga obrigatória; meta de Gini |
+| Meta de personalidade mais fácil | recompensa independente; calibração por comportamento |
+| Misturas perto de meio a meio pouco legíveis (sem teto no D3) | `SecondaryWeightMax` calibrável na 4.C |
+| Feint ensinando que "todo sinal mente" | I11: linguagem visual separada; Feint raro (≥ 20 s); TESTE MANUAL de leitura |
+| Explosão combinatória de modificadores | tetos de quantidade e de `avoid`, tags, curadoria, validador, simulação |
+| Pesos expostos | só em `server/BossBrainConfig` |
+| Acoplamento a Humanoid | `BossBody` + teste com corpo falso sem Humanoid; a vida do `Boss` ainda depende do Humanoid (abstrair junto com o primeiro tipo não humanoide) |
+| D7 muda drops e diárias | revisão do CLI antes da 4.D (contrato, seção 9) |
+| Janela de 15 s reduz entradas tardias e muda a escala | medir na 4.F; parâmetro em config |
+| Monopolização da arena por lutas Ascended longas | §25 (decisão futura); a janela de 15 s não resolve isso |
+| Reembolso abusado | só falha comprovada (lista fechada); idempotência por `encounterKey` |
+| Conflito de arquivos com o CLI | divisão de donos no contrato, seção 2 |
 
 ---
 
-## 14. Decisões pedidas ao dono
+## 14. Decisões
 
-| # | Decisão | Recomendação |
+### 14.1 Aprovadas (2026-11-20)
+
+| # | Decisão | Onde |
 |---|---|---|
-| D1 | Repertório base por família de corpo (ex.: investida/pisão) para Standard sem modificador e contra o kite | Aprovar (conteúdo de boss, não skill de jogador) |
-| D2 | Peças passam a carregar personalidade (ajuste de texto do §23) e a recompensa não depende da personalidade | Aprovar as duas partes |
-| D3 | Modelo dominante + secundário (em vez de mistura de 8) | Aprovar |
-| D4 | Semente `UserId + família` (sem persistência) para a personalidade inicial; peça inicial = perfil de semente | Aprovar |
-| D5 | Redefinições justas de Feint, Mirage, Evasion, Absorption e Last Stand (8.5) | Aprovar |
-| D6 | Fadiga de foco obrigatória para todas as personalidades | Aprovar |
-| D7 | Vertente dos itens de boss (`MagmaHeart` Fire ou Earth/Lava?) e campo de vertente | Decidir antes de Thunderstorm/Obsidian |
-| D8 | Como escolher a categoria no Boss Gate (UI e argumento do `CreateBoss`) | Seleção explícita com gate de nível |
-| D9 | Cobertura bloqueia ataques de boss? | Adiar até existir mapa com estruturas |
-| D10 | Consumo/reembolso de cargas e benefício de convidados | CLI propõe com a economia |
-| D11 | Quem vê a tendência de personalidade (invocador na criação; todos na barra do boss?) | Invocador na prévia + todos na barra, só tendência |
+| D1 | A + C: repertório natural por família + movimento com interceptação. Camadas de tipo, família, rig, encaixes, repertório, peças, personalidade e itens. R15 e `AnimationConstraint` preservados. Brain independente de Humanoid. Nenhum modelo ou animação nesta fase. | 3.4, 3.5, 4.4 |
+| D2 | Recompensa independente da personalidade; equilíbrio por comportamento, sem bônus secretos | 5.7 |
+| D3 | Dominante + secundário; cabeça 70% e torso 30%; os dois maiores, normalizados; sem corte automático abaixo de 25%; o mesmo Guardião preserva o perfil; limites calibrados depois | 5.2, 5.3 |
+| D4 | Semente estável por jogador e família | 5.4 |
+| D5 | Mecânicas justas: Feint com sinais distintos e sem obrigação de executar os dois ataques; regras de justiça a partir do telegraph definitivo; Mirage identificável e não alvejável; Evasion visível, com atraso e cargas; Absorption anunciada, quebrável, com contribuição pelo dano ao escudo e recalibrada; Last Stand anunciado e sem bônus oculto | 4.1 (I11), 8.5 |
+| D6 | Fadiga de foco obrigatória; as porcentagens de tanque e iniciante são metas de teste | 6.3, 11.3 |
+| D7 | Campo de vertente; MagmaHeart e MagmaEruption → Earth/Lava, mesmos ids e visual | 8.4 |
+| D8 | Categoria explícita no Boss Gate; níveis 1/30/60 para **criar**; restrição de nível para **participar** rejeitada; janela de 15 s; recompensa por nível (CLI) | 9 |
+| D9 | Cobertura adiada até o mapa; direção: bloqueia ataques de trajetória compatíveis, não necessariamente os de área | 10.1; tag `Trajectory` nas habilidades quando houver mapa |
+| D10 | Consumo quando o encontro inicia de fato; bônus aos elegíveis; reembolso só por falha comprovada do servidor; 5/3/1 usos | 8.7; contrato, seção 7 |
+| D11 | Prévia, barra do boss e tooltips com tendências; pesos só no servidor | 5.6 |
 
-**Próximo passo sugerido:** o dono decide D1–D11 e autoriza a etapa 4.A (paridade). A 4.A não muda o comportamento
-dos bosses: só troca a estrutura e liga Fairness e DecisionLog.
+### 14.2 Pontos em aberto (não bloqueiam a 4.A)
+
+| # | Ponto | Recomendação |
+|---|---|---|
+| D7-b | StormCrown/StormCall: Wind ou Fire/Lightning? | Wind puro (8.4) |
+| J1 | Quando a janela de 15 s começa a contar | Quando o encontro fica `Active` (o boss existe). Os 3 s de `StartDelay` contam dentro da janela. |
+| J2 | Quem já participava, morreu e quer voltar depois da janela | Pode voltar, com a regra atual de `DeathReturnCooldown`. A janela vale só para a **primeira** entrada. |
+| R1 | Lista de motivos de fim que contam como falha comprovada do servidor | `ServerShutdown`, `InternalError`, `BossLost` (contrato, seção 7.3). Confirmar `BossLost`. |
+| R2 | Fim forçado pelo administrador (`forceEnd`) reembolsa? | Não por padrão: é uma ação administrativa, não uma falha. |
+| C1 | Dano ao escudo conta para objetivos de Mastery e de missão (`DealDamage`)? | Decisão do CLI. Recomendação: não. O `DamageDealt` continua significando "vida removida". |
+| B1 | Nomes e números finais dos golpes naturais | Conteúdo do dono. Os três da seção 4.4 servem só para a simulação. |
+| P1 | Prévia da personalidade: remote de leitura `PreviewBoss` ou `dryRun` no `CreateBoss` | `PreviewBoss` (contrato, seção 3.3) |
+| O1 | Dono do `GameConfig.luau` durante a Fase 4 | CLI, que entrega `Arena.Categories` e `Arena.JoinWindow` (contrato, seção 8) |
+
+**Próximo passo:** o dono revisa o contrato (`PHASE4_CONTRACT.md`), decide os pontos em aberto quando quiser e
+autoriza a etapa 4.A. A 4.A não muda o comportamento dos bosses: troca a estrutura, cria o `BossBody`/`HumanoidBody` e
+liga o Fairness e o DecisionLog.
