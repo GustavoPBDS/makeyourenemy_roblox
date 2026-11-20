@@ -1,6 +1,8 @@
 # Fase 4: proposta técnica de poder, escala, contribuição, F3-a e modificadores (2026-11-20)
 
 **Situação:** PROPOSTA para o dono decidir. **Nada foi implementado nem alterado no runtime, na economia ou no Studio.**
+**Rodada 2 (2026-11-20):** decisões do dono aplicadas na **seção 11**, que prevalece onde divergir (situação de cada
+decisão em 11.1, decisões novas N1–N9 em 11.9).
 Base `ab985e0` (Fases 1–3 concluídas, 535 testes). Números em `SIMULATION_PHASE4_2026-11-20.md`, gerado por
 `tools/sim/phase4.luau` (`.tools\lune\lune.exe run tools/sim/phase4`). A simulação lê do runtime, pelo harness: Fireball,
 Energy Blast, M1, Dash, atributos base, `StatFormulas`, escala atual, itens/`BossBuilder`, `RewardConfig` e `Config/Mastery`.
@@ -247,8 +249,8 @@ g(N) = min(1,8; 1 + 0,15·(N_eff − 1)^0,7),  N_eff = 1 + w(N − 1)
    - quem nunca agiu não morreu nem saiu: nunca participou.
    - O AFK forte deixa de engordar o boss. Quem espera para agir só entra na escala quando age e não ganha nada com isso:
      as frações finais ficariam abaixo do limite.
-4. **Acesso por categoria:** participar de Enhanced ou Ascended exige o nível de acesso da categoria (30/60), como criar
-   (achado 10).
+4. ~~Acesso por categoria para participar~~ **REJEITADO na rodada 2:** o nível só limita criar; qualquer nível participa,
+   com recompensa da categoria acessível +15% (11.4).
 5. **Snapshot do poder:** na primeira entrada. O `soloHealth` dos fatos e a MXP usam o snapshot, não o poder do momento.
 
 ## 4. Contribution Score
@@ -259,7 +261,7 @@ g(N) = min(1,8; 1 + 0,15·(N_eff − 1)^0,7),  N_eff = 1 + w(N − 1)
 - **Suporte (a'):**
   - crédito do `StatFormulas.attributeDamage`, com divisão por ln e sem o próprio atacante (REAL);
   - normalizado: crédito real × min(1, poder médio ÷ poder do beneficiado), com poderes do snapshot;
-  - opção: modificadores abaixo de +10% não geram crédito.
+  - ~~opção: modificadores abaixo de +10% não geram crédito~~ (rejeitado na rodada 2; normalização revista em 11.5).
 - **Mitigação (m):**
   - cura efetiva em **outros** de dano do encontro, mais absorção em outros, mais dano evitado por interrupção (valor
     esperado calculado pelo servidor);
@@ -311,7 +313,8 @@ Problemas e limites:
   - **importa** para qualquer recompensa futura por quantidade, como MXP de cura, que precisará de teto pela necessidade
     esperada.
 - **Aura fraca em grupo de gigantes:** é elegível pela conta proporcional. O piso de magnitude é uma decisão do dono.
-- **Novato no Ascended:** com o acesso por nível (3.3.4) o caso não existe; sem ele, vira exploração econômica.
+- **Novato no Ascended:** resolvido na rodada 2 pela recompensa da categoria acessível (11.4): 21,8 moedas por vitória
+  em vez de 960.
 
 ### 4.3 Relatório individual pós-batalha (modelo de dados, PROPOSTA)
 Entregue no `EncounterEnded` existente, só leitura e montado no servidor:
@@ -335,12 +338,15 @@ EncounterReport = {
 }
 ```
 `reason` explica a inelegibilidade: `NoEffectiveFacts`, `BelowThreshold` ou `AccessLevel`. Nada vem do cliente.
+**Atualizado na rodada 2 (11.5):** campos de acesso, suporte, mitigação por beneficiado, escudo e mecânicas; `AccessLevel`
+sai.
 
 ## 5. F3-a
 ```
 fator = min(1, (τ·C_c ÷ P)^α)        P = poder teórico do snapshot, sem o teto; τ = 1,5 (PROPOSTA)
 ```
-- Vale só para XP (`RewardService.computeXp`) e MXP, por fato, normalizando pela vida solo **sem** teto. Moedas, drops,
+- Vale só para XP (`RewardService.computeXp`) e MXP, por fato. **Correção da rodada 2 (11.6):** a MXP se normaliza pela
+  vida solo **com** o teto do S2; sem teto, a penalidade seria aplicada duas vezes. Moedas, drops,
   pity e elegibilidade não mudam (regra).
 - Não pune habilidade nem velocidade legítima, porque usa o poder teórico, não o tempo observado.
 - Não pune cooperação: cada um usa o próprio poder, e o iniciante carregado fica com fator 1.
@@ -453,7 +459,7 @@ O que os números mostram:
 | Curador ou tanque solo | 30–60% acima da meta | decisão | aceitar ou dar a eles um piso menor |
 | Modificador + poções | aditivo segura o empilhamento | — | aditivo |
 | Arbitragem de modificador | +65 moedas por uso | sim | preço por faixa |
-| Novato carregado no Ascended | 960 moedas por vitória | sim | acesso por nível para participar |
+| Novato carregado no Ascended | 960 moedas por vitória | sim | rodada 2: recompensa da categoria acessível +15% (21,8 moedas) |
 
 ## 8. Valores recomendados (PROPOSTA)
 
@@ -467,8 +473,8 @@ O que os números mostram:
 | Piso | só no maior termo; teto em todos |
 | `K` por categoria | tabela 3.1; `Kd` por categoria a calibrar com a IA nova (direção: 0,06–0,2 do dano atual por segundo) |
 | Dano em grupo | forma atual (0,15 · (N_eff−1)^0,7, teto 1,8) por número de pessoas |
-| Janela | 15 s; escala congelada; participação pelo primeiro fato efetivo; acesso por nível |
-| Elegibilidade | E3: λ 0,3, θ_min 0,5%, ν 0,25, μ 1, piso de necessidade = necessidade esperada; piso de suporte +10% (opcional) |
+| Janela | 15 s; escala congelada; participação pelo primeiro fato efetivo; nível só para criar (rodada 2) |
+| Elegibilidade | E3: λ 0,3, θ_min 0,5%, ν 0,25, μ 1; rodada 2: sem piso de +10%, crédito real com guardas, necessidade esperada por beneficiado (η 0,25) |
 | F3-a | τ 1,5 (ou 1, se a paridade de MXP for prioridade) |
 | Modificadores | variante C; margens 8/12/18%; `CoinMargin` −10%; preço por faixa; máximo 1 Special; vida total dos modificadores ≤ 1,25 |
 
@@ -485,10 +491,11 @@ O que os números mostram:
    - `Capabilities` de Heal, Absorb, Buff, Debuff e Interrupt ainda falsas;
    - fração do boss por fato (fonte única da `share`);
    - `soloHealth` pelo snapshot.
-4. **`ArenaService`:** janela, escala congelada, participação efetiva, acesso por nível, fim do `LeaveGrace` e do peso de
-   ociosidade.
+4. **`ArenaService`:** janela, escala congelada, participação efetiva (escala antes da primeira ação; não contabilizado
+   não é alvo), fim do `LeaveGrace` e do peso de ociosidade. Sem acesso por nível para participar (rodada 2).
 5. **`RewardService`:** elegibilidade E3, fator F3-a na XP, bônus de modificadores com empilhamento aditivo.
-6. **`MasteryService`/`MasterySources`:** F3-a pela vida solo sem teto e pelo snapshot; rever o multiplicador de categoria.
+6. **`MasteryService`/`MasterySources`:** F3-a pelo snapshot, MXP normalizada pela vida solo com teto (rodada 2, 11.6);
+   rever o multiplicador de categoria depois das durações reais.
 7. **`PlayerDataService`:** consumo idempotente de modificadores (recurso empilhável, sem esquema novo).
 8. **Conteúdo:**
    - Enhanced, Ascended e Guardiões ainda não existem;
@@ -512,3 +519,491 @@ O que os números mostram:
     depois do `Active`?
 12. Empilhamento aditivo entre modificadores e poções (e alinhar o `xpMultiplier` reservado)?
 13. Ocupação da arena e bots (decisão futura 2 da Fase 3): limite por jogador na fila ou outra regra?
+
+Respostas do dono e propostas revisadas: seção 11.
+
+## 11. Rodada 2: decisões do dono e propostas revisadas (2026-11-20)
+
+Números em `SIMULATION_PHASE4_ROUND2_2026-11-20.md`, gerado por `tools/sim/phase4_round2.luau`
+(`.tools\lune\lune.exe run tools/sim/phase4_round2`), com o mesmo runtime e as mesmas hipóteses da rodada 1. **Esta seção
+prevalece sobre as seções 0–10 onde divergir.** Nada foi implementado no runtime nem no Studio.
+
+**Personalidade do boss (regra do dono):** só cabeça (70%) e torso (30%) definem a personalidade; as outras peças são
+cosméticas. A personalidade não dá atributos, inteligência superior nem multiplicador de recompensa. Ela não entra no
+poder, na escala, na contribuição, nas recompensas nem nos modificadores. O relatório pós-batalha não revela a parte
+oculta.
+
+### 11.1 Situação de cada decisão
+
+| # | Situação | Aprovado | Ainda exige calibração ou decisão |
+|---|---|---|---|
+| D1 | **APROVADA com ajustes** | Execução E1: M1 e habilidades incompatíveis não se sobrepõem. M1 livre sempre que o jogador não está ocupado, mesmo com skill pronta. A prioridade da rotação simulada não obriga ninguém. Cancelamento por esquiva só quando a habilidade autorizar. | Duração de execução de cada skill (e se o M1 terá uma). Lista de compatibilidades. Recarga ao cancelar (11.2, N9). |
+| D2 | **APROVADA, tarefa separada** | Tolerância de cooldown por orçamento acumulado. | Autorização para mexer em código de produção. Testes de latência, intervalos e rajadas (11.2). |
+| D3 | **APROVADA, valores iniciais** | S2, α 0,7, w 0,65, metas de duração para solo. `K` sobre uma vida-base de referência fixa (11.3). | `K` e `Kd` provisórios até a IA nova. R, F e C dependem do módulo de poder. Novo achado das composições leves (11.3, N1). |
+| D4 | **APROVADA** | Piso só no maior termo. | — |
+| D5 | **EM COMPARAÇÃO** | Se for por alvo, a defesa sai do snapshot e nunca muda por buff temporário. | Por alvo ou uniforme (11.3, N2). `Kd` com a IA nova. |
+| D6 | **APROVADA com mudanças** | Participação efetiva na escala; escala aplicada antes de resolver a primeira ação relevante; fração de vida preservada; nível só para criar (Standard 1, Enhanced 30, Ascended 60); qualquer nível participa de qualquer categoria na janela de 15 s; E3 obrigatória. **Rejeitado:** nível para participar. | Regra de recompensa acima do acesso (11.4, N3 e N4). Não contabilizado não é alvo (11.4, N5). Tabela de drops por categoria (ainda não existe). |
+| D7 | **APROVADA** | Builds de suporte mais lentas no solo. | Telemetria. |
+| D8 | **ARQUITETURA APROVADA**, ajustes propostos | E3 (λ 0,3, θ_min 0,5%, ν 0,25, μ 1). Sem piso rígido de +10%. | Normalização do suporte (11.5, N6). Peso do excesso η (N7). Valores das mecânicas. Relatório. |
+| D9 | **APROVADA, condicionada à D8** | Necessidade esperada como piso da mitigação. | Versão por beneficiado (11.5). Esquiva de referência por ataque (IA do Desktop). |
+| D10 | **APROVADA**, τ 1,5 inicial | F3-a só em XP e MXP, pelo poder teórico do snapshot. | **Correção:** a MXP se normaliza pela vida solo **com** teto (11.6). Multiplicadores de Mastery só depois das durações reais. |
+| D11 | **PREFERÊNCIA PELA C**, comparação feita | Slots 1/2/3. Cargas 5/3/1. Máximo de 1 Special. Preço por categoria. Consumo idempotente ao iniciar de fato. Reembolso só por falha comprovada do servidor; derrota, abandono e `EmptyTimeout` não reembolsam. Vida dos modificadores no máximo +25%. Progressão para todos os elegíveis, na categoria de recompensa acessível. | Preços C2 (κ). Escolha final entre C2 e H (11.7, N8). Telemetria de p e de duração por modificador. |
+| D12 | **APROVADA** | Empilhamento aditivo com poções, sem teto geral. | — |
+| D13 | **APROVADA** | FIFO atual, confirmada no código e no teste (11.8). | Telemetria. |
+
+### 11.2 D1 e D2: regras de execução (PROPOSTA de especificação)
+
+Cada skill declara a própria execução:
+- `castTime`: até o marcador Release;
+- recuperação opcional depois do Release;
+- `compatible`: o que pode acontecer junto (padrão vazio);
+- `dashCancel` (padrão falso).
+
+Regras:
+- **Ocupado:** enquanto a execução durar, nada incompatível começa. O servidor recusa o pedido como rejeição esperada (log
+  de debug).
+- **M1:** começa em qualquer momento livre, mesmo com uma skill pronta.
+- **Cancelamento pelo Dash** (só com `dashCancel`):
+  - antes do Release, o efeito não sai;
+  - numa canalização, os golpes restantes não saem;
+  - a recarga da skill é consumida (PROPOSTA, N9), para o cancelamento não virar um jeito de reiniciar a recarga;
+  - o Dash gasta a própria recarga.
+
+**Poder:**
+- O estimador continua usando a política gulosa de E1 como teto teórico do snapshot.
+- O M1 não tem tempo de execução hoje. Por isso, usar o M1 antes de uma skill pronta muda o DPS em menos de um passo de
+  simulação (0,05 s), e nada precisa ser recalculado.
+- Se o M1 ganhar tempo de execução, esse tempo entra no estimador como ocupado.
+
+**D2 (tarefa de segurança separada):**
+- Regra por orçamento: o pedido n vale se `t_n ≥ s_(n−1) + cooldown − tolerância`, com
+  `s_n = max(t_n, s_(n−1) + cooldown)`.
+- Testes no relógio virtual do harness:
+  - latência constante e com jitter;
+  - pedidos exatamente no cooldown e em cooldown − tolerância;
+  - rajadas;
+  - pedidos fora de ordem;
+  - média de longo prazo nunca abaixo do cooldown.
+- Precisa da sua autorização explícita, por mexer em código de produção (`CombatService.basicAttack` e
+  `AbilityService.use`).
+
+### 11.3 D3: K sobre vida fixa; D5: dano por alvo × uniforme
+
+**D3, confirmado:**
+```
+K_c = R_c × DPS_ref × uptime_c × T_meio ÷ H_ref_c        H_ref_c fixo na config (composição de referência)
+H   = H_itens(composição real do host) × K_c × G
+```
+- `K_c` nunca é recalculado por boss. Os itens de poder continuam mudando a vida na proporção `H_itens ÷ H_ref_c`.
+- Composições de referência: Standard 380, Enhanced 450, Ascended 440. As metas de duração valem para elas.
+- Faixa real (SIMULADO, jogador de referência):
+  - Standard: de 35 s (1 item, 210 de vida) a 82 s (490);
+  - Ascended: de 140 s a 327 s.
+
+**Novo achado (decisão N1): composição leve rende mais XP e mais drops por hora.**
+- XP e drops são por vitória e fixos por categoria, mas a duração acompanha a vida dos itens.
+- As moedas já acompanham a vida, pelo `PerHealth`.
+
+| Ascended, referência eficiente | Vida dos itens | Luta | Moedas/h | XP/h | Rare/h (se candidato) |
+|---|---|---|---|---|---|
+| 1 item (o mais leve) | 210 | 140 s | 3 150 | 3 133 | 2,72 |
+| 3 itens mais leves | 260 | 174 s | 3 756 | 2 739 | 2,38 |
+| Referência | 440 | 294 s | 5 285 | 1 927 | 1,67 |
+| Mais pesada | 490 | 327 s | 4 859 | 1 786 | 1,55 |
+
+Opções:
+- **(a)** XP × `clamp(H_itens ÷ H_ref_c, 0,5, 1,25)`. O XP/h fica parecido entre composições: cerca de 1 500 na leve,
+  1 927 na de referência e 1 990 na pesada.
+- **(b)** Mínimo de itens por categoria (Enhanced ≥ 2, Ascended 3). Sozinho não resolve: 3 itens leves ainda dão +42% de
+  XP/h.
+- **(c)** Aceitar.
+
+Drops:
+- A regra "nunca penalizar chances de drop" impede reduzir a chance por rolagem.
+- O controle possível é a regra de candidatos de cada item (`minItems`, elementos e, no futuro, categoria).
+- Hoje só o ShadowFang cai com 1 item.
+
+**Recomendação:** (a) para XP. Nos drops, manter a chance e usar a regra de candidatos nos itens valiosos.
+
+**D5, comparação** (SIMULADO; `Kd` é o mesmo nos dois, porque os modelos coincidem no jogador de referência):
+
+| Build (Ascended, solo) | Defesa ÷ referência | Fator por alvo | Exposição uniforme | Exposição por alvo |
+|---|---|---|---|---|
+| End preparado (referência) | 1,00 | 1,000 | 0,70 | 0,70 |
+| Glass | 0,65 | 0,878 | 1,22 | 1,07 |
+| Tank | 3,20 | 1,231 | 0,34 | 0,41 |
+| Healer | 1,45 | 1,118 | 0,20 | 0,22 |
+| Turtle | 3,77 | 1,231 | 0,15 | 0,19 |
+| End máximo | 3,54 | 1,231 | 0,12 | 0,14 |
+
+Em grupo:
+- O dano total recebido muda pouco:
+  - Tank + Healer + Glass + End: +5,3%;
+  - 4 End: 0%;
+  - Tank + 3 Glass: −3,9%.
+- A cura sintética do Healer cobre cerca de 10× a necessidade: a cura sintética está forte demais e precisa de skills reais.
+- Dentro da faixa, dobrar a vida efetiva dobra a sobrevivência no modelo uniforme e a multiplica por 1,62 no por alvo.
+
+| | Por alvo (β 0,3) | Uniforme |
+|---|---|---|
+| Regra aprovada "defesa influencia moderadamente o dano" | cumpre | não cumpre (a defesa só reduz pelo DR) |
+| Transparência | adaptação invisível, por jogador | o mesmo golpe vale igual para todos |
+| Tanque | 0,41 de exposição | 0,34 |
+| Builds de defesa extrema | moderadas (fator no máximo 1,23) | um pouco mais fortes |
+| Custo técnico | snapshot de defesa por jogador no `damagePlayer` | nenhum |
+| Abuso | baixar a defesa no snapshot perde mais vida efetiva do que o fator economiza | — |
+
+**Recomendação (N2):** por alvo com β 0,3, porque cumpre a regra aprovada e o efeito no grupo é pequeno. A defesa sai do
+snapshot de ativação; escudos de aliados, buffs e poções temporários não mudam o fator. O modelo uniforme é aceitável se
+o dono preferir transparência à regra de influência da defesa.
+
+### 11.4 D6: participação efetiva e recompensa acima do acesso
+
+**Participação efetiva (PROPOSTA de implementação):**
+1. **Fato relevante:**
+   - dano no boss, em escudo do boss ou em mecânica com valor;
+   - cura ou escudo efetivo em outro participante ativo;
+   - buff ou debuff aplicado por ação;
+   - interrupção.
+
+   Não contam: movimento, Dash, autocura, autoescudo, autobuff.
+2. **Ordem no servidor**, no mesmo passo e antes de resolver o efeito:
+   - tira o snapshot, se ainda não houver;
+   - recalcula `G` com o participante;
+   - chama `Boss:SetScale`, preservando a fração de vida;
+   - só então aplica o efeito. O primeiro golpe já conta contra a vida nova, e a parte dele é medida contra ela.
+3. **Sem tanque gratuito (PROPOSTA, N5):**
+   - quem está na arena sem fato relevante **não é alvo**: a seleção de alvos e as áreas do boss o ignoram;
+   - também não entra no N de g(N).
+   - Alternativa rejeitada: "receber dano ativa". Ela reabre o grief do AFK forte, que entra, apanha uma vez, ativa, e a
+     vida do boss sobe ×2,89 para sempre.
+4. **Fração preservada:** a barra fica no mesmo percentual, mas a vida absoluta restante sobe na razão das escalas. Quando
+   um End entra no Standard de um Early, ela sobe ×2,89.
+
+**Entradas tardias (SIMULADO):**
+- Entrar tarde nunca acelera a luta em relação a entrar logo: o tempo vai de ×1,0 a ×1,82 do tempo com entrada imediata.
+- Ainda assim, um entrante mais forte sempre acelera em relação ao host sozinho. No Standard, um End que entra quando
+  restam 50% deixa a luta do Early em 49 s, contra 63 s sozinho e 34 s com entrada imediata.
+- Um entrante fraco atrasa o host forte em até 5% quando entra logo, e menos se entrar tarde.
+- A parte do entrante cai com a vida que restava (f):
+  - abaixo de 3–10% de vida restante, um End não é mais elegível;
+  - um iniciante deixa de ser elegível abaixo de 25–50%, conforme a categoria.
+
+  O "último golpe" não dá recompensa.
+- Não há vantagem em esperar: quem espera reduz a própria parte e alonga a luta.
+
+**Recompensa acima do acesso (PROPOSTA R1):**
+```
+acesso(nível)   = maior categoria com nível ≥ CreateLevel   (Standard 1, Enhanced 30, Ascended 60)
+categoria_rec   = min(categoria do boss, acesso)
+bônus_acesso    = 0,15 se categoria do boss > acesso, senão 0         (fixo: não cresce com as categorias puladas)
+
+Moedas   = Ref_moedas(categoria_rec) × (1 + bônus_acesso + Σ fontes de moedas do GainModifiers)
+XP       = Ref_XP(categoria_rec) × (1 + bônus_acesso + Σ poções + Σ modificadores) × F3-a(categoria do boss)
+MXP/fato = base × quantidade ÷ H_solo_ref(categoria_rec, snapshot) × Mult_Mastery(categoria_rec)
+           × (1 + bônus_acesso se elegível + Σ ...) × F3-a(categoria do boss)
+Drops    = uma passagem por vitória elegível; candidatos = itens permitidos em categoria_rec (e pela composição);
+           chance da raridade × (1 + bônus_acesso + Fortune), limitada a 1; pity +1 só para os candidatos
+```
+- **Referências fixas, que o host não infla:**
+  - moedas: Standard 19, Enhanced 257, Ascended 960, pela composição de referência;
+  - XP: 50 / 150 / 350;
+  - multiplicador de MXP: 1 / 2 / 3,5;
+  - `H_solo_ref` vem de `H_ref_c`.
+
+  Ficam numa tabela da config. Exemplo: num Ascended com a composição mais rica, o nível 60 recebe 960 moedas, o nível
+  1–29 recebe 21,8 com qualquer composição, e o nível 30–59 recebe 295,5.
+- **Drops exclusivos:**
+  - pede um campo de categoria em cada regra de drop do `RewardConfig.Drops` (hoje as três regras dependem só da
+    composição, então nada é exclusivo ainda);
+  - itens de categorias bloqueadas ficam fora da lista de candidatos e não acumulam pity. Ao chegar ao nível, o jogador
+    não tem pity pré-carregado.
+- **Raridade preservada:** o item permitido na categoria acessível rola com a mesma chance e o mesmo pity de lá, mais
+  15%.
+- **F3-a** usa a categoria do boss. Quem luta acima do próprio acesso normalmente fica com fator 1.
+
+Iniciante com nível abaixo de 30, perfil eficiente (SIMULADO; "÷ próprio" = farmando o próprio Standard sozinho):
+
+| Iniciante | Situação | Luta | E3 | Desempenho mínimo para a E3 | Moedas/h | XP/h | MXP/h | ÷ próprio: moedas / XP / MXP / drops |
+|---|---|---|---|---|---|---|---|---|
+| 1,00 | Standard próprio | 70 s | — | — | 421 | 1 107 | 1 095 | 1 / 1 / 1 / 1 |
+| 1,00 | 1 End + iniciante | 299 s | sim (14,4%) | ×0,31 | 119 | 313 | 1 269 | 0,28 / 0,28 / 1,16 / 0,27 |
+| 1,00 | 4 End + iniciante | 221 s | **não** (4,0%, Ŝ 0,20) | ×1,24 | 0 | 0 | 946 | 0 / 0 / 0,86 / 0 |
+| 1,00 | 2 End máximos + iniciante | 156 s | **não** (3,1%) | ×1,62 | 0 | 0 | 788 | 0 / 0 / 0,72 / 0 |
+| 1,00 | 1 Mid + iniciante (Enhanced) | 140 s | sim | ×0,13 | 248 | 653 | 1 205 | 0,59 / 0,59 / 1,10 / 0,56 |
+| 1,37 | Standard próprio | 64 s | — | — | 445 | 1 172 | 1 148 | 1 / 1 / 1 / 1 |
+| 1,37 | 4 End + iniciante | 221 s | sim (5,4%) | ×0,89 | 146 | 384 | 1 194 | 0,33 / 0,33 / 1,04 / 0,31 |
+
+Servidor ocupado (a arena é uma só; a FIFO alterna o Ascended de um End e o Standard do iniciante):
+
+| Caso | Moedas/h | XP/h | MXP/h | ÷ servidor vazio |
+|---|---|---|---|---|
+| Servidor vazio, só o Standard próprio | 421 | 1 107 | 1 095 | 1,00 |
+| Ocupado, esperando o Ascended | 118 | 311 | 308 | 0,28 |
+| Ocupado, participando do Ascended (R1) | 203 | 535 | 1 220 | 0,48 |
+
+Nível 30–59 (Mid preparado) no Ascended, com referência Enhanced +15%: 0,59–0,68× do Enhanced próprio em moedas e XP,
+1,0–1,1× em MXP.
+
+O que os números mostram:
+- **Por vitória:** Standard +15% (21,8 moedas, 57 XP) tanto num Enhanced quanto num Ascended. O bônus não acumula.
+- **Por hora:**
+  - em moedas, XP e drops, participar do Ascended rende 0,27–0,35× do farm próprio, porque as lutas duram 220–300 s
+    contra 64–70 s;
+  - em MXP rende 0,86–1,21×, porque ela é por fato e normalizada pelo boss do próprio tamanho;
+  - variar o bônus entre 0, 10% e 15% muda pouco: 0,29 / 0,31 / 0,33× em moedas.
+- **O carry deixa de ser exploração:** a vitória do iniciante num Ascended cai de 960 moedas (rodada 1) para 21,8.
+- **Arena única:** quando um avançado ocupa a arena com Ascended, participar leva o iniciante de 0,28 para 0,48 do
+  rendimento de um servidor vazio. A participação vale pela experiência, não como farm.
+- **A E3 filtra de verdade:**
+  - o iniciante 1,00 com quatro End precisa render 1,24× o desempenho de referência; com dois End máximos, 1,62×;
+  - o Early preparado com quatro End passa (5,4%).
+- **R2, recompensa proporcional à duração (comparação):**
+  - rende 1,14–1,33× do farm próprio por hora;
+  - participar viraria o melhor farm do iniciante, e a recompensa dependeria do tempo de luta, que pode ser esticado de
+    propósito.
+
+  Não recomendada.
+
+**Recomendação:** R1, com bônus de 15% (N3). A MXP de quem não é elegível continua por fato, como hoje; o +15% só vale
+para elegíveis (N4).
+
+### 11.5 D8/D9: suporte, ciclos, escudos e mecânicas, relatório
+
+**Normalização do crédito de buff/debuff (SIMULADO, crédito = dano extra causado ÷ dano do encontro):**
+
+| Cenário | θ | Dano próprio | Crédito real (N0) | Beneficiado (N1) | Autor (N2) | Impacto (N3) | Quantidade (N4) | E3: N0 / N1 / N2 / N3 / N4 / recomendado |
+|---|---|---|---|---|---|---|---|---|
+| Buffer real (+20% e debuff +15%, 40%) | 5% | 17,9% | 10,1% | 9,4% | 10,1% | 10,1% | 7,7% | ✓ ✓ ✓ ✓ ✓ ✓ |
+| +5% sustentado (90%) em 3, autor sem dano | 5% | 0 | 4,3% | 3,4% | 1,3% | 4,3% | 3,3% | ✗ ✗ ✗ ✗ ✗ ✗ |
+| +8% sustentado (90%) em 3, autor sem dano | 5% | 0 | 6,7% | 5,3% | 2,1% | 6,7% | 5,1% | ✓ ✓ ✗ ✓ ✓ ✓ |
+| +5% sustentado e autor atacando 50% | 5% | 10,6% | 3,8% | 3,6% | 3,8% | 3,8% | 2,9% | ✓ em todas |
+| +5% simbólico (um uso de 8 s em 300 s) | 5% | 0 | 0,1% | 0,1% | 0 | 0 | 0,1% | ✗ em todas |
+| Iniciante sustentando +5% em 7 gigantes | 3,75% | 0,9% | 4,3% | 3,8% | 0,6% | 4,3% | 2,4% | ✓ ✓ ✗ ✓ ✓ ✓ |
+| Aura passiva +5% em 7 gigantes | 3,75% | 0 | 4,8% | 4,2% | 0,6% | 4,8% | 2,7% | ✓ ✓ ✗ ✓ ✓ **✗** |
+| AoE +5% (90%) em 19 aliados | 1,5% | 1,3% | 4,3% | 3,2% | 3,9% | 4,3% | 2,1% | ✓ em todas |
+| AoE +2% (100%) em 19, autor sem dano | 1,5% | 0 | 2,0% | 1,5% | 1,8% | 2,0% | 1,0% | ✓ ✗ ✓ ✓ ✗ ✓ |
+| Debuffer (+15% no boss, 40%) | 5% | 19,0% | 4,6% | 4,3% | 4,6% | 4,6% | 3,5% | ✓ em todas |
+
+Leitura de cada normalização:
+- **Beneficiado (N1):** pune a jogada legítima de buffar o DPS mais forte.
+- **Autor (N2):** nega o crédito ao suporte fraco que se esforça. O iniciante sustentando +5% em gigantes cai para 0,6%,
+  o que contraria "preservar o suporte legítimo".
+- **Impacto (N3):** igual ao N0, menos nos buffs simbólicos, que já são quase zero. Conta o uptime duas vezes.
+- **Quantidade (N4):** corta pela metade o AoE legítimo em grupo grande.
+- **Aura passiva:** nenhuma normalização a zera. Só a regra "efeito aplicado por ação" resolve.
+- **Alavancar um gigante:** depois da recompensa por acesso (11.4), isso não rende mais que Standard +15% por vitória a um
+  iniciante.
+
+**Recomendação (N6): crédito real (N0) com guardas:**
+1. Só efeitos aplicados por ação durante o encontro. Passivas e auras permanentes valem 0.
+2. Só o dano que o beneficiado causa no boss, em escudo ou em mecânica durante o efeito. O beneficiado precisa estar
+   ativo.
+3. O próprio autor fica de fora. Entre várias fontes, divide-se por ln, como o `attributeDamage` já faz.
+4. Sem piso de magnitude. θ(N), θ_min e Ŝ fazem o filtro:
+   - +5% sustentado em 3 aliados dá 4,3%: elegível com qualquer dano próprio;
+   - +8% sustentado dá 6,7%: elegível;
+   - o simbólico dá 0,1%.
+5. O N1 fica como chave de config desligada, para reativar se a telemetria mostrar farm de elegibilidade com gigantes.
+
+**Cura e absorção por beneficiado (PROPOSTA, revisão da D9):**
+```
+E_b       = Σ ataques executados cuja área alcançou b:  dano_b × (1 − esquiva_ref do ataque)
+crédito_b = min(H_b, E_b) + η · max(0, H_b − E_b)                         η = 0,25
+m         = Σ_b crédito_b ÷ max( Σ_b [min(R_b, E_b) + η·max(0, R_b − E_b)],  Σ_b E_b )
+```
+- **H_b** = cura efetiva mais absorção de dano do boss em b. Sobrecura, escudo que expira sem absorver, autocura e
+  autoescudo valem 0. Só dano do boss conta (nada próprio, ambiental ou amigo).
+- **Vários curadores no mesmo b** dividem `crédito_b` pela parte de cada um. A soma nunca passa do dano real.
+- **Interrupção:** o dano evitado é o E dos alvos que estavam na área do ataque interrompido.
+- **Interceptação ou redirecionamento** (se existir): o dano que o tanque assume no lugar de b conta até `E_b`.
+
+| Cenário (3 aliados + curador puro) | Antiga | Nova η=0 | Nova η=0,25 | Nova η=0,5 |
+|---|---|---|---|---|
+| Legítimo, aliados esquivam bem | 50,0% | 50,0% | 50,0% | 50,0% |
+| Legítimo, aliados na referência | 80,0% | 80,0% | 80,0% | 80,0% |
+| Legítimo, um aliado desajeitado (R = 2E) | 70,6% | 60,0% | 65,0% | 70,0% |
+| **Ciclo:** luta fácil, um aliado se expõe | 66,7% | 36,7% | 44,2% | 51,7% |
+| **Ciclo extremo:** o exposto entra em todos os ataques | 95,2% | 52,5% | 64,4% | 76,2% |
+| Luta fácil sem ciclo | 8,0% | 8,0% | 8,0% | 8,0% |
+| Só sobrecura | 2,0% | 2,0% | 2,0% | 2,0% |
+| Tanque: escudos absorvem 0,15 de cada aliado | 15,0% | 15,0% | 15,0% | 15,0% |
+
+Resultados:
+- O curador legítimo não perde nada, porque cura até E.
+- O aliado desajeitado custa −8% ao curador.
+- Os ciclos perdem de 30% a 50% do crédito.
+- **Resíduo aceito:** um aliado que recebe o dano de referência gera crédito legítimo. O servidor não distingue isso de
+  um aliado mais fraco, e curar esse dano é jogo legítimo.
+- η = 0 (N7) é a opção estrita.
+
+**Tanques:** o crédito vem de escudo em aliados, interceptação, interrupção e dano próprio. O tanque escudando aliados
+chega a 30% de pontuação no exemplo. Um tanque que só apanha, sem mecânica de proteção, não ganha crédito de suporte,
+porque o dano recebido é individual. Se o jogo tiver provocação, o dano que ela tira dos aliados entra como mitigação, até
+o E deles.
+
+**Escudos do boss e mecânicas:**
+```
+d_i = (vida removida_i + escudo removido_i + Σ_m valor_m × parte_i,m) ÷ (H_max + Σ escudos gerados + Σ valores das mecânicas geradas)
+```
+- O valor de cada mecânica é fixo na config do boss e vale uma vez por instância gerada pelo servidor. Nenhuma ação de
+  jogador gera instâncias.
+- Exemplo (escudo de 15% e dois cristais de 5%):
+
+  | Jogador | O que fez | d só com a vida | d com escudo e mecânicas |
+  |---|---|---|---|
+  | A | 60% da vida | 60% | 48% |
+  | B | 40% da vida e o escudo inteiro | 40% | 44% |
+  | C | destruiu os dois cristais | 0% | 8% |
+
+**Relatório pós-batalha (atualiza 4.3):**
+- Campos novos:
+  - `access = { level, accessCategory, rewardCategory, overAccessBonus }`;
+  - `support = { buff, debuff, applications, uptime, beneficiaries, passiveIgnored }`;
+  - `mitigation.byBeneficiary = { { expected, real, credited } }` e `mitigation.excessWeight`;
+  - `damage.shield` e `damage.mechanics`;
+  - `score.parts = { damage, support, mitigation }`.
+- O `ignoredBelowFloor` sai.
+- `score.path` explica a elegibilidade:
+  - `Share`: S ≥ θ(N);
+  - `Effort`: Ŝ ≥ ν e S ≥ θ_min.
+- `score.reason` explica a inelegibilidade:
+  - `NoRelevantAction`;
+  - `BelowThreshold`;
+  - `BelowMinimum` (S < θ_min);
+  - `Defeat`.
+- O `AccessLevel` sai, porque a regra foi rejeitada.
+- O cliente monta o texto a partir do código e dos números. Nada vem do cliente.
+
+| Exemplo | S | θ | Ŝ | Resultado | Categoria de recompensa |
+|---|---|---|---|---|---|
+| End DPS num grupo de 4 | ~25% | 5% | — | `Share` | a do boss |
+| Early preparado com 4 End (Ascended) | 5,4% | 5% | 0,28 | `Share` | Standard +15% |
+| Iniciante 1,00 com 4 End (Ascended) | 4,0% | 5% | 0,20 | `BelowThreshold` | — |
+| Novato em 20 misturados (rodada 1) | 1,7% | 1,5% | — | `Share` | Standard +15% |
+| Curador puro, aliados na referência | 81% | 5% | — | `Share` (mitigação) | a do boss |
+| Presente sem fato relevante | 0 | — | — | `NoRelevantAction` | — |
+
+### 11.6 D10: a normalização da MXP não pode duplicar a F3-a
+
+- **Correção da rodada 1:**
+  - a seção 5 dizia "normalizando pela vida solo **sem** teto";
+  - acima de C, isso já reduz a MXP por `(C/P)^α`, e somado à F3-a a redução seria aplicada duas vezes.
+- A simulação da rodada 1 não tinha o erro: ela usava a vida com teto, então os números de lá valem.
+
+| Poder (Standard, eficiente) | F3-a | MXP/h sem F3-a | Proposto (com teto × F3-a) | Duplicado (sem teto × F3-a) |
+|---|---|---|---|---|
+| 5 | 1,00 | 1 450 | 1 450 | 1 324 |
+| 8 | 0,86 | 1 778 | 1 559 | 1 070 |
+| 12 | 0,65 | 2 031 | 1 387 | 773 |
+| 20 | 0,46 | 2 214 | 1 117 | 514 |
+| 30 | 0,34 | 2 319 | 932 | 396 |
+
+**Regra:**
+- `H_solo = H_itens × K_c × (clamp(P_snapshot, F_c, C_c) ÷ R_c)^α` é a vida que o boss teria contra o jogador sozinho,
+  com teto.
+- A F3-a é aplicada uma única vez.
+- Para quem está acima do acesso, normaliza-se por `H_solo_ref` da categoria acessível (11.4).
+- Os multiplicadores de Mastery são recalibrados depois das durações reais (dono).
+
+### 11.7 D11: variante C com preços por faixa (C2) e variante H (moedas só para o host)
+
+- **C2:** sem bônus de moedas.
+  - preço/uso = κ × margem × (tentativa₁ ÷ tentativa₀) × moedas de uma vitória de referência da categoria;
+  - κ = 0,25 (PROPOSTA);
+  - mínimo de 2% da vitória.
+- **H:** bônus de progressão para todos os elegíveis; bônus de moedas só para o host, com o preço da variante A.
+
+| Categoria (vitória de referência) | Common: bônus, preço/uso (pacote de 5) | Advanced (pacote de 3) | Special (1) | Com κ 0,5 |
+|---|---|---|---|---|
+| Standard (19) | +14%, 0,4 (2) | +25%, 0,6 (2) | +43%, 1,0 (1) | 0,8 / 1,2 / 1,9 |
+| Enhanced (257) | +15%, 5,3 (27) | +27%, 8,2 (25) | +47%, 13,0 (13) | 10,6 / 16,5 / 26,1 |
+| Ascended (960) | +15%, 19,8 (99) | +27%, 30,5 (92) | +49%, 48,0 (48) | 39,5 / 61,0 / 96,1 |
+
+- No Standard, os preços ficam abaixo de 1 moeda. Proposta: preços inteiros, com mínimos de 1 / 2 / 3 moedas por uso no
+  Standard, e as outras categorias pela fórmula, arredondadas para cima.
+
+Moedas por hora com modificador ÷ sem modificador (eficiente):
+
+| Pacote | Duração | Progressão (elegíveis) | C2 criador | C2 grupo 4 | C2 participante | H criador | H grupo 4 | H participante | A grupo 4 |
+|---|---|---|---|---|---|---|---|---|---|
+| Standard: Special | ×1,33 | ×1,18 | ×0,77 | ×0,81 | ×0,82 | ×0,90 | ×0,84 | ×0,82 | ×1,11 |
+| Enhanced: Special + Advanced | ×1,56 | ×1,23 | ×0,59 | ×0,68 | ×0,70 | ×0,77 | ×0,72 | ×0,70 | ×1,11 |
+| Ascended: Advanced×3 | ×1,60 | ×1,23 | ×0,51 | ×0,63 | ×0,67 | ×0,63 | ×0,66 | ×0,67 | ×1,08 |
+| Ascended: Special + Advanced×2 | ×1,83 | ×1,23 | ×0,42 | ×0,56 | ×0,60 | ×0,60 | ×0,60 | ×0,60 | ×1,07 |
+
+Dia do End otimizado (5 h, todas as lutas de Enhanced e Ascended modificadas, poções médias). Líquido da Fase 3: 35 915
+moedas.
+
+| Variante | Solo | Grupo de 4 revezando |
+|---|---|---|
+| C2 κ 0,25 | 20 903 | 23 438 |
+| C2 κ 0,5 | 17 523 | 22 593 |
+| H | 27 600 | 25 113 |
+| A (rodada 1) | 27 600 | 36 527 |
+
+O que os números mostram:
+- Nem C2 nem H dão lucro em revezamento: todas as linhas ficam em ×0,93 ou menos. A variante A dá: ×1,07–1,11.
+- O H suaviza a perda do host (+0,1 a +0,3) e é um sumidouro menor. Mas volta a ter bônus de moedas e um cálculo por host
+  no relatório.
+- O C2 combina com a intenção "gastar moedas para obter progressão e drops", e agora os preços distinguem as faixas na
+  proporção de cerca de 1 : 1,5 : 2,4.
+- **Acima do acesso:** o iniciante elegível num Ascended com Special + Advanced + Advanced recebe por vitória 57 → 109 XP
+  (Standard × (1 + 0,15 + 1,03)), numa luta ×1,83 mais longa. O bônus soma com o de acesso e com as poções.
+
+**Recomendação (N8):** C2 com κ 0,25 e preços inteiros. O H fica como alternativa se a telemetria mostrar que o host
+desiste de usar modificadores.
+
+### 11.8 D12 e D13
+
+**D12:** multiplicador = 1 + Σ poções + Σ modificadores + bônus de acesso, sem teto. O `xpMultiplier` reservado vira mais
+uma origem, "Modifier", com escopo do encontro.
+
+**D13, confirmação da FIFO (REAL):**
+- No `ArenaService`, a reserva direta só acontece com a arena livre (`Idle`) **e** a fila vazia. Em qualquer outro caso o
+  pedido entra no fim da fila.
+- No fim do encontro, a arena passa por `Cleanup` e depois `Idle`, e a fila avança no mesmo passo. Ninguém pega a arena
+  livre por fora da fila.
+- O teste `tests/specs/Arena.spec.luau` "after a victory the body despawns, the arena frees up and the queue advances"
+  cobre o caso (TESTADO, teste já existente): o host que pede vez depois da vitória fica atrás de quem pediu durante a
+  luta.
+- Observação: o host pode pedir vez durante a própria luta. Ele entra no fim da fila naquele momento, atrás de quem já
+  esperava e à frente de quem pedir depois. É a FIFO por ordem de pedido. Assim, quem pede no início de cada luta encadeia
+  bosses enquanto ninguém pedir antes dele.
+
+**D13, moedas/h × 24 e a tabela de bots:**
+- As duas colunas usavam **perfis diferentes**:
+  - **Moedas/h:** jogador eficiente, com 60 s fixos por tentativa no Standard.
+  - **Bot:** perfil otimizado com piora de execução:
+    - tempo fixo ×0,6 (36 s: reinvoca na hora, sem pausa nem deslocamento perdido);
+    - luta ×0,96 do eficiente;
+    - p −0,05.
+- Nenhuma fonte extra entra no bot: a diferença é só o ritmo.
+
+| Poder | Eficiente × 24 | Bot × 24 | Bot ÷ eficiente |
+|---|---|---|---|
+| 1 | 10 099 | 11 938 | 1,18 |
+| 12 | 20 858 | 29 232 | 1,40 |
+| 30 | 23 808 | 37 139 | 1,56 |
+
+Com poder alto a luta fica curta e o tempo fixo domina a tentativa. Por isso a vantagem do bot cresce com o poder.
+
+### 11.9 Decisões novas ou abertas para o dono
+
+1. **N1, composições leves:**
+   - (a) XP × `clamp(H_itens ÷ H_ref_c, 0,5, 1,25)` (recomendado);
+   - (b) mínimo de itens por categoria;
+   - (c) aceitar.
+2. **N2, D5:** dano por alvo com β 0,3 (recomendado) ou uniforme.
+3. **N3, acima do acesso:** R1 por vitória com 15% (recomendado) ou R2 proporcional à duração.
+4. **N4, MXP de quem não é elegível:** continua por fato (recomendado) ou passa a exigir a E3.
+5. **N5, não contabilizado:** não é alvo do boss (recomendado) ou "receber dano ativa".
+6. **N6, suporte:** N0 com guardas (recomendado) ou manter a normalização pelo poder médio (N1).
+7. **N7, excesso de cura:** η = 0,25 (recomendado) ou 0 (estrito).
+8. **N8, modificadores:** C2 com κ 0,25 e preços inteiros (recomendado) ou H.
+9. **N9, cancelamento pelo Dash:** consome a recarga da skill (recomendado)?
+
+Depois das respostas, o próximo passo é o plano de implementação em fases:
+- a D2 vai como tarefa de segurança separada;
+- `EncounterScaling` e `BossAI` precisam de coordenação com o Desktop: seleção de alvos, `Kd`, esquiva de referência por
+  ataque e mecânicas.

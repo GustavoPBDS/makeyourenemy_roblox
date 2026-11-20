@@ -164,4 +164,36 @@ return {
 	-- PHASE3 End optimized day (SIMULATION_ECONOMY section 7): average potion bonuses
 	-- and spend, net coins per played day.
 	EndDay = { hours = 5, potionBonus = 0.19, potionSpend = 4391, net = 35915, mix = { Enhanced = 0.3, Ascended = 0.5, Guardian = 0.2 } },
+
+	-- Round 2 (owner decisions of 2026-11-20, read by phase4_round2.luau).
+	Round2 = {
+		-- OWNER: create Standard at level 1, Enhanced at 30, Ascended at 60; anyone may
+		-- join any category inside the 15 s window. An eligible player above their own
+		-- access is rewarded as the highest category they can create, plus up to 15%
+		-- (flat: never per category exceeded).
+		OverAccess = {
+			Bonus = 0.15,
+			BonusSweep = { 0, 0.10, 0.15 },
+			CreateLevel = { Standard = 1, Enhanced = 30, Ascended = 60 },
+			Order = { "Standard", "Enhanced", "Ascended" },
+		},
+		-- Late activation: share of the boss health still left when a participant acts
+		-- for the first time (the scale is applied before that action resolves).
+		LateFractions = { 1, 0.75, 0.5, 0.25, 0.1, 0.03 },
+		-- Support credit study (PROPOSALS to compare).
+		Support = {
+			AuthorKappa = 2, -- "author" normalisation: min(1, kappa * P_author / P_beneficiary)
+			ImpactU0 = 0.3, -- "sustained impact" weight: min(1, uptime / U0)
+			CountExp = 0.5, -- "beneficiary count": k-th largest credit * k^-CountExp
+			Excess = 0.25, -- PROPOSAL: healing above the beneficiary's expected need counts at this weight
+			ExcessSweep = { 0, 0.25, 0.5 },
+			DodgeRef = 0.5, -- HYPOTHESIS: expected need = damage of the attacks that reached the player * (1 - DodgeRef)
+		},
+		-- HYPOTHESIS: a boss shield phase and destructible mechanics, valued as a share of
+		-- the boss health by the boss config (fixed per spawned instance).
+		Mechanics = { Shield = 0.15, Crystal = 0.05, Crystals = 2 },
+		-- Variant C2 price per use = Kappa * margin * (attempt ratio) * coins of a reference win.
+		ModifierPriceKappa = 0.25,
+		ModifierPriceKappaSweep = { 0.25, 0.5 },
+	},
 }
