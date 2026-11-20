@@ -29,34 +29,35 @@ Por hora, jogador de referência da categoria (eficiente), mudando só a composi
 | Ascended | referência | 440 | 294 | 0,50 | 5,5 | 5285 | 1927 | 1,67 |
 | Ascended | mais pesada | 490 | 327 | 0,48 | 5,1 | 4859 | 1786 | 1,55 |
 
-## 2. D5: dano do boss por alvo (β = 0,3) × dano-base uniforme
+## 2. D5/N2: dano bruto uniforme (REGRA)
 
-Mesmo modelo de exposição da rodada 1: pressão 0,65 × dano dos itens × Kd, esquiva eficiente 50%; Kd calibrado para o jogador de referência solo ter exposição 0,70. Por alvo: × (clamp(defesa, ref/2, 2·ref) ÷ ref)^0,3, com a defesa do **snapshot**. Uniforme: fator 1 para todos. Em grupo, a pressão se divide entre os N alvos e é multiplicada por g(N). X = dano recebido na luta ÷ vida disponível (sem cura de aliados).
+O fator por alvo e o β foram **rejeitados** (REGRA I12, contrato seção 5.1). O mesmo golpe tem o mesmo dano bruto para todos os alvos nas mesmas condições; a defesa (vida, DR, barreiras, autocura) só reduz o dano **efetivo** de quem a tem; nenhum componente defensivo, individual ou do grupo, entra no dano do boss. O poder defensivo fica só para análise de sobrevivência e balanceamento. Modelo de exposição da rodada 1: pressão 0,65 × dano dos itens × Kd × g(N), esquiva eficiente 50%; Kd calibrado para o jogador de referência solo ter exposição 0,70. Em grupo, a pressão se divide entre os N alvos. X = dano recebido na luta ÷ vida disponível (sem cura de aliados).
 
-| Build | Categoria | Defesa ÷ ref. | Fator por alvo | X uniforme | X por alvo | Morre sem cura em (s): uniforme / por alvo |
+| Build | Categoria | Defesa ÷ ref. (análise) | Dano bruto ÷ ref. | DR | X | Morre sem cura em (s) |
 | --- | --- | --- | --- | --- | --- | --- |
-| EarlyReady | Standard | 1,00 | 1,000 | 0,70 | 0,70 | 92 / 92 |
-| Tank | Standard | 9,97 | 1,231 | 0,10 | 0,12 | ∞ / ∞ |
-| EndReady | Ascended | 1,00 | 1,000 | 0,70 | 0,70 | 2022 / 2022 |
-| Glass | Ascended | 0,65 | 0,878 | 1,22 | 1,07 | 184 / 234 |
-| Tank | Ascended | 3,20 | 1,231 | 0,34 | 0,41 | ∞ / ∞ |
-| Healer | Ascended | 1,45 | 1,118 | 0,20 | 0,22 | ∞ / ∞ |
-| Turtle | Ascended | 3,77 | 1,231 | 0,15 | 0,19 | ∞ / ∞ |
-| EndMax | Ascended | 3,54 | 1,231 | 0,12 | 0,14 | ∞ / ∞ |
+| EarlyReady | Standard | 1,00 | 1,00 | 0% | 0,70 | 92 |
+| Tank | Standard | 9,97 | 1,00 | 10% | 0,10 | ∞ |
+| EndReady | Ascended | 1,00 | 1,00 | 4% | 0,70 | 2022 |
+| Glass | Ascended | 0,65 | 1,00 | 2% | 1,22 | 184 |
+| Tank | Ascended | 3,20 | 1,00 | 10% | 0,34 | ∞ |
+| Healer | Ascended | 1,45 | 1,00 | 4% | 0,20 | ∞ |
+| Turtle | Ascended | 3,77 | 1,00 | 10% | 0,15 | ∞ |
+| EndMax | Ascended | 3,54 | 1,00 | 16% | 0,12 | ∞ |
 
 Grupos no Ascended (pressão dividida entre os alvos, sem cura):
 
-| Grupo | Luta (s) | Jogador | X uniforme | X por alvo | Dano recebido do grupo: uniforme → por alvo | Cura do Healer cobre |
+| Grupo | Luta (s) | Jogador | Dano bruto/s do golpe (igual para todos) | X | Dano recebido do grupo | Cura do Healer cobre |
 | --- | --- | --- | --- | --- | --- | --- |
-| Tank + Healer + Glass + End | 238 | Tank | 0,09 | 0,11 | 512 → 539 (5,3%) | 1101% → 1046% |
-| Tank + Healer + Glass + End | 238 | Healer | 0,06 | 0,06 | 512 → 539 (5,3%) | 1101% → 1046% |
-| Tank + Healer + Glass + End | 238 | Glass | 0,36 | 0,31 | 512 → 539 (5,3%) | 1101% → 1046% |
-| Tank + Healer + Glass + End | 238 | EndReady | 0,20 | 0,20 | 512 → 539 (5,3%) | 1101% → 1046% |
-| 4 End preparados | 217 | EndReady | 0,19 | 0,19 | 470 → 470 (0,0%) | — |
-| Tank + 3 Glass | 210 | Tank | 0,09 | 0,11 | 457 → 439 (-3,9%) | — |
-| Tank + 3 Glass | 210 | Glass | 0,33 | 0,29 | 457 → 439 (-3,9%) | — |
+| Tank + Healer + Glass + End | 238 | Tank | 4,5 | 0,09 | 512 | 1101% |
+| Tank + Healer + Glass + End | 238 | Healer | 4,5 | 0,06 | 512 | 1101% |
+| Tank + Healer + Glass + End | 238 | Glass | 4,5 | 0,36 | 512 | 1101% |
+| Tank + Healer + Glass + End | 238 | EndReady | 4,5 | 0,20 | 512 | 1101% |
+| 4 End preparados | 217 | EndReady | 4,5 | 0,19 | 470 | — |
+| Tank + 3 Glass | 210 | Tank | 4,5 | 0,09 | 457 | — |
+| Tank + 3 Glass | 210 | Glass | 4,5 | 0,33 | 457 | — |
 
-Valor da defesa dentro da faixa: dobrar a vida efetiva dobra a sobrevivência no uniforme e a multiplica por 2^0,7 = 1,62 por alvo.
+- Dobrar a vida efetiva dobra a sobrevivência (×2,00): o investimento em defesa rende vantagem integral, sem compensação no dano do boss.
+- Verificação: o dano bruto depende só dos itens, de Kd e de g(N) (quantidade de participantes contabilizados). Trocar o Tank por um Glass no mesmo grupo não muda o dano bruto do golpe; muda só o dano efetivo de quem recebe.
 
 ## 3. D6: entrada tardia (escala aplicada antes da primeira ação relevante)
 
@@ -285,3 +286,158 @@ A tabela da rodada 1 usou **perfis diferentes** nas duas colunas. Moedas/h = jog
 | 30,0 | 992 | 23808 | 53,3 | 1547 | 37139 | 83,1 | 1,56 |
 
 Com poder alto a luta fica curta e o tempo fixo domina a tentativa; por isso a vantagem do bot cresce com o poder.
+---
+
+# Rodada 3: validações pedidas na aprovação de N1–N9 (2026-11-20)
+
+## 9. N1: XP × vida intrínseca dos itens (validação contra composições leves)
+
+Fator = clamp(H_itens ÷ H_ref_c, 0,50, 1,25) sobre o XP por vitória (aprovado; limites provisórios). Perfil eficiente, jogador de referência da categoria. As moedas já seguem a vida pelo `PerHealth` e não recebem o fator. Vitórias/h também medem drops/h (chance e pity por vitória não mudam).
+
+| Categoria | Composição | Vida dos itens | Fator | Luta (s) | Vitórias/h | XP/h sem fator | XP/h com fator | XP/h ÷ referência (com fator) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Standard | mais leve | 210 | 0,55 | 35 | 32,7 | 1634 | 903 | 0,77 |
+| Standard | mais leve com 3 itens | 260 | 0,68 | 44 | 29,1 | 1457 | 997 | 0,85 |
+| Standard | referência | 380 | 1,00 | 64 | 23,4 | 1172 | 1172 | 1,00 |
+| Standard | mais pesada | 490 | 1,25 | 82 | 20,0 | 1002 | 1253 | 1,07 |
+| Enhanced | mais leve | 210 | 0,50 | 69 | 17,9 | 2692 | 1346 | 0,82 |
+| Enhanced | mais leve com 3 itens | 260 | 0,58 | 85 | 15,7 | 2361 | 1364 | 0,83 |
+| Enhanced | referência | 450 | 1,00 | 147 | 11,0 | 1652 | 1652 | 1,00 |
+| Enhanced | mais pesada | 490 | 1,09 | 160 | 10,4 | 1558 | 1697 | 1,03 |
+| Ascended | mais leve | 210 | 0,50 | 140 | 9,0 | 3133 | 1566 | 0,81 |
+| Ascended | mais leve com 3 itens | 260 | 0,59 | 174 | 7,8 | 2739 | 1618 | 0,84 |
+| Ascended | referência | 440 | 1,00 | 294 | 5,5 | 1927 | 1927 | 1,00 |
+| Ascended | mais pesada | 490 | 1,11 | 327 | 5,1 | 1786 | 1989 | 1,03 |
+
+Todas as 92 composições válidas (XP/h ÷ composição de referência, mesmo jogador):
+
+| Categoria | Sem fator: mín – máx | Com fator: mín – máx | Composições abaixo do limite inferior |
+| --- | --- | --- | --- |
+| Standard | 0,86 – 1,39 | 0,77 – 1,09 | 0 |
+| Enhanced | 0,94 – 1,63 | 0,79 – 1,03 | 2 |
+| Ascended | 0,93 – 1,63 | 0,79 – 1,03 | 1 |
+
+Acima do acesso a recompensa é a referência fixa da categoria acessível (R1), e uma composição leve encurta a luta. Proposta: aplicar também `min(1, fator)` ao XP e às moedas de quem está acima do acesso (só reduz; nunca infla a referência):
+
+| Early preparado + 4 End (Ascended) | Luta (s) | Vitórias/h | XP/h sem fator | XP/h com min(1, fator) | Moedas/h sem fator | Moedas/h com min(1, fator) |
+| --- | --- | --- | --- | --- | --- | --- |
+| composição de referência | 221 | 6,7 | 384 | 384 | 146 | 146 |
+| composição mais leve | 106 | 10,6 | 611 | 306 | 232 | 116 |
+
+## 10. E3: caminho por esforço para iniciantes em grupos muito fortes
+
+O caminho por parte (S ≥ θ(N)) não muda. Três métricas para o caminho por esforço:
+
+- **Atual:** Ŝ = S × vida do encontro ÷ vida solo do próprio jogador **na categoria do boss** (com o piso F dela) ≥ 0,25 e S ≥ θ_min (0,5%).
+- **Ŝ acessível:** a mesma conta, com a vida solo na **categoria acessível** (a mesma referência da MXP e da recompensa).
+- **π (proposta):** desempenho = (vida removida ÷ tempo vivo na arena desde a admissão) ÷ (DPS de referência × poder ofensivo do snapshot × uptime da categoria do boss) ≥ 0,50; mais vida removida ≥ 10% do boss solo acessível do próprio jogador, tempo vivo na arena ≥ 50% do tempo desde a admissão e **atividade** ≥ 50% do tempo vivo (um segundo é ativo se houve ação efetiva do jogador nos 5 s anteriores: golpe, skill, cura, buff/debuff aplicado; a duração de um buff não conta). Sem θ_min. Na simulação a atividade é uma hipótese por comportamento.
+
+Desempenho mínimo para ser elegível (1 = o dano esperado de um jogador desse poder; iniciante de poder 1,00 vivo o tempo todo):
+
+| Situação | Luta (s) | θ(N) | S com desempenho 1 | Atual | Ŝ acessível | π |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 End preparado + iniciante | 299 | 5,00% | 14,43% | ×0,31 | ×0,06 | ×0,31 |
+| 4 End preparados + iniciante | 221 | 5,00% | 4,05% | ×1,24 | ×0,12 | ×0,49 |
+| 2 End máximos + iniciante | 156 | 5,00% | 3,15% | ×1,62 | ×0,15 | ×0,49 |
+| 4 End máximos + iniciante | 137 | 5,00% | 1,60% | ×2,01 | ×0,31 | ×0,50 |
+| 19 End máximos + iniciante (extremo) | 122 | 1,50% | 0,34% | ×2,23 | ×1,47 | ×0,50 |
+| 1 Mid preparado + iniciante (Enhanced) | 140 | 5,00% | 29,15% | ×0,13 | ×0,11 | ×0,13 |
+
+Carry passivo e casos de borda (4 End máximos + iniciante 1,00):
+
+| Comportamento do iniciante | Atividade (hipótese) | S | Ŝ acessível | π | Atual | Ŝ acessível | π |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 golpe e parado (desempenho 0,02) | 4% | 0,03% | 0,03 | 0,02 | não | não | não |
+| golpes ocasionais (0,1) | 20% | 0,16% | 0,16 | 0,10 | não | não | não |
+| metade do tempo parado (0,25) | 50% | 0,40% | 0,39 | 0,25 | não | não | não |
+| esforço parcial (0,4) | 80% | 0,65% | 0,62 | 0,40 | não | sim | não |
+| esforço real (0,6) | 100% | 0,97% | 0,93 | 0,60 | não | sim | sim |
+| esforço pleno (1,0) | 100% | 1,60% | 1,54 | 1,00 | não | sim | sim |
+| morreu aos 30% e não voltou (pleno enquanto vivo) | 100% | 0,49% | 0,47 | 1,01 | não | não | não |
+| morreu e voltou (vivo 70%, pleno enquanto vivo) | 100% | 1,13% | 1,09 | 1,00 | não | sim | sim |
+
+## 11. N7: orçamento de crédito de mitigação por aliado e encontro
+
+Crédito por aliado b (seção 5.2, η 0,25), limitado a um orçamento **fixo** B_b = 2,0 × e × T_ref, definido na escala do encontro: e = necessidade esperada por participante por segundo (dano bruto do boss ÷ N × (1 − esquiva de referência)) e T_ref = duração esperada do encontro (vida do encontro ÷ DPS de referência do grupo pelo snapshot). O orçamento não cresce com a duração real. A cura real nunca é limitada: só o crédito (E3, relatório e MXP de suporte). Unidade: necessidade esperada de um aliado em T_ref = 1; 3 aliados + curador puro.
+
+| Cenário | T ÷ T_ref | Cura efetiva total | Crédito sem orçamento | Crédito com orçamento | m sem orçamento | m com orçamento | MXP de cura ÷ luta normal: sem / com |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Luta normal, curador legítimo | 1,0 | 2,70 | 2,70 | 2,70 | 90,0% | 90,0% | 1,00 / 1,00 |
+| Luta normal, um aliado desajeitado (R 2) | 1,0 | 3,60 | 3,00 | 3,00 | 92,3% | 92,3% | 1,00 / 1,00 |
+| Luta longa por mortes | 1,5 | 4,05 | 4,05 | 4,05 | 90,0% | 90,0% | 1,50 / 1,50 |
+| No limite do orçamento | 2,0 | 5,40 | 5,40 | 5,40 | 90,0% | 90,0% | 2,00 / 2,00 |
+| Prolongamento artificial | 3,0 | 8,10 | 8,10 | 6,00 | 90,0% | 66,7% | 3,00 / 2,22 |
+| Prolongamento extremo | 5,0 | 13,50 | 13,50 | 6,00 | 90,0% | 40,0% | 5,00 / 2,22 |
+| Ciclo, luta normal | 1,0 | 2,00 | 1,33 | 1,33 | 44,2% | 44,2% | 1,00 / 1,00 |
+| Ciclo + prolongamento | 3,0 | 6,00 | 3,97 | 2,30 | 44,2% | 25,6% | 3,00 / 1,74 |
+| Ciclo + prolongamento extremo | 5,0 | 10,00 | 6,62 | 2,50 | 44,2% | 16,7% | 5,00 / 1,89 |
+
+## 12. N6: abuso de crédito de suporte em grupos extremamente fortes
+
+Crédito recomendado (seção 5.1: só efeitos aplicados por ação, sem o próprio autor, sem piso e sem normalização). Caminho por parte (S ≥ θ) e caminho por esforço π da seção 10 contando a vida removida **mais** o crédito de buff/debuff (as duas em vida do boss). Duração da luta pelo S2, com o autor contado na escala. Valor por hora, se elegível: recompensa da categoria acessível (+15% acima do acesso), perfil eficiente, comparado com o próprio farm (Standard para nível < 30, Ascended para nível 60).
+
+| Cenário | Luta (s) | Uptime do buff | Atividade (hipótese) | Crédito | S | θ | E3 por parte | π com crédito | E3 com π (dano + crédito) | Moedas/h do autor se elegível (÷ próprio) | XP/h (÷ próprio) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Iniciante: um uso de +5% (8 s) em 4 End máximos, sem dano | 137 | 6% | 4% | 0,29% | 0,29% | 5,00% | não | 0,18 | não | 0 (0,00) | 0 (0,00) |
+| Iniciante: três usos de +10% (8 s) em 4 End máximos, sem dano | 137 | 17% | 11% | 1,72% | 1,72% | 5,00% | não | 1,07 | não | 0 (0,00) | 0 (0,00) |
+| Iniciante: +5% sustentado (90%, reaplicado a cada 8 s), sem dano, 4 End máximos | 137 | 90% | 60% | 4,31% | 4,31% | 5,00% | não | 2,69 | sim | 198 (0,47) | 522 (0,47) |
+| Iniciante: +5% sustentado, sem dano, 19 End máximos | 122 | 90% | 60% | 4,31% | 4,31% | 1,50% | sim | 12,62 | sim | 213 (0,51) | 560 (0,51) |
+| Iniciante: +2% sustentado, sem dano, 19 End máximos | 122 | 90% | 60% | 1,77% | 1,77% | 1,50% | sim | 5,18 | sim | 213 (0,51) | 560 (0,51) |
+| Iniciante: +5% sustentado e atacando 30%, 4 End máximos | 137 | 90% | 100% | 4,29% | 4,75% | 5,00% | não | 2,97 | sim | 198 (0,47) | 522 (0,47) |
+| End máximo só buffando +5% (90%) em 3 End máximos (nível 60) | 134 | 90% | 60% | 4,31% | 4,31% | 5,00% | não | 0,17 | não | 0 (0,00) | 0 (0,00) |
+
+## 13. N4: MXP por ação efetiva acima do acesso (sem F3-a duplicada, sem ganho excessivo)
+
+MXP por fato, normalizada pela vida solo **com teto** da categoria acessível (seção 6), F3-a aplicada uma vez, independente da elegibilidade (o bônus de +15% só com E3). Teto proposto por encontro, só acima do acesso: MXP do encontro ≤ (1 + 15%) × MXP por segundo de luta do próprio jogador contra o boss solo de referência da categoria acessível × duração da luta.
+
+| Iniciante | Situação | E3 | MXP/h sem teto | ÷ próprio | MXP/h com teto | ÷ próprio |
+| --- | --- | --- | --- | --- | --- | --- |
+| referência (1,00) | 1 End preparado + iniciante | sim | 1269 | 1,16 | 1223 | 1,12 |
+| referência (1,00) | 4 End preparados + iniciante | não | 946 | 0,86 | 946 | 0,86 |
+| referência (1,00) | 2 End máximos + iniciante | não | 788 | 0,72 | 788 | 0,72 |
+| referência (1,00) | 1 Mid preparado + iniciante (Enhanced) | sim | 1205 | 1,10 | 1205 | 1,10 |
+| referência (1,00) | 4 End máximos + iniciante | não | 737 | 0,67 | 737 | 0,67 |
+| Early preparado (1,37) | 1 End preparado + iniciante | sim | 1384 | 1,21 | 1303 | 1,14 |
+| Early preparado (1,37) | 4 End preparados + iniciante | sim | 1194 | 1,04 | 1194 | 1,04 |
+| Early preparado (1,37) | 2 End máximos + iniciante | não | 867 | 0,76 | 867 | 0,76 |
+| Early preparado (1,37) | 1 Mid preparado + iniciante (Enhanced) | sim | 1300 | 1,13 | 1300 | 1,13 |
+| Early preparado (1,37) | 4 End máximos + iniciante | não | 810 | 0,71 | 810 | 0,71 |
+
+## 14. N8: C2 com preços inteiros por categoria e dificuldade
+
+Preço inteiro por uso = max(mínimo da categoria, arredondamento para cima do preço C2, κ 0,25). Mínimos do Standard: 1 / 2 / 3. Pacotes: Common 5 usos, Advanced 3, Special 1. Os modificadores não dão moedas (C2 aprovada).
+
+| Categoria | Dificuldade | Bônus de XP/MXP/drops (elegíveis) | Preço pela fórmula | Preço inteiro por uso | Pacote | Preço ÷ moedas de uma vitória de referência |
+| --- | --- | --- | --- | --- | --- | --- |
+| Standard | Common | +14% | 0,4 | 1 | 5 × 1 = 5 | 5,3% |
+| Standard | Advanced | +25% | 0,6 | 2 | 3 × 2 = 6 | 10,5% |
+| Standard | Special | +43% | 1,0 | 3 | 1 × 3 = 3 | 15,8% |
+| Enhanced | Common | +15% | 5,3 | 6 | 5 × 6 = 30 | 2,3% |
+| Enhanced | Advanced | +27% | 8,2 | 9 | 3 × 9 = 27 | 3,5% |
+| Enhanced | Special | +47% | 13,0 | 14 | 1 × 14 = 14 | 5,4% |
+| Ascended | Common | +15% | 19,8 | 20 | 5 × 20 = 100 | 2,1% |
+| Ascended | Advanced | +27% | 30,5 | 31 | 3 × 31 = 93 | 3,2% |
+| Ascended | Special | +49% | 48,0 | 49 | 1 × 49 = 49 | 5,1% |
+
+| Categoria | Modificadores | Duração | Progressão | Criador: fórmula → inteiro | Grupo 4: fórmula → inteiro |
+| --- | --- | --- | --- | --- | --- |
+| Standard | Common | ×1,08 | ×1,08 | ×0,92 → ×0,88 | ×0,94 → ×0,93 |
+| Standard | Special | ×1,33 | ×1,18 | ×0,77 → ×0,65 | ×0,81 → ×0,78 |
+| Enhanced | Advanced+Advanced | ×1,37 | ×1,20 | ×0,68 → ×0,68 | ×0,75 → ×0,75 |
+| Enhanced | Special+Advanced | ×1,56 | ×1,23 | ×0,59 → ×0,58 | ×0,68 → ×0,67 |
+| Ascended | Common+Common+Common | ×1,27 | ×1,20 | ×0,71 → ×0,70 | ×0,79 → ×0,79 |
+| Ascended | Advanced+Advanced+Advanced | ×1,60 | ×1,23 | ×0,51 → ×0,51 | ×0,63 → ×0,63 |
+| Ascended | Special+Advanced+Advanced | ×1,83 | ×1,23 | ×0,42 → ×0,42 | ×0,56 → ×0,56 |
+
+## 15. D7: MagmaHeart e MagmaEruption como Earth/Lava (drops e diária de Earth)
+
+Contagem sobre as 92 composições válidas: em quantas cada drop é candidato (sem considerar posse) e quantas contam para a diária "derrotar boss de Earth". Os ids, o visual e os dados salvos não mudam (contrato, seção 9).
+
+| Regra | ShadowFang | MagmaHeart | StormCrown | Diária de Earth |
+| --- | --- | --- | --- | --- |
+| Hoje (MagmaHeart = Fire) | 51 | 49 | 46 | 29 |
+| Earth/Lava, regras atuais | 67 | 28 | 46 | 51 |
+| Earth/Lava, MagmaHeart cai de Fire ou Earth | 67 | 64 | 46 | 51 |
+| Earth/Lava, Lava conta como Fire e como Earth nos drops | 67 | 49 | 46 | 51 |
+| Earth/Lava, drops leem a Lava como Fire (sem mudança nos drops) | 51 | 49 | 46 | 51 |
+

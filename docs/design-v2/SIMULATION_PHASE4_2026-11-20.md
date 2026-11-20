@@ -155,7 +155,7 @@ Piso F só no maior termo (PROPOSTA: extras contam pela capacidade real) × piso
 
 ## 7. Dano do boss, sobrevivência e builds dependentes de cura
 
-Exposição X = dano recebido na luta ÷ vida disponível (vida + regeneração/autocura/autoescudo ao longo da luta) com DR. X < 1 sobrevive em média. Pressão = 0.65 × dano do boss/s em alcance corpo a corpo (hipótese), esquiva do perfil eficiente (50%). Kd calibrado para o jogador de referência ter X = 0.7. Fator por alvo = (defesa ÷ ref.)^0.3, faixa ×2.
+Exposição X = dano recebido na luta ÷ vida disponível (vida + regeneração/autocura/autoescudo ao longo da luta) com DR. X < 1 sobrevive em média. Pressão = 0.65 × dano do boss/s em alcance corpo a corpo (hipótese), esquiva do perfil eficiente (50%). Kd calibrado para o jogador de referência ter X = 0.7. Dano bruto uniforme (REGRA I12): o mesmo golpe vale igual para todos os alvos; a defesa só reduz o dano efetivo de quem a tem (DR, vida, sustento).
 
 | Categoria | Dano dos itens | Kd (× dano dos itens) | Dano/s no jogador de referência (sem esquiva) | Hoje (dano dos itens, solo) |
 | --- | --- | --- | --- | --- |
@@ -167,22 +167,22 @@ Exposição X = dano recebido na luta ÷ vida disponível (vida + regeneração/
 | GreaterGuardian | 40 | 0.12 | 3.1 | 26.0 |
 | AncientGuardian | 40 | 0.69 | 17.9 | 26.0 |
 
-| Build | Standard | Enhanced | Ascended | Ascended casual | Ascended sem fator de defesa |
-| --- | --- | --- | --- | --- | --- |
-| REF | 0.86 | 1.82 | 14.54 | 20.36 | 17.90 |
-| EarlyReady | 0.70 | 1.23 | 7.32 | 10.24 | 9.01 |
-| MidReady | 0.44 | 0.70 | 2.16 | 3.02 | 2.65 |
-| EndReady | 0.16 | 0.28 | 0.70 | 0.98 | 0.70 |
-| EndMax | 0.03 | 0.04 | 0.14 | 0.20 | 0.12 |
-| Glass | 0.19 | 0.32 | 1.07 | 1.50 | 1.22 |
-| Tank | 0.12 | 0.16 | 0.41 | 0.58 | 0.34 |
-| Healer | 0.12 | 0.12 | 0.22 | 0.31 | 0.20 |
-| Buffer | 0.21 | 0.32 | 0.72 | 1.01 | 0.72 |
-| Hybrid | 0.19 | 0.31 | 0.71 | 1.00 | 0.71 |
-| Turtle | 0.09 | 0.09 | 0.19 | 0.26 | 0.15 |
-| Mobile | 0.19 | 0.30 | 0.71 | 1.00 | 0.71 |
+| Build | Standard | Enhanced | Ascended | Ascended casual |
+| --- | --- | --- | --- | --- |
+| REF | 0.91 | 2.18 | 17.90 | 25.06 |
+| EarlyReady | 0.70 | 1.39 | 9.01 | 12.61 |
+| MidReady | 0.39 | 0.70 | 2.65 | 3.72 |
+| EndReady | 0.13 | 0.22 | 0.70 | 0.98 |
+| EndMax | 0.02 | 0.03 | 0.12 | 0.16 |
+| Glass | 0.15 | 0.29 | 1.22 | 1.71 |
+| Tank | 0.10 | 0.13 | 0.34 | 0.47 |
+| Healer | 0.10 | 0.10 | 0.20 | 0.28 |
+| Buffer | 0.17 | 0.26 | 0.72 | 1.01 |
+| Hybrid | 0.15 | 0.25 | 0.71 | 1.00 |
+| Turtle | 0.07 | 0.07 | 0.15 | 0.21 |
+| Mobile | 0.15 | 0.25 | 0.71 | 1.00 |
 
-Glass (Ascended, eficiente) recebendo a cura de um Healer (HP/s = 23.7): X = 0.06 (sem cura 1.07).
+Glass (Ascended, eficiente) recebendo a cura de um Healer (HP/s = 23.7): X = 0.07 (sem cura 1.22).
 
 ## 8. Contribuição e elegibilidade
 

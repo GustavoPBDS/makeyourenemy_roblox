@@ -1,9 +1,11 @@
 -- Phase 4, round 2: the owner's decisions of 2026-11-20 applied to the planning
 -- simulation. Reuses phase4_model.luau and phase4_params.luau (Round2 block).
--- Sections: K on a fixed reference health (D3), per-target x uniform boss damage
--- (D5), late activation (D6), rewards above one's access level (D6), support
+-- Sections: K on a fixed reference health (D3), uniform raw boss damage
+-- (D5/N2, the per-target factor was rejected), late activation (D6), rewards above one's access level (D6), support
 -- credit and healing loops (D8/D9), MXP normalisation and F3-a (D10), modifier
--- prices and the host-only coin variant (D11), bots (D13).
+-- prices and the host-only coin variant (D11), bots (D13). Round 3 (sections
+-- 9-15): N1 light compositions, E3 effort path, N7 credit budget, N6 strong
+-- groups, N4 MXP cap above access, N8 integer prices, D7 MagmaHeart Earth/Lava.
 -- Prints Markdown. Nothing here changes the game. Run:
 --   .tools\lune\lune.exe run tools/sim/phase4_round2
 local Env = require("../../tests/harness/Env")
@@ -236,10 +238,10 @@ for _, catId in { "Standard", "Ascended" } do
 end
 line()
 
----------------------------------------------------------------- 2. D5
-line("## 2. D5: dano do boss por alvo (β = 0,3) × dano-base uniforme")
+---------------------------------------------------------------- 2. D5 / N2
+line("## 2. D5/N2: dano bruto uniforme (REGRA)")
 line()
-line(`Mesmo modelo de exposição da rodada 1: pressão {f(H.Pressure)} × dano dos itens × Kd, esquiva eficiente {pct(H.Dodge.efficient, 0)}; Kd calibrado para o jogador de referência solo ter exposição {f(H.ReferenceExposure)}. Por alvo: × (clamp(defesa, ref/2, 2·ref) ÷ ref)^{f(H.Beta, 1)}, com a defesa do **snapshot**. Uniforme: fator 1 para todos. Em grupo, a pressão se divide entre os N alvos e é multiplicada por g(N). X = dano recebido na luta ÷ vida disponível (sem cura de aliados).`)
+line(`O fator por alvo e o β foram **rejeitados** (REGRA I12, contrato seção 5.1). O mesmo golpe tem o mesmo dano bruto para todos os alvos nas mesmas condições; a defesa (vida, DR, barreiras, autocura) só reduz o dano **efetivo** de quem a tem; nenhum componente defensivo, individual ou do grupo, entra no dano do boss. O poder defensivo fica só para análise de sobrevivência e balanceamento. Modelo de exposição da rodada 1: pressão {f(H.Pressure)} × dano dos itens × Kd × g(N), esquiva eficiente {pct(H.Dodge.efficient, 0)}; Kd calibrado para o jogador de referência solo ter exposição {f(H.ReferenceExposure)}. Em grupo, a pressão se divide entre os N alvos. X = dano recebido na luta ÷ vida disponível (sem cura de aliados).`)
 line()
 local function kdOf(catId: string): number
 	local k, c = cal[catId], catById[catId]
@@ -247,44 +249,39 @@ local function kdOf(catId: string): number
 	local avail = refStats.MaxHealth + (refStats.HealthRegen * refStats.MaxHealth + refPow.healSelf) * k.tMid
 	return H.ReferenceExposure * avail / ((1 - refStats.DamageReduction) * k.tMid * H.Pressure * itemsDamage(c.items) * (1 - H.Dodge.efficient))
 end
-local function defenseFactor(catId: string, buildId: string, mode: string): number
-	if mode == "uniform" then
-		return 1
-	end
-	local rd = power[catById[catId].ref].defense
-	return (M.clamp(power[buildId].defense, rd / H.DefenseBand, rd * H.DefenseBand) / rd) ^ H.Beta
-end
 local function sustainOf(buildId: string, healIn: number?): number
 	local s, pw = statsOf[buildId], power[buildId]
 	return s.HealthRegen * s.MaxHealth + pw.healSelf + (healIn or 0)
 end
-local function incoming(catId: string, buildId: string, mode: string, n: number): number
-	local s = statsOf[buildId]
-	return H.Pressure * itemsDamage(catById[catId].items) * kdOf(catId) * defenseFactor(catId, buildId, mode)
-		* M.groupDamage(H, n, H.Weight) / n * (1 - H.Dodge.efficient) * (1 - s.DamageReduction)
+-- Raw damage per second of boss pressure: items x Kd x g(N). It never reads the target.
+local function rawPressure(catId: string, n: number): number
+	return H.Pressure * itemsDamage(catById[catId].items) * kdOf(catId) * M.groupDamage(H, n, H.Weight)
 end
-local function survival(catId: string, buildId: string, mode: string, n: number): number
-	local net = incoming(catId, buildId, mode, n) - sustainOf(buildId)
+local function incoming(catId: string, buildId: string, n: number): number
+	return rawPressure(catId, n) / n * (1 - H.Dodge.efficient) * (1 - statsOf[buildId].DamageReduction)
+end
+local function survival(catId: string, buildId: string, n: number): number
+	local net = incoming(catId, buildId, n) - sustainOf(buildId)
 	return if net > 0 then statsOf[buildId].MaxHealth / net else math.huge
 end
-local function exposureX(catId: string, buildId: string, mode: string, n: number, t: number): number
-	return incoming(catId, buildId, mode, n) * t / (statsOf[buildId].MaxHealth + sustainOf(buildId) * t)
+local function exposureX(catId: string, buildId: string, n: number, t: number): number
+	return incoming(catId, buildId, n) * t / (statsOf[buildId].MaxHealth + sustainOf(buildId) * t)
 end
 local function secs(x: number): string
 	return if x == math.huge then "∞" else f(x, 0)
 end
-header({ "Build", "Categoria", "Defesa ÷ ref.", "Fator por alvo", "X uniforme", "X por alvo", "Morre sem cura em (s): uniforme / por alvo" })
+header({ "Build", "Categoria", "Defesa ÷ ref. (análise)", "Dano bruto ÷ ref.", "DR", "X", "Morre sem cura em (s)" })
 for _, case in { { "EarlyReady", "Standard" }, { "Tank", "Standard" }, { "EndReady", "Ascended" }, { "Glass", "Ascended" }, { "Tank", "Ascended" }, { "Healer", "Ascended" }, { "Turtle", "Ascended" }, { "EndMax", "Ascended" } } do
 	local b, catId = case[1], case[2]
 	local t = M.fightTime(cal[catId], { { power = power[b].offense } }, REF_DPS, H.Weight, "S2")
 	local rd = power[catById[catId].ref].defense
-	row({ b, catId, f(power[b].defense / rd), f(defenseFactor(catId, b, "target"), 3), f(exposureX(catId, b, "uniform", 1, t)),
-		f(exposureX(catId, b, "target", 1, t)), `{secs(survival(catId, b, "uniform", 1))} / {secs(survival(catId, b, "target", 1))}` })
+	row({ b, catId, f(power[b].defense / rd), f(rawPressure(catId, 1) / rawPressure(catId, 1)), pct(statsOf[b].DamageReduction, 0),
+		f(exposureX(catId, b, 1, t)), secs(survival(catId, b, 1)) })
 end
 line()
 line("Grupos no Ascended (pressão dividida entre os alvos, sem cura):")
 line()
-header({ "Grupo", "Luta (s)", "Jogador", "X uniforme", "X por alvo", "Dano recebido do grupo: uniforme → por alvo", "Cura do Healer cobre" })
+header({ "Grupo", "Luta (s)", "Jogador", "Dano bruto/s do golpe (igual para todos)", "X", "Dano recebido do grupo", "Cura do Healer cobre" })
 for _, group in {
 	{ label = "Tank + Healer + Glass + End", ids = { "Tank", "Healer", "Glass", "EndReady" } },
 	{ label = "4 End preparados", ids = { "EndReady", "EndReady", "EndReady", "EndReady" } },
@@ -296,23 +293,23 @@ for _, group in {
 	end
 	local n = #group.ids
 	local t = M.fightTime(cal.Ascended, players, REF_DPS, H.Weight, "S2")
-	local needU, needT = 0, 0
+	local need = 0
 	for _, id in group.ids do
-		needU += incoming("Ascended", id, "uniform", n) * t
-		needT += incoming("Ascended", id, "target", n) * t
+		need += incoming("Ascended", id, n) * t
 	end
 	local healer = if table.find(group.ids, "Healer") then power.Healer.healAlly * t else 0
 	local seen = {}
 	for _, id in group.ids do
 		if not seen[id] then
 			seen[id] = true
-			row({ group.label, f(t, 0), id, f(exposureX("Ascended", id, "uniform", n, t)), f(exposureX("Ascended", id, "target", n, t)),
-				`{f(needU, 0)} → {f(needT, 0)} ({pct(needT / needU - 1)})`, if healer > 0 then `{pct(healer / needU, 0)} → {pct(healer / needT, 0)}` else "—" })
+			row({ group.label, f(t, 0), id, f(rawPressure("Ascended", n), 1), f(exposureX("Ascended", id, n, t)), f(need, 0),
+				if healer > 0 then pct(healer / need, 0) else "—" })
 		end
 	end
 end
 line()
-line(`Valor da defesa dentro da faixa: dobrar a vida efetiva dobra a sobrevivência no uniforme e a multiplica por 2^{f(1 - H.Beta, 1)} = {f(2 ^ (1 - H.Beta))} por alvo.`)
+line("- Dobrar a vida efetiva dobra a sobrevivência (×2,00): o investimento em defesa rende vantagem integral, sem compensação no dano do boss.")
+line("- Verificação: o dano bruto depende só dos itens, de Kd e de g(N) (quantidade de participantes contabilizados). Trocar o Tank por um Glass no mesmo grupo não muda o dano bruto do golpe; muda só o dano efetivo de quem recebe.")
 line()
 
 ---------------------------------------------------------------- 3. D6 late activation
@@ -461,6 +458,7 @@ local function participate(catId: string, hosts: { number }, me: number, profile
 		coins = if ok then wins * REF_COINS[accCat] * (1 + b) else 0,
 		xp = if ok then wins * REF_XP[accCat] * (1 + b) else 0,
 		mxp = 3600 * (p * perWin + (1 - p) * perLoss) / attempt,
+		perWin = perWin, perLoss = perLoss,
 		rare = if ok then wins / defeatsPerDrop(RARE * (1 + b), RARE_PITY) else 0,
 		coinsT = if ok then wins * REF_COINS[accCat] * (1 + b) * stretch else 0,
 	}
@@ -763,9 +761,13 @@ line(`Bônus de progressão derivado como na rodada 1 (margens 8/12/18%). **C2:*
 line()
 local MOD_CATS = { "Standard", "Enhanced", "Ascended" }
 local TIERS = { "Common", "Advanced", "Special" }
+local intPriceOf: (string, string) -> (number, number) -- defined in section 14
 local function calibrate2(catId: string, tier: string, variant: string, kappa: number?): any
 	local base = M.rates(H, cal[catId], H.Fight[catId], profiles.efficient, cal[catId].R, REF_DPS, SLOPE)
 	local a = M.calibrateModifier(H, base, H.Fight[catId], profiles.efficient, tier, SLOPE, "A")
+	if variant == "C2i" then
+		return { bonus = a.bonus, price = intPriceOf(catId, tier) / coinsPerWin(catById[catId]), ratio = a.ratio }
+	end
 	if variant ~= "C2" then
 		return { bonus = a.bonus, price = a.price, ratio = a.ratio }
 	end
@@ -800,7 +802,7 @@ local function modRow2(catId: string, pid: string, tiers: { string }, variant: s
 	local cpw = coinsPerWin(catById[catId])
 	local pay, coinShare = 0, 0
 	if role == "creator" then
-		pay, coinShare = 1, if variant == "C2" then 0 else 1
+		pay, coinShare = 1, if variant == "C2" or variant == "C2i" then 0 else 1
 	elseif role == "group4" then
 		pay, coinShare = 0.25, if variant == "A" then 1 elseif variant == "H" then 0.25 else 0
 	else
@@ -884,5 +886,380 @@ do
 end
 line()
 line("Com poder alto a luta fica curta e o tempo fixo domina a tentativa; por isso a vantagem do bot cresce com o poder.")
+
+---------------------------------------------------------------- round 3
+local R3 = H.Round3
+line("---")
+line()
+line("# Rodada 3: validações pedidas na aprovação de N1–N9 (2026-11-20)")
+line()
+
+---------------------------------------------------------------- 9. N1
+local XH = R3.XpHealth
+local function xpFactor(health: number, href: number): number
+	return M.clamp(health / href, XH.Min, XH.Max)
+end
+local function compRates(catId: string, health: number): any
+	local k = table.clone(cal[catId])
+	k.itemsHealth = health
+	return M.rates(H, k, H.Fight[catId], profiles.efficient, cal[catId].R, REF_DPS, SLOPE)
+end
+line("## 9. N1: XP × vida intrínseca dos itens (validação contra composições leves)")
+line()
+line(`Fator = clamp(H_itens ÷ H_ref_c, {f(XH.Min, 2)}, {f(XH.Max, 2)}) sobre o XP por vitória (aprovado; limites provisórios). Perfil eficiente, jogador de referência da categoria. As moedas já seguem a vida pelo \`PerHealth\` e não recebem o fator. Vitórias/h também medem drops/h (chance e pity por vitória não mudam).`)
+line()
+header({ "Categoria", "Composição", "Vida dos itens", "Fator", "Luta (s)", "Vitórias/h", "XP/h sem fator", "XP/h com fator", "XP/h ÷ referência (com fator)" })
+local scan = {}
+for _, catId in OA.Order do
+	local c = catById[catId]
+	local href = cal[catId].itemsHealth
+	local refR = compRates(catId, href)
+	for _, case in { { "mais leve", lightest }, { "mais leve com 3 itens", lightest3 }, { "referência", { health = href } }, { "mais pesada", heaviest } } do
+		local r = compRates(catId, case[2].health)
+		local fac = xpFactor(case[2].health, href)
+		row({ catId, case[1], case[2].health, f(fac), f(r.tWin, 0), f(r.winsPerHour, 1), f(r.winsPerHour * xpPerWin(c), 0),
+			f(r.winsPerHour * xpPerWin(c) * fac, 0), f(r.winsPerHour * fac / refR.winsPerHour) })
+	end
+	local s = { lo = math.huge, hi = 0, lo0 = math.huge, hi0 = 0, clampedLow = 0 }
+	for _, combo in combos do
+		local ratio0 = compRates(catId, combo.health).winsPerHour / refR.winsPerHour
+		local ratio = ratio0 * xpFactor(combo.health, href)
+		s.lo, s.hi = math.min(s.lo, ratio), math.max(s.hi, ratio)
+		s.lo0, s.hi0 = math.min(s.lo0, ratio0), math.max(s.hi0, ratio0)
+		if combo.health / href < XH.Min then
+			s.clampedLow += 1
+		end
+	end
+	scan[catId] = s
+end
+line()
+line(`Todas as {#combos} composições válidas (XP/h ÷ composição de referência, mesmo jogador):`)
+line()
+header({ "Categoria", "Sem fator: mín – máx", "Com fator: mín – máx", "Composições abaixo do limite inferior" })
+for _, catId in OA.Order do
+	local s = scan[catId]
+	row({ catId, `{f(s.lo0)} – {f(s.hi0)}`, `{f(s.lo)} – {f(s.hi)}`, s.clampedLow })
+end
+line()
+line("Acima do acesso a recompensa é a referência fixa da categoria acessível (R1), e uma composição leve encurta a luta. Proposta: aplicar também `min(1, fator)` ao XP e às moedas de quem está acima do acesso (só reduz; nunca infla a referência):")
+line()
+header({ "Early preparado + 4 End (Ascended)", "Luta (s)", "Vitórias/h", "XP/h sem fator", "XP/h com min(1, fator)", "Moedas/h sem fator", "Moedas/h com min(1, fator)" })
+do
+	local saved = cal.Ascended
+	for _, case in { { "composição de referência", saved.itemsHealth }, { "composição mais leve", lightest.health } } do
+		local k = table.clone(saved)
+		k.itemsHealth = case[2]
+		cal.Ascended = k
+		local r = participate("Ascended", { pE, pE, pE, pE }, pEarly, profiles.efficient, "Standard", OA.Bonus)
+		cal.Ascended = saved
+		local fac = math.min(1, xpFactor(case[2], saved.itemsHealth))
+		row({ case[1], f(r.tWin, 0), f(r.wins, 1), f(r.xp, 0), f(r.xp * fac, 0), f(r.coins, 0), f(r.coins * fac, 0) })
+	end
+end
+line()
+
+---------------------------------------------------------------- 10. E3 effort path
+local EF = R3.Effort
+line("## 10. E3: caminho por esforço para iniciantes em grupos muito fortes")
+line()
+line("O caminho por parte (S ≥ θ(N)) não muda. Três métricas para o caminho por esforço:")
+line()
+line(`- **Atual:** Ŝ = S × vida do encontro ÷ vida solo do próprio jogador **na categoria do boss** (com o piso F dela) ≥ {f(C.Nu, 2)} e S ≥ θ_min ({pct(C.ThetaMin, 1)}).`)
+line("- **Ŝ acessível:** a mesma conta, com a vida solo na **categoria acessível** (a mesma referência da MXP e da recompensa).")
+line(`- **π (proposta):** desempenho = (vida removida ÷ tempo vivo na arena desde a admissão) ÷ (DPS de referência × poder ofensivo do snapshot × uptime da categoria do boss) ≥ {f(EF.Pi, 2)}; mais vida removida ≥ {pct(EF.MinOwnBoss, 0)} do boss solo acessível do próprio jogador, tempo vivo na arena ≥ {pct(EF.MinAlive, 0)} do tempo desde a admissão e **atividade** ≥ {pct(EF.MinActive, 0)} do tempo vivo (um segundo é ativo se houve ação efetiva do jogador nos {EF.ActiveWindow} s anteriores: golpe, skill, cura, buff/debuff aplicado; a duração de um buff não conta). Sem θ_min. Na simulação a atividade é uma hipótese por comportamento.`)
+line()
+local function effortEval(catId: string, hosts: { number }, me: number, accCat: string, perf: number, alive: number?, activity: number?): any
+	local k = cal[catId]
+	local all = table.clone(hosts)
+	table.insert(all, me)
+	local players = {}
+	for _, p in all do
+		table.insert(players, { power = p })
+	end
+	local t = M.fightTime(k, players, REF_DPS, H.Weight, "S2")
+	local others = 0
+	for _, q in hosts do
+		others += q
+	end
+	local share = me * perf / (others + me * perf)
+	local theta = math.min(C.ThetaMax, C.Lambda / #all)
+	local okShare = share >= theta
+	local cur = eligibility(k, all, #all, share)
+	local ka = cal[accCat]
+	local hSolo = ka.itemsHealth * ka.K * (M.clamp(me, ka.F, ka.C) / ka.R) ^ ka.alpha
+	local removed = share * groupHealth(k, all)
+	local sAcc = removed / hSolo
+	local aliveFrac = alive or 1
+	local pi = (removed / (t * aliveFrac)) / (REF_DPS * me * k.uptime)
+	return {
+		t = t, share = share, theta = theta, cur = cur, sAcc = sAcc, pi = pi,
+		okAcc = okShare or (sAcc >= C.Nu and share >= C.ThetaMin),
+		okPi = okShare or (pi >= EF.Pi and sAcc >= EF.MinOwnBoss and aliveFrac >= EF.MinAlive and (activity or 1) >= EF.MinActive),
+	}
+end
+local function needed(catId: string, hosts: { number }, me: number, accCat: string, key: string): number
+	local lo, hi = 0.005, 20
+	if effortEval(catId, hosts, me, accCat, lo)[key] then
+		return lo
+	end
+	if not effortEval(catId, hosts, me, accCat, hi)[key] then
+		return math.huge
+	end
+	for _ = 1, 40 do
+		local mid = (lo + hi) / 2
+		if effortEval(catId, hosts, me, accCat, mid)[key] then
+			hi = mid
+		else
+			lo = mid
+		end
+	end
+	return hi
+end
+local function nf(x: number): string
+	return if x == math.huge then "nunca" else `×{f(x)}`
+end
+local function many2(count: number, p: number): { number }
+	local list = {}
+	for _ = 1, count do
+		table.insert(list, p)
+	end
+	return list
+end
+local strong = {
+	{ label = "1 End preparado + iniciante", cat = "Ascended", hosts = { pE } },
+	{ label = "4 End preparados + iniciante", cat = "Ascended", hosts = many2(4, pE) },
+	{ label = "2 End máximos + iniciante", cat = "Ascended", hosts = many2(2, pMax) },
+	{ label = "4 End máximos + iniciante", cat = "Ascended", hosts = many2(4, pMax) },
+	{ label = "19 End máximos + iniciante (extremo)", cat = "Ascended", hosts = many2(19, pMax) },
+	{ label = "1 Mid preparado + iniciante (Enhanced)", cat = "Enhanced", hosts = { pM } },
+}
+line("Desempenho mínimo para ser elegível (1 = o dano esperado de um jogador desse poder; iniciante de poder 1,00 vivo o tempo todo):")
+line()
+header({ "Situação", "Luta (s)", "θ(N)", "S com desempenho 1", "Atual", "Ŝ acessível", "π" })
+for _, sit in strong do
+	local e = effortEval(sit.cat, sit.hosts, 1, "Standard", 1)
+	row({ sit.label, f(e.t, 0), pct(e.theta, 2), pct(e.share, 2), nf(needed(sit.cat, sit.hosts, 1, "Standard", "cur")),
+		nf(needed(sit.cat, sit.hosts, 1, "Standard", "okAcc")), nf(needed(sit.cat, sit.hosts, 1, "Standard", "okPi")) })
+end
+line()
+line("Carry passivo e casos de borda (4 End máximos + iniciante 1,00):")
+line()
+header({ "Comportamento do iniciante", "Atividade (hipótese)", "S", "Ŝ acessível", "π", "Atual", "Ŝ acessível", "π" })
+for _, case in {
+	{ "1 golpe e parado (desempenho 0,02)", 0.02, 1, 0.04 },
+	{ "golpes ocasionais (0,1)", 0.1, 1, 0.2 },
+	{ "metade do tempo parado (0,25)", 0.25, 1, 0.5 },
+	{ "esforço parcial (0,4)", 0.4, 1, 0.8 },
+	{ "esforço real (0,6)", 0.6, 1, 1 },
+	{ "esforço pleno (1,0)", 1, 1, 1 },
+	{ "morreu aos 30% e não voltou (pleno enquanto vivo)", 0.3, 0.3, 1 },
+	{ "morreu e voltou (vivo 70%, pleno enquanto vivo)", 0.7, 0.7, 1 },
+} do
+	local e = effortEval("Ascended", many2(4, pMax), 1, "Standard", case[2], case[3], case[4])
+	row({ case[1], pct(case[4], 0), pct(e.share, 2), f(e.sAcc), f(e.pi), yes(e.cur), yes(e.okAcc), yes(e.okPi) })
+end
+line()
+
+---------------------------------------------------------------- 11. N7 budget
+local HB = R3.HealBudget
+line("## 11. N7: orçamento de crédito de mitigação por aliado e encontro")
+line()
+line(`Crédito por aliado b (seção 5.2, η {f(SP.Excess, 2)}), limitado a um orçamento **fixo** B_b = {f(HB.Slack, 1)} × e × T_ref, definido na escala do encontro: e = necessidade esperada por participante por segundo (dano bruto do boss ÷ N × (1 − esquiva de referência)) e T_ref = duração esperada do encontro (vida do encontro ÷ DPS de referência do grupo pelo snapshot). O orçamento não cresce com a duração real. A cura real nunca é limitada: só o crédito (E3, relatório e MXP de suporte). Unidade: necessidade esperada de um aliado em T_ref = 1; 3 aliados + curador puro.`)
+line()
+header({ "Cenário", "T ÷ T_ref", "Cura efetiva total", "Crédito sem orçamento", "Crédito com orçamento", "m sem orçamento", "m com orçamento", "MXP de cura ÷ luta normal: sem / com" })
+local function budgetRow(label: string, x: number, allies: { any })
+	local sumH, sumE, cr0, cr1, den, base = 0, 0, 0, 0, 0, 0
+	for _, a in allies do
+		local E, R, Hh = a.E * x, a.R * x, a.H * x
+		sumH += Hh
+		sumE += E
+		local c = math.min(Hh, E) + SP.Excess * math.max(0, Hh - E)
+		cr0 += c
+		cr1 += math.min(c, HB.Slack * a.E)
+		den += math.min(R, E) + SP.Excess * math.max(0, R - E)
+		base += math.min(a.H, a.E) + SP.Excess * math.max(0, a.H - a.E)
+	end
+	local d = math.max(den, sumE)
+	row({ label, f(x, 1), f(sumH, 2), f(cr0, 2), f(cr1, 2), pct(cr0 / d), pct(cr1 / d), `{f(cr0 / base)} / {f(cr1 / base)}` })
+end
+local legit = { { E = 1, R = 1, H = 0.9 }, { E = 1, R = 1, H = 0.9 }, { E = 1, R = 1, H = 0.9 } }
+local clumsy = { { E = 1, R = 2, H = 1.8 }, { E = 1, R = 1, H = 0.9 }, { E = 1, R = 1, H = 0.9 } }
+local cycle = { { E = 1, R = 2, H = 1.9 }, { E = 1, R = 0.1, H = 0.05 }, { E = 1, R = 0.1, H = 0.05 } }
+budgetRow("Luta normal, curador legítimo", 1, legit)
+budgetRow("Luta normal, um aliado desajeitado (R 2)", 1, clumsy)
+budgetRow("Luta longa por mortes", 1.5, legit)
+budgetRow("No limite do orçamento", 2, legit)
+budgetRow("Prolongamento artificial", 3, legit)
+budgetRow("Prolongamento extremo", 5, legit)
+budgetRow("Ciclo, luta normal", 1, cycle)
+budgetRow("Ciclo + prolongamento", 3, cycle)
+budgetRow("Ciclo + prolongamento extremo", 5, cycle)
+line()
+
+---------------------------------------------------------------- 12. N6 strong groups
+line("## 12. N6: abuso de crédito de suporte em grupos extremamente fortes")
+line()
+line(`Crédito recomendado (seção 5.1: só efeitos aplicados por ação, sem o próprio autor, sem piso e sem normalização). Caminho por parte (S ≥ θ) e caminho por esforço π da seção 10 contando a vida removida **mais** o crédito de buff/debuff (as duas em vida do boss). Duração da luta pelo S2, com o autor contado na escala. Valor por hora, se elegível: recompensa da categoria acessível (+{pct(OA.Bonus, 0)} acima do acesso), perfil eficiente, comparado com o próprio farm (Standard para nível < 30, Ascended para nível 60).`)
+line()
+header({ "Cenário", "Luta (s)", "Uptime do buff", "Atividade (hipótese)", "Crédito", "S", "θ", "E3 por parte", "π com crédito", "E3 com π (dano + crédito)", "Moedas/h do autor se elegível (÷ próprio)", "XP/h (÷ próprio)" })
+local function strongRow(label: string, catId: string, hosts: { number }, authorP: number, authorPerf: number, m: number, uptime: any, accCat: string, activity: number)
+	local k = cal[catId]
+	local all = table.clone(hosts)
+	table.insert(all, authorP)
+	local players = {}
+	for _, p in all do
+		table.insert(players, { power = p })
+	end
+	local t = M.fightTime(k, players, REF_DPS, H.Weight, "S2")
+	local u = if type(uptime) == "number" then uptime else math.min(1, uptime.uses * uptime.dur / t)
+	local others = 0
+	for _, q in hosts do
+		others += q
+	end
+	local mine = authorP * authorPerf
+	local total = others * (1 + m * u) + mine
+	local credit = others * m * u / total
+	local s = mine / total + credit
+	local theta = math.min(C.ThetaMax, C.Lambda / #all)
+	local okShare = s >= theta
+	local ka = cal[accCat]
+	local hSolo = ka.itemsHealth * ka.K * (M.clamp(authorP, ka.F, ka.C) / ka.R) ^ ka.alpha
+	local removed = s * groupHealth(k, all)
+	local pi = removed / (t * REF_DPS * authorP * k.uptime)
+	local okPi = okShare or (pi >= EF.Pi and removed >= EF.MinOwnBoss * hSolo and activity >= EF.MinActive)
+	local ok = okPi
+	local fight = H.Fight[catId]
+	local prof = profiles.efficient
+	local p = M.clamp(fight.p + prof.p + SLOPE * math.log(k.tMid / t), 0.05, 0.98)
+	local attempt = p * t * prof.win + (1 - p) * fight.loss + fight.fixed * prof.fixed
+	local wins = 3600 * p / attempt
+	local bonus = if accCat == catId then 0 else OA.Bonus
+	local coins = if ok then wins * REF_COINS[accCat] * (1 + bonus) else 0
+	local xp = if ok then wins * REF_XP[accCat] * (1 + bonus) else 0
+	local own = ownFarm(accCat, prof, if accCat == "Standard" then 1 else pE)
+	row({ label, f(t, 0), pct(u, 0), pct(activity, 0), pct(credit, 2), pct(s, 2), pct(theta, 2), yes(okShare), f(pi), yes(okPi), `{f(coins, 0)} ({f(coins / own.coins)})`, `{f(xp, 0)} ({f(xp / own.xp)})` })
+end
+strongRow("Iniciante: um uso de +5% (8 s) em 4 End máximos, sem dano", "Ascended", many2(4, pMax), 1, 0, 0.05, { uses = 1, dur = 8 }, "Standard", 0.04)
+strongRow("Iniciante: três usos de +10% (8 s) em 4 End máximos, sem dano", "Ascended", many2(4, pMax), 1, 0, 0.10, { uses = 3, dur = 8 }, "Standard", 0.11)
+strongRow("Iniciante: +5% sustentado (90%, reaplicado a cada 8 s), sem dano, 4 End máximos", "Ascended", many2(4, pMax), 1, 0, 0.05, 0.9, "Standard", 0.6)
+strongRow("Iniciante: +5% sustentado, sem dano, 19 End máximos", "Ascended", many2(19, pMax), 1, 0, 0.05, 0.9, "Standard", 0.6)
+strongRow("Iniciante: +2% sustentado, sem dano, 19 End máximos", "Ascended", many2(19, pMax), 1, 0, 0.02, 0.9, "Standard", 0.6)
+strongRow("Iniciante: +5% sustentado e atacando 30%, 4 End máximos", "Ascended", many2(4, pMax), 1, 0.3, 0.05, 0.9, "Standard", 1)
+strongRow("End máximo só buffando +5% (90%) em 3 End máximos (nível 60)", "Ascended", many2(3, pMax), pMax, 0, 0.05, 0.9, "Ascended", 0.6)
+line()
+
+---------------------------------------------------------------- 13. N4 MXP cap
+line("## 13. N4: MXP por ação efetiva acima do acesso (sem F3-a duplicada, sem ganho excessivo)")
+line()
+line(`MXP por fato, normalizada pela vida solo **com teto** da categoria acessível (seção 6), F3-a aplicada uma vez, independente da elegibilidade (o bônus de +{pct(OA.Bonus, 0)} só com E3). Teto proposto por encontro, só acima do acesso: MXP do encontro ≤ (1 + {pct(OA.Bonus, 0)}) × MXP por segundo de luta do próprio jogador contra o boss solo de referência da categoria acessível × duração da luta.`)
+line()
+header({ "Iniciante", "Situação", "E3", "MXP/h sem teto", "÷ próprio", "MXP/h com teto", "÷ próprio" })
+do
+	local sits = table.clone(situations)
+	table.insert(sits, { label = "4 End máximos + iniciante", cat = "Ascended", hosts = many2(4, pMax) })
+	for _, nb in newbies do
+		local own = ownFarm("Standard", profiles.efficient, nb.power)
+		local rateWin = mxpPerFight(catById.Standard, true, 1) / own.tWin
+		local rateLoss = mxpPerFight(catById.Standard, false, 1) / H.Fight.Standard.loss
+		for _, sit in sits do
+			local r = participate(sit.cat, sit.hosts, nb.power, profiles.efficient, "Standard", OA.Bonus)
+			local capW = (1 + OA.Bonus) * rateWin * r.tWin
+			local capL = (1 + OA.Bonus) * rateLoss * H.Fight[sit.cat].loss
+			local capped = 3600 * (r.p * math.min(r.perWin, capW) + (1 - r.p) * math.min(r.perLoss, capL)) / r.attempt
+			row({ nb.label, sit.label, yes(r.ok), f(r.mxp, 0), f(r.mxp / own.mxp), f(capped, 0), f(capped / own.mxp) })
+		end
+	end
+end
+line()
+
+---------------------------------------------------------------- 14. N8 integer prices
+line("## 14. N8: C2 com preços inteiros por categoria e dificuldade")
+line()
+function intPriceOf(catId: string, tier: string): (number, number)
+	local cpw = coinsPerWin(catById[catId])
+	local raw = calibrate2(catId, tier, "C2").price * cpw
+	local mins = R3.IntegerPriceMin[catId]
+	local min = if mins then mins[table.find(TIERS, tier) :: number] else 1
+	return math.max(min, math.ceil(raw - 1e-9)), raw
+end
+line(`Preço inteiro por uso = max(mínimo da categoria, arredondamento para cima do preço C2, κ {f(R2.ModifierPriceKappa, 2)}). Mínimos do Standard: {table.concat(R3.IntegerPriceMin.Standard, " / ")}. Pacotes: Common {H.Modifiers.Common.uses} usos, Advanced {H.Modifiers.Advanced.uses}, Special {H.Modifiers.Special.uses}. Os modificadores não dão moedas (C2 aprovada).`)
+line()
+header({ "Categoria", "Dificuldade", "Bônus de XP/MXP/drops (elegíveis)", "Preço pela fórmula", "Preço inteiro por uso", "Pacote", "Preço ÷ moedas de uma vitória de referência" })
+for _, catId in MOD_CATS do
+	local cpw = coinsPerWin(catById[catId])
+	for _, tier in TIERS do
+		local p, raw = intPriceOf(catId, tier)
+		row({ catId, tier, `+{pct(calibrate2(catId, tier, "C2").bonus, 0)}`, f(raw, 1), p, `{H.Modifiers[tier].uses} × {p} = {H.Modifiers[tier].uses * p}`, pct(p / cpw) })
+	end
+end
+line()
+header({ "Categoria", "Modificadores", "Duração", "Progressão", "Criador: fórmula → inteiro", "Grupo 4: fórmula → inteiro" })
+for _, catId in MOD_CATS do
+	for _, tiers in packs[catId] do
+		local a1, b1 = modRow2(catId, "efficient", tiers, "C2", "creator"), modRow2(catId, "efficient", tiers, "C2i", "creator")
+		local a4, b4 = modRow2(catId, "efficient", tiers, "C2", "group4"), modRow2(catId, "efficient", tiers, "C2i", "group4")
+		row({ catId, table.concat(tiers, "+"), `×{f(a1.t)}`, `×{f(a1.prog)}`, `×{f(a1.coins)} → ×{f(b1.coins)}`, `×{f(a4.coins)} → ×{f(b4.coins)}` })
+	end
+end
+line()
+
+---------------------------------------------------------------- 15. D7
+line("## 15. D7: MagmaHeart e MagmaEruption como Earth/Lava (drops e diária de Earth)")
+line()
+line(`Contagem sobre as {#combos} composições válidas: em quantas cada drop é candidato (sem considerar posse) e quantas contam para a diária "derrotar boss de Earth". Os ids, o visual e os dados salvos não mudam (contrato, seção 9).`)
+line()
+local DROP_ORDER = { "ShadowFang", "MagmaHeart", "StormCrown" }
+local function elementSet(ids: { string }, earth: boolean): { [string]: boolean }
+	local set = {}
+	for _, id in ids do
+		local e = rt.Items[id].element
+		if earth and id == "MagmaHeart" then
+			e = "Earth"
+		end
+		set[e] = true
+	end
+	return set
+end
+local function countFor(earth: boolean, rules: any, lavaAsFire: boolean, legacyDrops: boolean?): ({ [string]: number }, number)
+	local counts = { ShadowFang = 0, MagmaHeart = 0, StormCrown = 0 }
+	local daily = 0
+	for _, combo in combos do
+		local set = elementSet(combo.ids, earth)
+		local dropSet = if legacyDrops then elementSet(combo.ids, false) else table.clone(set)
+		if lavaAsFire and table.find(combo.ids, "MagmaHeart") then
+			dropSet.Fire = true
+		end
+		for _, id in DROP_ORDER do
+			local rule = rules[id]
+			if #combo.ids >= rule.minItems then
+				for _, e in rule.elements do
+					if dropSet[e] then
+						counts[id] += 1
+						break
+					end
+				end
+			end
+		end
+		if set.Earth then
+			daily += 1
+		end
+	end
+	return counts, daily
+end
+local drops = rt.Reward.Drops
+local fireEarth = table.clone(drops)
+fireEarth.MagmaHeart = { elements = { "Fire", "Earth" }, minItems = drops.MagmaHeart.minItems }
+header({ "Regra", "ShadowFang", "MagmaHeart", "StormCrown", "Diária de Earth" })
+for _, case in {
+	{ "Hoje (MagmaHeart = Fire)", false, drops, false },
+	{ "Earth/Lava, regras atuais", true, drops, false },
+	{ "Earth/Lava, MagmaHeart cai de Fire ou Earth", true, fireEarth, false },
+	{ "Earth/Lava, Lava conta como Fire e como Earth nos drops", true, drops, true },
+	{ "Earth/Lava, drops leem a Lava como Fire (sem mudança nos drops)", true, drops, false, true },
+} do
+	local counts, daily = countFor(case[2], case[3], case[4], case[5])
+	row({ case[1], counts.ShadowFang, counts.MagmaHeart, counts.StormCrown, daily })
+end
+line()
 
 print(table.concat(out, "\n"))

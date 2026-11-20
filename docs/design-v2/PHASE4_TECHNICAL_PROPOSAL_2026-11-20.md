@@ -3,6 +3,8 @@
 **Situação:** PROPOSTA para o dono decidir. **Nada foi implementado nem alterado no runtime, na economia ou no Studio.**
 **Rodada 2 (2026-11-20):** decisões do dono aplicadas na **seção 11**, que prevalece onde divergir (situação de cada
 decisão em 11.1, decisões novas N1–N9 em 11.9).
+**Rodada 3 (2026-11-20):** N1–N9 respondidos; validações e decisões N10–N13 na **seção 12**, que prevalece sobre 0–11.
+**Contrato técnico único:** `PHASE4_CONTRACT.md` (integrado com o Desktop), que prevalece sobre este documento.
 Base `ab985e0` (Fases 1–3 concluídas, 535 testes). Números em `SIMULATION_PHASE4_2026-11-20.md`, gerado por
 `tools/sim/phase4.luau` (`.tools\lune\lune.exe run tools/sim/phase4`). A simulação lê do runtime, pelo harness: Fireball,
 Energy Blast, M1, Dash, atributos base, `StatFormulas`, escala atual, itens/`BossBuilder`, `RewardConfig` e `Config/Mastery`.
@@ -221,12 +223,12 @@ Escolha de α:
 
 ### 3.2 Dano do boss
 ```
-dano_i = D_itens × Kd_c × (clamp(D_i, Rd/2, 2·Rd) ÷ Rd)^β × g(N)       β = 0,3
+dano bruto = D_itens × Kd_c × g(N)       igual para todos os alvos (REGRA, rodada 3; 12.2)
 g(N) = min(1,8; 1 + 0,15·(N_eff − 1)^0,7),  N_eff = 1 + w(N − 1)
 ```
-- O fator é **por alvo**: o tanque recebe golpes um pouco mais fortes, mas não faz o boss bater mais nos DPS. Com a média
-  do grupo, faria.
-- O tanque com fator por alvo tem exposição 0,41, contra 0,34 sem fator: a defesa é moderadamente absorvida, não anulada.
+- ~~Fator por alvo `(clamp(D_i, Rd/2, 2·Rd) ÷ Rd)^β`, β = 0,3~~ **REJEITADO (N2):** nenhum componente defensivo,
+  individual ou do grupo, aumenta o dano bruto. A defesa só reduz o dano efetivo de quem a tem.
+- O tanque tem exposição 0,34 no Ascended solo: a defesa rende vantagem integral.
 - `Kd` calibrado para o jogador de referência receber 70% da vida disponível na luta, com esquiva de 50% (HIPÓTESE): 0,20
   no Standard, 0,10 no Enhanced e 0,14 no Ascended, sempre × o dano dos itens. A direção (o dano por segundo precisa cair
   com lutas mais longas) é robusta; os valores não.
@@ -469,7 +471,7 @@ O que os números mostram:
 | Poder ofensivo | rotação de 60 s, referência Fireball + M1 + Dash, atributos base |
 | Defensivo | `EHP_W`, tetos de sustento e escudo = 1× a vida |
 | Mobilidade | reportada, peso 0 |
-| α / w / β | 0,7 / 0,65 / 0,3 |
+| α / w | 0,7 / 0,65 (β rejeitado: dano bruto uniforme, 12.2) |
 | Piso | só no maior termo; teto em todos |
 | `K` por categoria | tabela 3.1; `Kd` por categoria a calibrar com a IA nova (direção: 0,06–0,2 do dano atual por segundo) |
 | Dano em grupo | forma atual (0,15 · (N_eff−1)^0,7, teto 1,8) por número de pessoas |
@@ -481,7 +483,7 @@ O que os números mostram:
 ## 9. Dependências técnicas
 1. **Desktop (IA do boss, em andamento):**
    - dano por segundo e ritmo de ataque por categoria (`Kd`), fases e mecânicas dos modificadores;
-   - o `EncounterScaling` é do Desktop: a revisão precisa de coordenação.
+   - ~~o `EncounterScaling` é do Desktop~~ o `EncounterScaling` é do CLI (contrato, 2.2); o Desktop o chama.
 2. **Módulo de poder:**
    - perfil de dano por `kind` em `server/Skills`;
    - cache;
@@ -509,7 +511,7 @@ O que os números mostram:
 3. Fórmula S2 (expoente por jogador) com α 0,7 e w 0,65? As metas de duração valem para solo ou para um tamanho de grupo
    esperado?
 4. Piso só no maior termo (extras pela capacidade real)?
-5. Dano do boss por alvo (β 0,3) em vez de pela média do grupo?
+5. ~~Dano do boss por alvo (β 0,3) em vez de pela média do grupo?~~ **REJEITADO (N2):** dano bruto uniforme.
 6. Participação pelo primeiro fato efetivo (anti-AFK) e acesso por nível também para participar?
 7. Curador e tanque solo mais lentos que a meta: aceitar?
 8. Elegibilidade E3 (λ, θ_min, ν), normalização do suporte pelo poder médio e piso de magnitude de +10%?
@@ -541,7 +543,7 @@ oculta.
 | D2 | **APROVADA, tarefa separada** | Tolerância de cooldown por orçamento acumulado. | Autorização para mexer em código de produção. Testes de latência, intervalos e rajadas (11.2). |
 | D3 | **APROVADA, valores iniciais** | S2, α 0,7, w 0,65, metas de duração para solo. `K` sobre uma vida-base de referência fixa (11.3). | `K` e `Kd` provisórios até a IA nova. R, F e C dependem do módulo de poder. Novo achado das composições leves (11.3, N1). |
 | D4 | **APROVADA** | Piso só no maior termo. | — |
-| D5 | **EM COMPARAÇÃO** | Se for por alvo, a defesa sai do snapshot e nunca muda por buff temporário. | Por alvo ou uniforme (11.3, N2). `Kd` com a IA nova. |
+| D5 | **DANO BRUTO UNIFORME** (rodada 3, N2) | A versão por alvo e o β 0,3 foram rejeitados. Nenhum componente defensivo aumenta o dano bruto do boss. | `Kd` com a IA nova. |
 | D6 | **APROVADA com mudanças** | Participação efetiva na escala; escala aplicada antes de resolver a primeira ação relevante; fração de vida preservada; nível só para criar (Standard 1, Enhanced 30, Ascended 60); qualquer nível participa de qualquer categoria na janela de 15 s; E3 obrigatória. **Rejeitado:** nível para participar. | Regra de recompensa acima do acesso (11.4, N3 e N4). Não contabilizado não é alvo (11.4, N5). Tabela de drops por categoria (ainda não existe). |
 | D7 | **APROVADA** | Builds de suporte mais lentas no solo. | Telemetria. |
 | D8 | **ARQUITETURA APROVADA**, ajustes propostos | E3 (λ 0,3, θ_min 0,5%, ν 0,25, μ 1). Sem piso rígido de +10%. | Normalização do suporte (11.5, N6). Peso do excesso η (N7). Valores das mecânicas. Relatório. |
@@ -587,7 +589,7 @@ Regras:
 - Precisa da sua autorização explícita, por mexer em código de produção (`CombatService.basicAttack` e
   `AbilityService.use`).
 
-### 11.3 D3: K sobre vida fixa; D5: dano por alvo × uniforme
+### 11.3 D3: K sobre vida fixa; D5: dano bruto uniforme
 
 **D3, confirmado:**
 ```
@@ -625,37 +627,8 @@ Drops:
 
 **Recomendação:** (a) para XP. Nos drops, manter a chance e usar a regra de candidatos nos itens valiosos.
 
-**D5, comparação** (SIMULADO; `Kd` é o mesmo nos dois, porque os modelos coincidem no jogador de referência):
-
-| Build (Ascended, solo) | Defesa ÷ referência | Fator por alvo | Exposição uniforme | Exposição por alvo |
-|---|---|---|---|---|
-| End preparado (referência) | 1,00 | 1,000 | 0,70 | 0,70 |
-| Glass | 0,65 | 0,878 | 1,22 | 1,07 |
-| Tank | 3,20 | 1,231 | 0,34 | 0,41 |
-| Healer | 1,45 | 1,118 | 0,20 | 0,22 |
-| Turtle | 3,77 | 1,231 | 0,15 | 0,19 |
-| End máximo | 3,54 | 1,231 | 0,12 | 0,14 |
-
-Em grupo:
-- O dano total recebido muda pouco:
-  - Tank + Healer + Glass + End: +5,3%;
-  - 4 End: 0%;
-  - Tank + 3 Glass: −3,9%.
-- A cura sintética do Healer cobre cerca de 10× a necessidade: a cura sintética está forte demais e precisa de skills reais.
-- Dentro da faixa, dobrar a vida efetiva dobra a sobrevivência no modelo uniforme e a multiplica por 1,62 no por alvo.
-
-| | Por alvo (β 0,3) | Uniforme |
-|---|---|---|
-| Regra aprovada "defesa influencia moderadamente o dano" | cumpre | não cumpre (a defesa só reduz pelo DR) |
-| Transparência | adaptação invisível, por jogador | o mesmo golpe vale igual para todos |
-| Tanque | 0,41 de exposição | 0,34 |
-| Builds de defesa extrema | moderadas (fator no máximo 1,23) | um pouco mais fortes |
-| Custo técnico | snapshot de defesa por jogador no `damagePlayer` | nenhum |
-| Abuso | baixar a defesa no snapshot perde mais vida efetiva do que o fator economiza | — |
-
-**Recomendação (N2):** por alvo com β 0,3, porque cumpre a regra aprovada e o efeito no grupo é pequeno. A defesa sai do
-snapshot de ativação; escudos de aliados, buffs e poções temporários não mudam o fator. O modelo uniforme é aceitável se
-o dono preferir transparência à regra de influência da defesa.
+**D5 (rodada 3):** o dono rejeitou o dano por alvo (N2). A comparação com o fator β 0,3 foi retirada das simulações; o
+modelo uniforme está na seção 2 da simulação e em 12.2.
 
 ### 11.4 D6: participação efetiva e recompensa acima do acesso
 
@@ -879,7 +852,7 @@ d_i = (vida removida_i + escudo removido_i + Σ_m valor_m × parte_i,m) ÷ (H_ma
 |---|---|---|---|---|---|
 | End DPS num grupo de 4 | ~25% | 5% | — | `Share` | a do boss |
 | Early preparado com 4 End (Ascended) | 5,4% | 5% | 0,28 | `Share` | Standard +15% |
-| Iniciante 1,00 com 4 End (Ascended) | 4,0% | 5% | 0,20 | `BelowThreshold` | — |
+| Iniciante 1,00 com 4 End (Ascended) | 4,0% | 5% | 0,20 | `BelowThreshold` (com o π da rodada 3, 12.4: `Effort`) | Standard +15% |
 | Novato em 20 misturados (rodada 1) | 1,7% | 1,5% | — | `Share` | Standard +15% |
 | Curador puro, aliados na referência | 81% | 5% | — | `Share` (mitigação) | a do boss |
 | Presente sem fato relevante | 0 | — | — | `NoRelevantAction` | — |
@@ -994,7 +967,7 @@ Com poder alto a luta fica curta e o tempo fixo domina a tentativa. Por isso a v
    - (a) XP × `clamp(H_itens ÷ H_ref_c, 0,5, 1,25)` (recomendado);
    - (b) mínimo de itens por categoria;
    - (c) aceitar.
-2. **N2, D5:** dano por alvo com β 0,3 (recomendado) ou uniforme.
+2. **N2, D5:** ~~dano por alvo com β 0,3~~ **respondida na rodada 3: dano bruto uniforme** (12.2).
 3. **N3, acima do acesso:** R1 por vitória com 15% (recomendado) ou R2 proporcional à duração.
 4. **N4, MXP de quem não é elegível:** continua por fato (recomendado) ou passa a exigir a E3.
 5. **N5, não contabilizado:** não é alvo do boss (recomendado) ou "receber dano ativa".
@@ -1007,3 +980,220 @@ Depois das respostas, o próximo passo é o plano de implementação em fases:
 - a D2 vai como tarefa de segurança separada;
 - `EncounterScaling` e `BossAI` precisam de coordenação com o Desktop: seleção de alvos, `Kd`, esquiva de referência por
   ataque e mecânicas.
+
+## 12. Rodada 3: respostas a N1–N9 e validações (2026-11-20)
+
+Números nas seções 2 e 9–15 de `SIMULATION_PHASE4_ROUND2_2026-11-20.md`. **Esta seção prevalece sobre as anteriores.** O
+contrato técnico único é `PHASE4_CONTRACT.md` (integrado), que prevalece sobre este documento. Nada foi implementado no
+runtime nem no Studio.
+
+### 12.1 Situação
+
+| # | Decisão do dono | Consequência |
+|---|---|---|
+| N1 | **APROVADA:** XP × `clamp(H_itens ÷ H_ref_c, 0,5, 1,25)`, limites provisórios | validada contra composições leves (12.3) |
+| N2 | **REJEITADA** a versão por alvo: dano bruto uniforme (REGRA) | β e fator defensivo saem das fórmulas e das simulações (12.2) |
+| N3 | **APROVADA:** R1, referência da categoria acessível +15%, não cumulativa; níveis 1/30/60 só para criar | — |
+| N4 | **APROVADA:** MXP por ação efetiva, independente da elegibilidade | teto por encontro acima do acesso (12.5) |
+| N5 | **APROVADA:** participação efetiva; escala antes da primeira ação relevante; inativo não atrai ataques, não bloqueia projéteis, não protege aliados, não gera benefício | contrato, seção 5.2 |
+| N6 | **APROVADA:** crédito pelo impacto efetivo de buffs ativos, sem piso e sem normalização | abusos em grupos fortes (12.6) |
+| N7 | **APROVADA:** η 0,25 provisório + orçamento por aliado e encontro | orçamento fixo (12.7) |
+| N8 | **APROVADA:** C2, sem bônus de moedas, preços inteiros por categoria e dificuldade | tabela provisória (12.8) |
+| N9 | **APROVADA:** cancelamento autorizado pelo Dash consome a recarga | — |
+
+### 12.2 Dano bruto uniforme (REGRA)
+
+```
+dano bruto da execução = D_itens × Kd_c × g(N contabilizados) × multiplicador da habilidade   (igual para todos os alvos)
+dano efetivo no alvo   = StatFormulas.incomingDamage(dano bruto, DR do alvo), menos barreiras do alvo
+```
+- O β = 0,3 e o fator por alvo saíram das fórmulas (3.2) e das simulações (`phase4.luau`, `phase4_round2.luau`).
+- O poder defensivo continua calculado, só para análise de sobrevivência, balanceamento e simulação.
+- Nenhum componente defensivo, individual ou do grupo (vida, DR, barreiras, autocura, escudos de aliados), entra em
+  `damageMult`, em `Kd` ou no dano de execução. Se a sobrevivência um dia entrar no poder, só pode mexer na vida do boss.
+- **Runtime de hoje (REAL):**
+  - não há fator por alvo;
+  - o `EncounterScaling` calcula `survival ^ SurvivalWeight` com `SurvivalWeight = 0` (`GameConfig.Arena.Scaling.Power`).
+  - A etapa da escala por categoria separa o poder ofensivo (vida e dano) do defensivo (nunca no dano) e traz o teste do
+    contrato.
+- **Simulação (seção 2):**
+  - a defesa rende vantagem integral: dobrar a vida efetiva dobra a sobrevivência;
+  - no Ascended solo, o Tank tem exposição 0,34 e o Glass 1,22, ou seja, o Glass morre em média sem cura.
+
+### 12.3 N1: validação contra composições leves
+
+| Categoria | XP/h ÷ referência nas 92 composições: sem fator | Com fator |
+|---|---|---|
+| Standard | 0,86–1,39 | 0,77–1,09 |
+| Enhanced | 0,94–1,63 | 0,79–1,03 |
+| Ascended | 0,93–1,63 | 0,79–1,03 |
+
+- **A composição leve deixa de ser a melhor:**
+  - com o fator, a mais leve rende 0,77–0,82 do XP/h da referência, porque o tempo fixo por tentativa pesa mais em lutas
+    curtas;
+  - o limite inferior 0,5 só atua em 3 composições (1 item no Enhanced e no Ascended).
+- **Drops por hora continuam maiores com composições leves** (Standard: 32,7 vitórias/h contra 23,4):
+  - a chance por vitória não pode ser reduzida ("nunca penalizar chances de drop");
+  - o controle continua sendo a regra de candidatos: `minItems`, elementos e, depois, categoria.
+- **Proposta (N10):**
+  - acima do acesso, a recompensa é a referência fixa da categoria acessível, que não segue a composição;
+  - aplicar `min(1, fator)` ao XP e às moedas de quem está acima do acesso: só reduz, nunca infla a referência;
+  - Early preparado + 4 End no Ascended com a composição mais leve: 611 → 306 XP/h (referência 384) e 232 → 116 moedas/h
+    (referência 146).
+
+### 12.4 E3: caminho por esforço para iniciantes em grupos muito fortes
+
+**Achado:**
+- o Ŝ atual mede a vida removida contra o boss solo do jogador **na categoria do boss**, com o piso F dela (3,02 no
+  Ascended);
+- para um iniciante de poder 1, isso infla a referência cerca de 2,2× e o exclui mesmo com esforço pleno.
+
+| Iniciante 1,00 com | Luta | S com esforço pleno | Desempenho mínimo: atual | Ŝ acessível | π (proposta) |
+|---|---|---|---|---|---|
+| 1 End preparado | 299 s | 14,4% | ×0,31 | ×0,06 | ×0,31 |
+| 4 End preparados | 221 s | 4,05% | ×1,24 | ×0,12 | ×0,49 |
+| 2 End máximos | 156 s | 3,15% | ×1,62 | ×0,15 | ×0,49 |
+| 4 End máximos | 137 s | 1,60% | ×2,01 | ×0,31 | ×0,50 |
+| 19 End máximos | 122 s | 0,34% | ×2,23 | ×1,47 | ×0,50 |
+
+- **Atual:** exclui quem se esforçou, porque precisaria render 1,24× a 2,23× o normal.
+- **Ŝ acessível:**
+  - leniente demais em grupos médios: 6% de esforço basta com 1 End, e esforço parcial de 0,4 passa com 4 End máximos;
+  - no extremo, o θ_min de 0,5% volta a excluir o esforço pleno.
+
+**Proposta π (N11):**
+```
+π = (vida removida + crédito de buff/debuff em vida do boss) ÷ tempo vivo na arena desde a admissão
+    ÷ (DPS de referência × poder ofensivo do snapshot × uptime da categoria do boss)
+elegível por esforço ⇔ π ≥ 0,5
+                     ∧ vida removida + crédito ≥ 10% do boss solo acessível do próprio jogador
+                     ∧ vivo na arena ≥ 50% do tempo desde a admissão
+                     ∧ ativo ≥ 50% do tempo vivo
+ativo: houve ação efetiva do jogador (golpe, skill, cura, buff/debuff aplicado) nos 5 s anteriores;
+       a duração de um buff não conta
+```
+- **Esforço:** o mínimo fica em cerca de 0,5 do desempenho esperado em qualquer grupo, porque π compara o jogador com ele
+  mesmo.
+- **Carry passivo continua fora:**
+  - não passam: 1 golpe, golpes ocasionais (0,1), metade do tempo parado (0,25), esforço parcial (0,4);
+  - passam: esforço real (0,6) e pleno;
+  - quem morre e volta passa; quem morre cedo e não volta não passa.
+- **Suporte:**
+  - o crédito de buff conta no π;
+  - a guarda de atividade barra os "três apertos de botão": três usos de +10% em 137 s dão π 1,07, mas atividade 11%, então
+    não é elegível;
+  - um buff sustentado e reaplicado (atividade de cerca de 60%) passa.
+- **Sem θ_min no caminho por esforço:** era ele que excluía o esforço pleno no grupo de 20.
+- **Ledger novo (Desktop):** `admittedAt`, `aliveTime`, `activeTime` (contrato, 4.4).
+- **PROVISÓRIOS:** 0,5 / 10% / 50% / 50% / 5 s.
+
+### 12.5 N4: MXP acima do acesso
+
+- MXP por fato, normalizada pela vida solo com teto da categoria acessível, com a F3-a aplicada uma única vez e
+  independente da elegibilidade. O bônus de +15% só vale com E3.
+- **Teto por encontro, só acima do acesso:** MXP ≤ 1,15 × MXP por segundo do próprio jogador no boss solo de referência da
+  categoria acessível × duração da luta.
+- **Efeito:**
+  - só atua onde havia ganho acima de 1,15×: 1 End + iniciante de 1,16 para 1,12; Early de 1,21 para 1,14;
+  - nada muda nos outros casos (0,67–1,13).
+
+### 12.6 N6: grupos extremamente fortes
+
+| Cenário | Crédito | E3 | Valor/h se elegível (÷ próprio farm) |
+|---|---|---|---|
+| Um uso de +5% (8 s) em 4 End máximos | 0,29% | não | — |
+| Três usos de +10% em 4 End máximos | 1,72% | não (atividade 11%) | — |
+| +5% sustentado, sem dano, 4 End máximos | 4,31% | sim (π 2,69) | 0,47 |
+| +5% sustentado, sem dano, 19 End máximos | 4,31% | sim (parte ≥ θ 1,5%) | 0,51 |
+| End máximo só buffando +5% em 3 End máximos | 4,31% | não | — |
+
+- Alavancar gigantes não rende ao iniciante mais que metade do próprio farm, porque a recompensa é a da categoria acessível
+  +15%.
+- A normalização segue desligada (N6) e fica como chave de config para a telemetria.
+
+### 12.7 N7: orçamento de crédito por aliado e encontro
+
+```
+B_b   = 2 × e × T_ref     (fixo, definido na escala do encontro)
+e     = dano bruto do boss por segundo ÷ N contabilizados × (1 − esquiva de referência)
+T_ref = vida do encontro ÷ DPS de referência do grupo (snapshot)
+crédito_b (11.5, η 0,25) ≤ B_b; vários autores dividem B_b pela parte de cada um
+```
+- A cura real nunca é limitada. O orçamento limita só o crédito: E3, relatório e MXP de suporte.
+- **Sem efeito:** lutas normais, lutas longas por mortes (1,5× T_ref) e o aliado desajeitado.
+- **Prolongamento artificial:**
+  - crédito de 8,10 para 6,00 em 3× T_ref e de 13,50 para 6,00 em 5×;
+  - m cai de 90% para 66,7% e 40%;
+  - ciclo + prolongamento 5×: de 6,62 para 2,50.
+- A MXP de cura para de crescer depois de 2 × T_ref.
+
+### 12.8 N8: preços inteiros C2 (PROVISÓRIO)
+
+| Categoria | Common (pacote de 5) | Advanced (pacote de 3) | Special (1) |
+|---|---|---|---|
+| Standard | 1 (5) | 2 (6) | 3 |
+| Enhanced | 6 (30) | 9 (27) | 14 |
+| Ascended | 20 (100) | 31 (93) | 49 |
+
+- **Bônus aos elegíveis:**
+  - XP, MXP e drops: +14–15% / +25–27% / +43–49%, respeitando a categoria acessível;
+  - nenhum bônus de moedas.
+- **No Standard, os mínimos inteiros pesam:**
+  - o Special custa 15,8% de uma vitória (pela fórmula seria 5%);
+  - o criador fica com ×0,65 das moedas/h (×0,77 pela fórmula).
+  - Nas outras categorias, o arredondamento muda menos de 0,01.
+- **Cargas por categoria (N12):**
+  - como o preço depende da categoria, uma carga comprada barata no Standard não pode servir no Ascended;
+  - proposta: a carga é por (modificador, categoria), e `ModifierCharges.count`, `canConsume` e `consume` recebem a
+    categoria (contrato, 7.1).
+
+### 12.9 Reembolso: `BossLost` não é prova sozinho (esclarecimento do dono)
+
+- **Lista fechada de reembolso:**
+  - `ServerShutdown`: o servidor observou o `BindToClose` com o encontro ativo;
+  - `InternalError`: erro capturado na fronteira do encontro, com log.
+- **`BossLost` não reembolsa por si só** (modelo removido sem morte validada):
+  - queda no vazio e remoção podem ser provocadas por jogadores (empurrão, física);
+  - o servidor registra a causa para telemetria: `lossCause` = `FellOutOfWorld`, `RemovedExternally` ou `Unknown`;
+  - uma causa só entra na lista de reembolso por decisão do dono, depois de provado que jogadores não a provocam.
+- **Consumo pendente ambíguo:** fechado sem reembolso, de forma idempotente (já no contrato).
+
+### 12.10 D7: MagmaHeart e MagmaEruption como Earth/Lava
+
+- **Confirmado no contrato integrado:**
+  - `element = "Earth"`, `derivedElement = "Lava"`;
+  - mesmos ids, sem migração;
+  - cor da Lava igual à cor atual de Fire (255, 96, 64).
+- **Efeito sobre as 92 composições** (seção 15 da simulação):
+
+| Regra | ShadowFang | MagmaHeart | Diária de Earth |
+|---|---|---|---|
+| Hoje | 51 | 49 | 29 |
+| Earth/Lava com as regras atuais | 67 | 28 | 51 |
+| MagmaHeart cai de Fire ou Earth | 67 | 64 | 51 |
+| Drops leem a Lava como Fire (recomendado) | 51 | 49 | 51 |
+
+- **Recomendação (N13):**
+  - os drops leem a vertente Lava como Fire, o que não muda nada na economia de drops;
+  - a diária de Earth passa a contar bosses com MagmaHeart: é coerente com a identidade nova e só fica um pouco mais fácil.
+
+### 12.11 Decisões novas para o dono
+
+1. **N10:** `min(1, fator N1)` na recompensa de quem está acima do acesso.
+2. **N11:** caminho por esforço por π, com as guardas de 12.4.
+3. **N12:** cargas de modificador por (modificador, categoria).
+4. **N13:** D7: drops leem a Lava como Fire; a diária de Earth conta MagmaHeart.
+
+**Coeficientes provisórios** (calibráveis dentro das regras, sem nova aprovação, desde que não mudem significativamente
+progressão, economia ou combate):
+- `K_c`, `Kd_c`, R, F, C, α 0,7, w 0,65;
+- limites do N1 (0,5 e 1,25);
+- θ(N), λ 0,3, θ_min 0,5%, μ 1;
+- π 0,5, 10%, 50%, 50%, 5 s;
+- η 0,25 e orçamento 2 × T_ref;
+- esquiva de referência;
+- valores de escudos e mecânicas;
+- teto de MXP 1,15;
+- τ 1,5;
+- margens e κ dos modificadores;
+- preços inteiros.

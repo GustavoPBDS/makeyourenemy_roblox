@@ -99,8 +99,6 @@ return {
 	Alpha = 0.7, -- PROPOSAL
 	Weights = { 0.5, 0.65, 0.8, 1 }, -- 0.65 = OWNER's initial hypothesis
 	Weight = 0.65,
-	Beta = 0.3, -- PROPOSAL: boss damage per target ~ defense^Beta inside the band
-	DefenseBand = 2, -- PROPOSAL: defense band [R/2, 2R] around the category reference
 	GroupDamage = { per = 0.15, exponent = 0.7, cap = 1.8 }, -- current runtime shape, kept (PROPOSAL)
 	GroupSizes = { 1, 2, 3, 4, 5, 8, 12, 20 },
 
@@ -195,5 +193,15 @@ return {
 		-- Variant C2 price per use = Kappa * margin * (attempt ratio) * coins of a reference win.
 		ModifierPriceKappa = 0.25,
 		ModifierPriceKappaSweep = { 0.25, 0.5 },
+	},
+	-- Round 3 (owner's answers to N1-N9, 2026-11-20). PROVISIONAL coefficients.
+	Round3 = {
+		XpHealth = { Min = 0.5, Max = 1.25 }, -- N1 (approved): XP x clamp(items health / reference health)
+		-- E3 effort path PROPOSAL: performance pi = (health removed / alive time in the arena since
+		-- admission) / (reference DPS x snapshot offense power x category uptime).
+		-- A second is "active" when the player made an effective action in the previous ActiveWindow seconds.
+		Effort = { Pi = 0.5, MinOwnBoss = 0.1, MinAlive = 0.5, MinActive = 0.5, ActiveWindow = 5 },
+		HealBudget = { Slack = 2 }, -- N7: fixed credit budget per ally = Slack x expected need over T_ref
+		IntegerPriceMin = { Standard = { 1, 2, 3 } }, -- N8: Common / Advanced / Special, coins per use
 	},
 }

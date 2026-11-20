@@ -338,9 +338,9 @@ line()
 ---------------------------------------------------------------- 7. survival
 line("## 7. Dano do boss, sobrevivência e builds dependentes de cura")
 line()
-line(`Exposição X = dano recebido na luta ÷ vida disponível (vida + regeneração/autocura/autoescudo ao longo da luta) com DR. X < 1 sobrevive em média. Pressão = {H.Pressure} × dano do boss/s em alcance corpo a corpo (hipótese), esquiva do perfil eficiente ({pct(H.Dodge.efficient)}). Kd calibrado para o jogador de referência ter X = {H.ReferenceExposure}. Fator por alvo = (defesa ÷ ref.)^{H.Beta}, faixa ×{H.DefenseBand}.`)
+line(`Exposição X = dano recebido na luta ÷ vida disponível (vida + regeneração/autocura/autoescudo ao longo da luta) com DR. X < 1 sobrevive em média. Pressão = {H.Pressure} × dano do boss/s em alcance corpo a corpo (hipótese), esquiva do perfil eficiente ({pct(H.Dodge.efficient)}). Kd calibrado para o jogador de referência ter X = {H.ReferenceExposure}. Dano bruto uniforme (REGRA I12): o mesmo golpe vale igual para todos os alvos; a defesa só reduz o dano efetivo de quem a tem (DR, vida, sustento).`)
 line()
-local function exposure(catId: string, buildId: string, dodge: number, healIn: number?, targets: number?, defenseMode: string?): number
+local function exposure(catId: string, buildId: string, dodge: number, healIn: number?, targets: number?): number
 	local k, c = cal[catId], catById[catId]
 	local s = statsOf[buildId]
 	local refId = c.ref
@@ -358,12 +358,7 @@ local function exposure(catId: string, buildId: string, dodge: number, healIn: n
 	inRef = kd
 	local t = M.fightTime(k, { { power = power[buildId].offense } }, REF_DPS, H.Weight, "S2")
 	local pw = power[buildId]
-	local factor = 1
-	if defenseMode ~= "none" then
-		local rd = refPow.defense
-		factor = (M.clamp(pw.defense, rd / H.DefenseBand, rd * H.DefenseBand) / rd) ^ H.Beta
-	end
-	local incoming = H.Pressure * dmgItems * inRef * factor * (1 - dodge) * (1 - s.DamageReduction) / (targets or 1)
+	local incoming = H.Pressure * dmgItems * inRef * (1 - dodge) * (1 - s.DamageReduction) / (targets or 1)
 	return incoming * t / available(s, pw, t, healIn or 0)
 end
 header({ "Categoria", "Dano dos itens", "Kd (× dano dos itens)", "Dano/s no jogador de referência (sem esquiva)", "Hoje (dano dos itens, solo)" })
@@ -376,11 +371,10 @@ for _, c in H.Categories do
 	row({ c.id, dmg, f(kd), f(H.Pressure * dmg * kd, 1), f(H.Pressure * dmg, 1) })
 end
 line()
-header({ "Build", "Standard", "Enhanced", "Ascended", "Ascended casual", "Ascended sem fator de defesa" })
+header({ "Build", "Standard", "Enhanced", "Ascended", "Ascended casual" })
 for _, b in H.Builds do
 	row({ b.id, f(exposure("Standard", b.id, H.Dodge.efficient)), f(exposure("Enhanced", b.id, H.Dodge.efficient)),
-		f(exposure("Ascended", b.id, H.Dodge.efficient)), f(exposure("Ascended", b.id, H.Dodge.casual)),
-		f(exposure("Ascended", b.id, H.Dodge.efficient, nil, nil, "none")) })
+		f(exposure("Ascended", b.id, H.Dodge.efficient)), f(exposure("Ascended", b.id, H.Dodge.casual)) })
 end
 line()
 line(`Glass (Ascended, eficiente) recebendo a cura de um Healer (HP/s = {f(power.Healer.healAlly, 1)}): X = {f(exposure("Ascended", "Glass", H.Dodge.efficient, power.Healer.healAlly))} (sem cura {f(exposure("Ascended", "Glass", H.Dodge.efficient))}).`)
