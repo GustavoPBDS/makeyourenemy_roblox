@@ -259,4 +259,9 @@ Etapas (contrato seção 2):
 
 **Fase 3 concluída e integrada em 2026-11-19:** `PHASE3_COMPLETION.md` (validação final em
 `docs/studio-validation/2026-11-19-phase3-final-mcp.md`). Próxima pela ordem do §2: Fase 4 (Enhanced/Ascended e
-modificadores), que depende das decisões do dono (`PHASE3_COMPLETION.md` seção 7). Não iniciada.
+modificadores), que depende das decisões do dono (`PHASE3_COMPLETION.md` seção 7).
+
+**Fase 4, planejamento integrado em 2026-11-20:** contrato técnico único `PHASE4_CONTRACT.md` (prevalece sobre
+`PHASE4_ARCHITECTURE.md` do Desktop e `PHASE4_TECHNICAL_PROPOSAL_2026-11-20.md` do CLI). Etapas paralelas e dependências na
+seção 11 do contrato (CLI C0–C7, Desktop 4.A–4.F, 4.X); decisões pendentes N10–N13 na seção 13.3. Implementado só a C0:
+correção de segurança da tolerância de cooldown e guarda do `damageMult`. Nenhum outro sistema da Fase 4 iniciado.

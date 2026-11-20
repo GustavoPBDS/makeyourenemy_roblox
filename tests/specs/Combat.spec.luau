@@ -4,9 +4,12 @@ return function(T)
 	local V3 = T.Vector3.new
 
 	-- One participant (p1) fighting a boss, plus an outsider (p2) at the hub.
-	local function fight()
+	local function fight(bossHealth: number?)
 		local env = T.env()
 		env.shared("Config.PlayerStats").Base.CritChance = 0 -- exact damage here; criticals are tested in Progression.spec
+		if bossHealth then
+			env.GameConfig.Boss.BaseHealth = bossHealth
+		end
 		env.boot({ ai = false })
 		local p1, p2 = env.addPlayer(1), env.addPlayer(2)
 		env.equip(p1, 1, "EnergyBlast") -- the test projectile, in slot 1 (key Z)
@@ -46,7 +49,7 @@ return function(T)
 	end)
 
 	T.test("basic attack: the cooldown is enforced on the server", function()
-		local f = fight()
+		local f = fight(1e9) -- the boss outlives the spam
 		f.env.nextToBoss(f.p1)
 		for _ = 1, 200 do -- a client ignoring its own cooldown
 			f.env.fire("BasicAttack", f.p1)
@@ -61,13 +64,13 @@ return function(T)
 		f.env.fire("BasicAttack", f.p1)
 		T.eq(dealt(f), f.combat.BasicDamage * 2, "accepted once the tolerated cooldown has passed")
 
-		-- Sustained spam can never beat one hit per (cooldown - tolerance).
+		-- Sustained spam can never beat one hit per cooldown: the tolerance does not accumulate.
 		local before, seconds = dealt(f), 30
 		for _ = 1, seconds * 60 do
 			f.env.advance(1 / 60)
 			f.env.fire("BasicAttack", f.p1)
 		end
-		local maxHits = math.ceil(seconds / window) + 1
+		local maxHits = math.floor((seconds + f.combat.CooldownTolerance) / f.combat.BasicCooldown) + 1
 		T.ok(dealt(f) - before <= maxHits * f.combat.BasicDamage, "spam exceeded the server-side rate")
 	end)
 

@@ -11,6 +11,7 @@ local Log = require(ReplicatedStorage.Shared.Log)
 local PlayerStatsService = require(script.Parent.PlayerStatsService)
 local StatFormulas = require(script.Parent.Progression.StatFormulas)
 local CombatFacts = require(script.Parent.Combat.CombatFacts)
+local CooldownGate = require(script.Parent.Combat.CooldownGate)
 
 local CombatFx = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CombatFx")
 
@@ -18,7 +19,7 @@ local MODULE = "CombatService"
 local Rules = GameConfig.Combat
 
 local CombatService = {}
-local lastAttack: { [Player]: number } = {}
+local basicReadyAt: { [Player]: number } = {} -- next scheduled basic attack (CooldownGate)
 local rng = Random.new()
 
 -- Shown numbers are whole; the damage itself keeps its fractions.
@@ -137,10 +138,10 @@ function CombatService.basicAttack(player: Player, boss): (number?, string?)
 	end
 
 	local now = os.clock()
-	if now - (lastAttack[player] or 0) < Rules.BasicCooldown - Rules.CooldownTolerance then
+	if not CooldownGate.ready(basicReadyAt, player, now, Rules.CooldownTolerance) then
 		return nil, "Cooldown"
 	end
-	lastAttack[player] = now
+	CooldownGate.commit(basicReadyAt, player, now, Rules.BasicCooldown)
 
 	local bossRoot = boss.model.PrimaryPart
 	if not bossRoot then
@@ -156,7 +157,7 @@ function CombatService.basicAttack(player: Player, boss): (number?, string?)
 end
 
 Players.PlayerRemoving:Connect(function(player)
-	lastAttack[player] = nil
+	basicReadyAt[player] = nil
 end)
 
 return CombatService
