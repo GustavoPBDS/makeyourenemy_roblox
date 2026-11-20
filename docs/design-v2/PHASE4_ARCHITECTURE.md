@@ -6,8 +6,11 @@
 - **Nada está implementado.** Nenhum runtime, place ou Studio foi alterado.
 - **A etapa 4.A não está autorizada:** espera o CLI integrar o contrato e a correção de segurança (remoção da escala de
   dano por defesa individual).
+  - **Atualização (integração, 2026-11-20):** o contrato foi integrado e a pendência do CLI está cumprida (contrato 5.1 e
+    5.3). A 4.A depende só da autorização do dono.
 
-O contrato de integração com o CLI está em `docs/design-v2/PHASE4_CONTRACT.md` e foi congelado em 2026-11-20.
+O contrato de integração com o CLI está em `docs/design-v2/PHASE4_CONTRACT.md`, congelado e integrado em 2026-11-20. **Ele
+prevalece sobre este documento** onde divergirem (por exemplo, a R1 revisada: `BossLost` não reembolsa por si só).
 
 **Marcas:**
 - **REGRA**: regra definitiva aprovada pelo dono. Só muda por nova decisão dele.
@@ -957,7 +960,7 @@ A 4.B (fatos) pode correr em paralelo com o CLI. A 4.D e a 4.E dependem das entr
 | D7-b | StormCrown e StormCall permanecem **Wind puro** | 8.4 |
 | J1 | A janela de 15 s começa quando o encontro entra de fato em `Active` | 9 |
 | J2 | Participantes já admitidos voltam após morte ou reconexão, com as regras de retorno atuais | 9 |
-| R1 | `BossLost` (boss removido sem morte validada) é falha comprovada do servidor | contrato, 4.3 e 7.3 |
+| R1 | ~~`BossLost` (boss removido sem morte validada) é falha comprovada do servidor~~ **Revisada pelo dono:** `BossLost` não é prova por si só; o motivo precisa estar validado | contrato, 4.3, 7.3 e 13.2 |
 | R2 | Encerramento normal pelo Owner Panel (`AdminEnded`) **não** reembolsa | contrato, 4.3 |
 | C1 | Dano ao escudo conta para contribuição e Threat, **não** para Mastery natural nem para missões normais de dano | 7; contrato, 4.2 |
 | P1 | `PreviewBoss` aprovado: somente leitura, validado, com rate limit | 5.6; contrato, 3.3 |
